@@ -172,7 +172,7 @@ const NeteaseProfilePage: React.FC<Props> = ({ onBack, onOpenPlayer, onOpenSearc
   const {
     cfg, setCfg, profile, profileLoading, retryAccount, playSong,
     current, playing, togglePlay, nextSong, prevSong,
-    listeningTogetherWith, removeListeningPartner,
+    listeningTogetherWith, listeningTogetherSince, removeListeningPartner,
     localAlbumSongs, removeLocalSong,
     regeneratingId, regeneratingStatus,
   } = useMusic();
@@ -195,8 +195,8 @@ const NeteaseProfilePage: React.FC<Props> = ({ onBack, onOpenPlayer, onOpenSearc
     return listeningTogetherWith
       .map(id => characters.find(c => c.id === id))
       .filter((c): c is typeof characters[number] => !!c)
-      .map(c => ({ id: c.id, name: c.name, avatar: c.avatar }));
-  }, [listeningTogetherWith, characters]);
+      .map(c => ({ id: c.id, name: c.name, avatar: c.avatar, since: listeningTogetherSince[c.id] }));
+  }, [listeningTogetherWith, listeningTogetherSince, characters]);
 
   const [tab, setTab] = useState<'playlist' | 'record' | 'cloud'>('playlist');
   const [playlists, setPlaylists] = useState<Playlist[]>([]);

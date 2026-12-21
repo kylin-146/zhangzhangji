@@ -21,7 +21,7 @@ const LocalLibraryPage: React.FC<Props> = ({ onBack, onOpenPlayer }) => {
   const { requestConfirm, confirmDialog } = useConfirmDialog({ portal: true });
   const {
     current, playing, playSong, togglePlay, nextSong, prevSong,
-    listeningTogetherWith, removeListeningPartner, forgetLocalFile,
+    listeningTogetherWith, listeningTogetherSince, removeListeningPartner, forgetLocalFile,
   } = useMusic();
   const [tracks, setTracks] = useState<LocalTrack[] | null>(null);
   const [importing, setImporting] = useState(false);
@@ -45,8 +45,8 @@ const LocalLibraryPage: React.FC<Props> = ({ onBack, onOpenPlayer }) => {
   const companions = useMemo(() => listeningTogetherWith
     .map(id => characters.find(c => c.id === id))
     .filter((c): c is typeof characters[number] => !!c)
-    .map(c => ({ id: c.id, name: c.name, avatar: c.avatar })),
-  [listeningTogetherWith, characters]);
+    .map(c => ({ id: c.id, name: c.name, avatar: c.avatar, since: listeningTogetherSince[c.id] })),
+  [listeningTogetherWith, listeningTogetherSince, characters]);
 
   const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);

@@ -16,6 +16,8 @@ import {
     type EconomyOwner,
     type EconomyPageOptions,
     type EconomyPayment,
+    type EconomySavings,
+    type OrderProxyRequest,
     type PropertyOwnership,
     type SecondhandOrder,
     type WalletPosting,
@@ -59,6 +61,34 @@ function accountKey(account: EconomyAccountRef): string {
 const balanceKey = (account: EconomyAccountRef) => `balance:${accountKey(account)}`;
 const ledgerPrefix = (account: EconomyAccountRef) => `ledger:${accountKey(account)}:`;
 const eventKey = (sequence: number) => sequenceKey('event:', sequence);
+const ownerKey = (owner: EconomyOwner) => JSON.stringify(owner.kind === 'player' ? ['player'] : ['character', owner.characterId]);
+const savingsKey = (owner: EconomyOwner) => `savings:${ownerKey(owner)}`;
+const proxyKey = (orderId: string, buyer: EconomyOwner) => `proxy:${JSON.stringify([orderId, ownerKey(buyer)])}`;
+const dayNumber = (at: number) => { const d = new Date(at); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
+const INTEREST_DENOMINATOR = 3650000n; // 365 days × 10000 basis points
+const ANNUAL_BASIS_POINTS = 200n;
+
+function accrueSavings(state: EconomySavings, at: number): { savings: EconomySavings; interestCents: number } {
+    const day = dayNumber(at);
+    if (!Number.isSafeInteger(state.principalCents) || state.principalCents < 0 ||
+        !Number.isSafeInteger(state.earnedCents) || state.earnedCents < 0 ||
+        !Number.isSafeInteger(state.remainder) || state.remainder < 0 || state.remainder >= Number(INTEREST_DENOMINATOR) ||
+        !Number.isSafeInteger(state.lastDay)) throw new EconomyError('invalid_store', '存款记录异常');
+    if (day <= state.lastDay) return { savings: state, interestCents: 0 };
+    const numerator = BigInt(state.principalCents) * BigInt(day - state.lastDay) * ANNUAL_BASIS_POINTS + BigInt(state.remainder);
+    const interest = numerator / INTEREST_DENOMINATOR;
+    if (interest > BigInt(Number.MAX_SAFE_INTEGER - state.principalCents) ||
+        interest > BigInt(Number.MAX_SAFE_INTEGER - state.earnedCents)) throw new EconomyError('balance_overflow', '存款利息超过上限');
+    const interestCents = Number(interest);
+    return { savings: { ...state, lastDay: day, principalCents: state.principalCents + interestCents,
+        earnedCents: state.earnedCents + interestCents, remainder: Number(numerator % INTEREST_DENOMINATOR) }, interestCents };
+}
+
+async function readSavings(reader: EconomyReader, owner: EconomyOwner, at: number): Promise<EconomySavings> {
+    requireOwner(owner);
+    return await readRecord(reader, savingsKey(owner), 'savings') ??
+        { owner, principalCents: 0, earnedCents: 0, remainder: 0, lastDay: dayNumber(at) };
+}
 
 function recordData<K extends keyof EconomyRecords>(record: EconomyRecord, kind: K): EconomyRecords[K] {
     if (record.kind !== kind || record.data == null) throw new EconomyError('invalid_store', '账务存档记录异常');
@@ -185,7 +215,17 @@ async function applyCommand(
             if (sameOwner(actor, seller.owner)) throw new EconomyError('invalid_input', '买方与卖方须为不同主体');
             const id = `order:${orderId}`;
             if (await readRecord(tx, id, 'order')) throw new EconomyError('order_exists', '此订单已有托管记录');
-            const payment = await chargeAccount(tx, actor, command.payment, amountCents);
+            let payment: EconomyCharge;
+            if (command.payment?.kind === 'order-proxy') {
+                const key = proxyKey(orderId, actor);
+                const request = await readRecord(tx, key, 'proxy');
+                if (!request) throw new EconomyError('proxy_not_found', '请先发起此订单的代付申请');
+                if (request.status !== 'approved') throw new EconomyError('proxy_inactive', '此订单的代付尚未确认');
+                if (!sameOwner(request.payer, command.payment.payer) || request.amountCents !== amountCents ||
+                    accountKey(request.seller) !== accountKey(seller)) throw new EconomyError('invalid_input', '代付授权与订单不匹配');
+                payment = { account: { owner: request.payer, channel: request.channel } };
+                await tx.put({ id: key, kind: 'proxy', data: { ...request, status: 'used' } });
+            } else payment = await chargeAccount(tx, actor, command.payment, amountCents);
             const debit = await postWallet(tx, payment.account, -amountCents);
             const order: SecondhandOrder = { orderId, buyer: actor, seller, amountCents, payment, status: 'held', fundedSequence: sequence };
             await tx.add({ id, kind: 'order', data: order });
@@ -218,6 +258,59 @@ async function applyCommand(
             const property: PropertyOwnership = { propertyId, owner: actor, payment, amountCents, purchasedSequence: sequence };
             await tx.add({ id, kind: 'property', data: property });
             return { type: 'property-purchased', property, postings: [debit, { kind: 'system', reason: 'property-sale', deltaCents: amountCents }] };
+        }
+        case 'deposit-savings':
+        case 'withdraw-savings':
+        case 'accrue-savings': {
+            const { actor, at } = command;
+            const previous = await readSavings(tx, actor, at);
+            const { savings: accrued, interestCents } = accrueSavings(previous, at);
+            const amountCents = command.type === 'accrue-savings' ? 0 : command.amountCents;
+            if (command.type !== 'accrue-savings') requireAmount(amountCents);
+            if (command.type === 'withdraw-savings' && amountCents > accrued.principalCents) {
+                throw new EconomyError('insufficient_funds', '余额宝存款不足');
+            }
+            if (command.type === 'deposit-savings' && amountCents > Number.MAX_SAFE_INTEGER - accrued.principalCents) {
+                throw new EconomyError('balance_overflow', '存款超过上限');
+            }
+            const delta = command.type === 'deposit-savings' ? amountCents : command.type === 'withdraw-savings' ? -amountCents : 0;
+            const wallet = delta ? await postWallet(tx, { owner: actor, channel: 'alipay' }, -delta) : undefined;
+            const savings = { ...accrued, principalCents: accrued.principalCents + delta };
+            await tx.put({ id: savingsKey(actor), kind: 'savings', data: savings });
+            return { type: command.type === 'deposit-savings' ? 'savings-deposited' : command.type === 'withdraw-savings' ? 'savings-withdrawn' : 'savings-accrued',
+                savings, amountCents: command.type === 'accrue-savings' ? interestCents : amountCents,
+                postings: [
+                    ...(interestCents ? [{ kind: 'system' as const, reason: 'savings-interest' as const, deltaCents: -interestCents },
+                        { kind: 'savings' as const, owner: actor, deltaCents: interestCents }] : []),
+                    ...(wallet ? [wallet, { kind: 'savings' as const, owner: actor, deltaCents: delta }] : []),
+                ] };
+        }
+        case 'request-order-proxy': {
+            const { actor, orderId, seller, payer, channel, amountCents } = command;
+            requireId(orderId); requireAccount(seller); requireAmount(amountCents);
+            requireAccount({ owner: payer, channel });
+            if (sameOwner(actor, payer) || sameOwner(actor, seller.owner) || sameOwner(payer, seller.owner)) {
+                throw new EconomyError('invalid_input', '请选择不同的买方、卖方与代付人');
+            }
+            if (await readRecord(tx, `order:${orderId}`, 'order')) throw new EconomyError('order_exists', '订单已付款');
+            const id = proxyKey(orderId, actor);
+            if (await readRecord(tx, id, 'proxy')) throw new EconomyError('order_exists', '此订单已有代付申请');
+            const request: OrderProxyRequest = { orderId, buyer: actor, seller, payer, channel, amountCents, status: 'pending' };
+            await tx.add({ id, kind: 'proxy', data: request });
+            return { type: 'order-proxy-requested', request, postings: [] };
+        }
+        case 'approve-order-proxy': {
+            const { actor, orderId, buyer } = command;
+            requireId(orderId); requireOwner(buyer);
+            const id = proxyKey(orderId, buyer);
+            const current = await readRecord(tx, id, 'proxy');
+            if (!current) throw new EconomyError('proxy_not_found', '找不到此订单的代付申请');
+            if (!sameOwner(actor, current.payer)) throw new EconomyError('not_authorized', '只有指定代付人可以确认');
+            if (current.status !== 'pending') throw new EconomyError('proxy_inactive', '代付申请已确认或使用');
+            if (await readRecord(tx, `order:${orderId}`, 'order')) throw new EconomyError('order_exists', '订单已付款');
+            const request: OrderProxyRequest = { ...current, status: 'approved' };
+            await tx.put({ id, kind: 'proxy', data: request });
+            return { type: 'order-proxy-approved', request, postings: [] };
         }
         case 'issue-card': {
             const { cardId, actor, recipient, kind, terms } = command;
@@ -362,6 +455,23 @@ export function createEconomy(store: EconomyStore) {
             return store.read(async reader => {
                 const [wechat, alipay, bank] = await Promise.all(ids.map(async id => existingBalance(await readRecord(reader, id, 'balance'))));
                 return { wechat, alipay, bank };
+            });
+        },
+        getSavings: (owner: EconomyOwner, at = Date.now()) => store.read(reader => readSavings(reader, owner, at)),
+        getOrderProxy: (orderId: string, buyer: EconomyOwner) => {
+            requireId(orderId); requireOwner(buyer);
+            return store.read(reader => readRecord(reader, proxyKey(orderId, buyer), 'proxy'));
+        },
+        async listOrderProxies(): Promise<OrderProxyRequest[]> {
+            return store.read(async reader => {
+                const requests: OrderProxyRequest[] = [];
+                let after = 'proxy:';
+                while (true) {
+                    const rows = await reader.scan(after, 'proxy:\uffff', 200);
+                    requests.push(...rows.map(row => recordData(row, 'proxy')));
+                    if (rows.length < 200) return requests;
+                    after = rows[rows.length - 1].id;
+                }
             });
         },
         getCard: (id: string) => lookup('card', id),

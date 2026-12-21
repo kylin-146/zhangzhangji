@@ -1167,6 +1167,8 @@ canary 清单逐项对应：
 - 生成角色的音乐人格
 - 用手机号验证码登录网易云
 - 结束和角色的一起听
+- 分享歌曲 —— 只报固定目标 `destination`（`character` / `together` / `feed`）与 `result`（`success` / `failed`）；歌名、角色和分享正文不上报
+- 歌曲评论 —— 只报固定来源 `source`（`user` / `character`）与 `result`（`success` / `failed`）；歌曲编号、角色名、评论和模型输出不上报
 - 让角色按品味挑歌填满歌单
 - 运行音乐服务诊断
 - 进入角色音乐角落

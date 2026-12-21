@@ -26,6 +26,7 @@ import TokenImg from '../components/os/TokenImg';
 import { WorldScheduler, toTickEntries } from '../utils/worldHome/scheduler';
 import { isWorldRunning, injectWorldCard } from '../utils/worldHome/engine';
 import { worldTimeLabel, worldTzLabel, isNightWorld, houseOf, NARRATIVE_STYLES, buildNpcRollPrompt, parseRolledNpcs, realObserveTarget, clampRealClockToNow, migrateWorldDaySegs, SEGMENTS_PER_DAY } from '../utils/worldHome/prompts';
+import { associateWorldNpcs, linkedNpcCharacterIds } from '../utils/worldHome/npcLinks';
 import { COMMON_TIMEZONES } from '../utils/timezone';
 import { SIM_CHAPTER_DAYS, SIM_CHAPTER_CLOCKS } from '../utils/worldHome/chapters';
 import { dmThreadsOf, groupThreadOf } from '../utils/worldHome/threads';
@@ -35,6 +36,7 @@ import { CharacterGroupFilterBar, filterCharactersByGroup, GROUP_FILTER_ALL } fr
 import { trackEvent } from '../utils/analytics';
 import { useConfirmDialog } from '../hooks/useConfirmDialog';
 import Switch from '../components/os/Switch';
+import Checkbox from '../components/os/Checkbox';
 import BackButton from '../components/os/BackButton';
 import { useLocalBackHandler } from '../hooks/useLocalBackHandler';
 import ApiSlotEditor from '../components/settings/ApiSlotEditor';
@@ -608,9 +610,14 @@ const WorldEditor: React.FC<{
     const [memberGroupId, setMemberGroupId] = useState<string>(GROUP_FILTER_ALL);
     const members = useMemo(() => w.memberIds.map(id => characters.find(c => c.id === id)).filter(Boolean) as CharacterProfile[], [w.memberIds, characters]);
 
-    // AI roll NPC
+    // NPC 的角色关联只属于这个世界；尚未保存的生成结果留在编辑草稿里。
     const [rolling, setRolling] = useState(false);
+    const [npcCount, setNpcCount] = useState(3);
+    const [npcPrompt, setNpcPrompt] = useState('');
+    const [npcTargetIds, setNpcTargetIds] = useState<string[]>([]);
     const rollNpcs = async () => {
+        const targets = members.filter(member => npcTargetIds.includes(member.id));
+        if (!targets.length) { addToast('先选择至少一位关联角色', 'info'); return; }
         const api = w.api?.baseUrl ? w.api : apiConfig;
         if (!api?.baseUrl) { addToast('还没有可用的 API（先在设置里配一个，或给这个世界选个预设）', 'error'); return; }
         setRolling(true);
@@ -625,17 +632,19 @@ const WorldEditor: React.FC<{
                     messages: [{ role: 'user', content: buildNpcRollPrompt({
                         worldName: w.name || '这个世界',
                         worldview: w.worldview,
-                        members: members.map(m => ({ name: m.name, persona: (m.description || m.systemPrompt || '').replace(/\s+/g, ' ').trim().slice(0, 200) })),
-                        count: 3,
-                        existingNames: w.npcs.map(n => n.name).filter(Boolean),
+                        members: targets.map(m => ({ name: m.name, persona: (m.description || m.systemPrompt || '').replace(/\s+/g, ' ').trim().slice(0, 200) })),
+                        count: npcCount,
+                        existingNames: [...w.npcs.map(n => n.name), ...characters.map(c => c.name)].filter(Boolean),
+                        customPrompt: npcPrompt,
                     }) }],
                     temperature: 0.95, stream: false,
                 }),
             }, 2, 0, { appName: '家园', purpose: `roll NPC · ${w.name || '新世界'}` });
-            const rolled = parseRolledNpcs(data.choices?.[0]?.message?.content || '', w.npcs.map(n => n.name));
-            if (rolled.length === 0) { addToast('这次没 roll 出新的，再试一次？', 'error'); return; }
-            upd({ npcs: [...w.npcs, ...rolled.map(n => ({ id: genId('npc'), name: n.name, persona: n.persona, emoji: n.emoji }))] });
-            addToast(`roll 到 ${rolled.length} 个 NPC，可以再改`, 'success');
+            const rolled = parseRolledNpcs(data.choices?.[0]?.message?.content || '', [...w.npcs.map(n => n.name), ...characters.map(c => c.name)]).slice(0, npcCount);
+            if (rolled.length === 0) { addToast('这次没有生成新 NPC，请调整提示词重试', 'error'); return; }
+            const added = associateWorldNpcs(rolled, targets.map(m => m.id), () => genId('npc'));
+            setW(current => ({ ...current, npcs: [...current.npcs, ...added.filter(n => !current.npcs.some(existing => existing.name.trim() === n.name))] }));
+            addToast(`生成 ${rolled.length} 位 NPC，保存世界后生效`, 'success');
         } catch (e) {
             addToast('roll 失败了，检查下 API', 'error');
         } finally {
@@ -671,6 +680,8 @@ const WorldEditor: React.FC<{
                 memberIds: w.memberIds.filter(m => m !== id),
                 houses: w.houses.map(h => ({ ...h, residentIds: h.residentIds.filter(r => r !== id) })),
                 relationships: w.relationships.filter(r => r.fromId !== id && r.toId !== id),
+                npcs: w.npcs.map(npc => linkedNpcCharacterIds(npc, w.memberIds).includes(id)
+                    ? { ...npc, linkedCharIds: linkedNpcCharacterIds(npc, w.memberIds).filter(linkedId => linkedId !== id) } : npc),
             });
         } else {
             upd({ memberIds: [...w.memberIds, id] });
@@ -915,14 +926,29 @@ const WorldEditor: React.FC<{
                 <div className="flex items-center justify-between gap-2">
                     <div className={labelCls}>NPC（无记忆，只为撑世界观）</div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                        <button onClick={rollNpcs} disabled={rolling}
-                            className="text-[11px] px-2.5 py-1 rounded-lg bg-violet-100 text-violet-700 font-bold flex items-center gap-1 border border-violet-200 disabled:opacity-50 active:scale-95 transition-transform">
-                            <Sparkle size={12} weight="fill" />{rolling ? 'roll 中…' : 'AI roll'}</button>
+                        <button onClick={rollNpcs} disabled={rolling || members.length === 0}
+                            className="text-[11px] px-2.5 py-1 rounded-lg bg-primary text-white font-bold flex items-center gap-1 disabled:opacity-50 active:scale-95 transition-transform">
+                            <Sparkle size={12} weight="fill" />{rolling ? '生成中…' : '批量生成'}</button>
                         <button onClick={() => upd({ npcs: [...w.npcs, { id: genId('npc'), name: '', persona: '', emoji: '🙂' }] })}
                             className="text-[11px] px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold flex items-center gap-1 border border-amber-200"><Plus size={12} weight="bold" />NPC</button>
                     </div>
                 </div>
-                <div className="text-[10px] text-stone-400 leading-snug -mt-1">AI roll：让模型读一遍世界观和角色们的人设，自动配几个贴合的配角，可再手动改。</div>
+                <div className="flex items-center gap-2 text-[11px] text-stone-600">
+                    <label htmlFor="world-npc-count">生成数量</label>
+                    <select id="world-npc-count" value={npcCount} onChange={e => setNpcCount(Number(e.target.value))}
+                        className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px]">
+                        {Array.from({ length: 8 }, (_, index) => index + 1).map(value => <option key={value} value={value}>{value} 位</option>)}
+                    </select>
+                </div>
+                <div className="text-[11px] text-stone-600">关联角色</div>
+                <div className="flex flex-wrap gap-x-3 gap-y-2">
+                    {members.map(member => <Checkbox key={member.id} checked={npcTargetIds.includes(member.id)} label={member.name}
+                        className="max-w-full text-[11px] text-stone-700" onChange={checked => setNpcTargetIds(prev => checked ? [...prev, member.id] : prev.filter(id => id !== member.id))} />)}
+                    {!members.length && <span className="text-[11px] text-stone-400">先在上面选成员</span>}
+                </div>
+                <textarea aria-label="NPC 自定义提示词" value={npcPrompt} onChange={e => setNpcPrompt(e.target.value)} maxLength={3000} rows={3}
+                    placeholder="自定义提示词（可选，例如：一位与角色有旧交的邻居）"
+                    className="w-full resize-none rounded-xl border border-stone-200 bg-white px-3 py-2 text-[11px] text-stone-700 outline-none focus:border-primary" />
                 {w.npcs.map(n => (
                     <div key={n.id} className="rounded-xl border border-stone-200 bg-white p-2.5 space-y-1.5">
                         <div className="flex items-center gap-2">
@@ -934,6 +960,15 @@ const WorldEditor: React.FC<{
                         </div>
                         <input className="w-full px-2 py-1 rounded-lg bg-stone-50 border border-stone-100 text-[12px]" value={n.persona} placeholder="一句话人设（面包店老板娘，热心肠爱塞吃的）"
                             onChange={e => upd({ npcs: w.npcs.map(x => x.id === n.id ? { ...x, persona: e.target.value } : x) })} />
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10px] text-stone-500">
+                            <span>关联：{linkedNpcCharacterIds(n, w.memberIds).length ? '' : '公共配角'}</span>
+                            {members.map(member => <Checkbox key={member.id} checked={linkedNpcCharacterIds(n, w.memberIds).includes(member.id)} label={member.name}
+                                className="max-w-full text-[10px]" onChange={checked => upd({ npcs: w.npcs.map(x => x.id === n.id ? {
+                                    ...x, linkedCharIds: checked
+                                        ? [...linkedNpcCharacterIds(x, w.memberIds), member.id]
+                                        : linkedNpcCharacterIds(x, w.memberIds).filter(id => id !== member.id),
+                                } : x) })} />)}
+                        </div>
                     </div>
                 ))}
             </div>

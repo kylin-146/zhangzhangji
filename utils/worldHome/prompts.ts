@@ -11,6 +11,7 @@
 
 import type { CharacterProfile, WorldProfile, WorldHouse, WorldCharBeat, WorldHomeMode, WorldNarrativeStyle } from '../../types';
 import { dmThreadsOf, groupThreadOf, formatThreadForPrompt } from './threads';
+import { describeWorldNpc } from './npcLinks';
 import { nowInTimeZone, tzLabel } from '../timezone';
 
 /** 大段正文的文风预设（世界编辑器里选）。 */
@@ -416,7 +417,7 @@ ${describeHousing(world, members)}
 
 ## 同世界的人
 ${others.length > 0 ? others.map(m => `- ${m.name}`).join('\n') : '（暂时只有你）'}
-${world.npcs.length > 0 ? `\n## 镇上的 NPC\n${world.npcs.map(n => `- ${n.name}：${n.persona}`).join('\n')}` : ''}
+${world.npcs.length > 0 ? `\n## 镇上的 NPC\n${world.npcs.map(n => describeWorldNpc(n, members)).join('\n')}` : ''}
 
 ## 你的关系
 ${describeRelationsFor(world, char.id, members, npcNames)}
@@ -491,8 +492,9 @@ export function buildNpcRollPrompt(args: {
     members: { name: string; persona: string }[];
     count: number;
     existingNames: string[];
+    customPrompt?: string;
 }): string {
-    const { worldName, worldview, members, count, existingNames } = args;
+    const { worldName, worldview, members, count, existingNames, customPrompt } = args;
     return `你在为共同世界「${worldName}」设计 ${count} 个配角 NPC。NPC 没有记忆，纯粹为世界观氛围服务、给主角们的生活添点烟火气与可接住的小事件。
 
 ## 世界观
@@ -500,9 +502,9 @@ ${worldview || '（一个安静的小世界，作者还没细写，请你据角�
 
 ## 住在这个世界里的主角（你不设计他们，只据他们的身份/圈子推断身边会有哪些人）
 ${members.length > 0 ? members.map(m => `- ${m.name}：${m.persona || '（没写人设）'}`).join('\n') : '（暂时没有主角信息）'}
-${existingNames.length > 0 ? `\n## 已有的 NPC（别重名、别重复）\n${existingNames.join('、')}` : ''}
+${existingNames.length > 0 ? `\n## 已有的 NPC（别重名、别重复）\n${existingNames.join('、')}` : ''}${customPrompt?.trim() ? `\n\n## 用户指定的 NPC 方向\n${customPrompt.trim()}` : ''}
 
-要求：贴合世界观与主角们的生活场景（他们会去的店、会打交道的人、住在隔壁的邻居……），名字自然，人设一句话点到为止、各有记忆点，彼此别雷同。严格输出一个 JSON 对象（建议 \`\`\`json 包裹，不要输出 JSON 之外的正文）：
+要求：这些 NPC 都与上面选定的一位或多位主角的生活有关；贴合世界观与主角们的生活场景（他们会去的店、会打交道的人、住在隔壁的邻居……），名字自然，人设一句话点到为止、各有记忆点，彼此别雷同。严格输出一个 JSON 对象（建议 \`\`\`json 包裹，不要输出 JSON 之外的正文）：
 {
   "npcs": [
     { "name": "NPC名字", "persona": "一句话人设（身份+一个鲜明特点，例：面包店老板娘，热心肠爱给人塞吃的）", "emoji": "一个能代表ta的 emoji" }
@@ -566,7 +568,7 @@ export function buildNpcTurn(args: {
 ${world.worldview || '（一个安静的小世界）'}
 
 ## NPC 名单
-${world.npcs.map(n => `- ${n.name}：${n.persona}`).join('\n')}
+${world.npcs.map(n => describeWorldNpc(n, members)).join('\n')}
 
 ## 世界的主角们（你不扮演他们，只能让 NPC 与他们擦肩、寒暄、留下钩子）
 ${members.map(m => m.name).join('、')}

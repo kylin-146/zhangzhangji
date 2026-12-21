@@ -271,13 +271,24 @@ const TinyAvatar: React.FC<{
 const TogetherHeader: React.FC<{
   userAvatar?: string;
   userName?: string;
-  companions: { id: string; name: string; avatar?: string }[];
+  companions: { id: string; name: string; avatar?: string; since?: number }[];
   onKick?: (id: string) => void;
 }> = ({ userAvatar, userName = '你', companions, onKick }) => {
   // 目前最多和一个 char 一起听 —— 居中两头像是刚好的"小情侣"结构；
   // 万一哪天同时和多个 char 听，改成主头像 + 叠头像组还能自然兼容。
   const main = companions[0];
   const extraCount = companions.length - 1;
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!main?.since) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [main?.since]);
+  const elapsed = main?.since ? Math.max(0, Math.floor((now - main.since) / 1000)) : 0;
+  const elapsedText = elapsed >= 3600
+    ? `${Math.floor(elapsed / 3600)}:${String(Math.floor(elapsed % 3600 / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`
+    : `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
   return (
     <div className="relative mb-2 pt-1 pb-2 rounded-2xl overflow-hidden"
       style={{
@@ -325,6 +336,7 @@ const TogetherHeader: React.FC<{
         <span className="font-medium">{main?.name || ''}</span>
         {extraCount > 0 && <span className="opacity-70"> 等 {companions.length} 人</span>}
       </div>
+      {main?.since && <div className="relative mt-0.5 text-center text-[10px] tabular-nums" style={{ color: C.primary, opacity: 0.72 }}>已一起听 {elapsedText}</div>}
       {/* 结束一起听 —— 右上角小 × */}
       {onKick && main && (
         <button
@@ -353,7 +365,7 @@ export const MiniPlayer: React.FC<{
   onNext: () => void;
   userAvatar?: string;   // 当前用户的头像（给"一起听"顶部用）
   userName?: string;     // 当前用户昵称
-  companions?: { id: string; name: string; avatar?: string }[];   // 正在一起听的 char（切歌自动清空）
+  companions?: { id: string; name: string; avatar?: string; since?: number }[];   // 正在一起听的 char（切歌自动清空）
   // 点 × 立刻把该 char 从"一起听"名单里移除；下次 chat 发送时
   // 氛围/工具提示词都会掉回旁观措辞。
   onKickCompanion?: (charId: string) => void;
@@ -527,7 +539,9 @@ export const SubActions: React.FC<{
   playMode?: SubPlayMode;
   onCyclePlayMode?: () => void;    // 循环模式切换
   onAdd?: () => void;
-}> = ({ onLike, liked, likeStatus = 'ready', onSync, showSync, onDownload, showDownload, playMode = 'loop', onCyclePlayMode, onAdd }) => {
+  onShare?: () => void;
+  onComments?: () => void;
+}> = ({ onLike, liked, likeStatus = 'ready', onSync, showSync, onDownload, showDownload, playMode = 'loop', onCyclePlayMode, onAdd, onShare, onComments }) => {
   const Item = ({ icon, label, onClick, active }: { icon: React.ReactNode; label: string; onClick?: () => void; active?: boolean }) => (
     <button onClick={onClick} disabled={!onClick}
       className="flex flex-col items-center gap-1 transition-opacity active:scale-95"
@@ -586,6 +600,13 @@ export const SubActions: React.FC<{
     </svg>
   );
 
+  const shareSvg = (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={C.primary} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" />
+      <path d="M8.2 10.9l7.6-4.7M8.2 13.1l7.6 4.7" />
+    </svg>
+  );
+
   const playModeLabel: Record<SubPlayMode, string> = { loop: '列表循环', single: '单曲循环', shuffle: '随机播放' };
 
   return (
@@ -595,6 +616,8 @@ export const SubActions: React.FC<{
       {showSync && onSync && <Item onClick={onSync} active label="对轴" icon={syncSvg} />}
       {showDownload && onDownload && <Item onClick={onDownload} active label="保存" icon={downloadSvg} />}
       {onCyclePlayMode && <Item onClick={onCyclePlayMode} active={playMode !== 'loop'} label={playModeLabel[playMode]} icon={loopSvg} />}
+      {onShare && <Item onClick={onShare} active label="分享" icon={shareSvg} />}
+      {onComments && <Item onClick={onComments} label="评论" icon={<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={C.primary} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 11a8 8 0 0 1-8 8 9 9 0 0 1-4-.9L4 20l1.8-4A8 8 0 1 1 20 11Z" /></svg>} />}
       {onAdd && <Item onClick={onAdd} label="添加" icon={addSvg} />}
     </div>
   );

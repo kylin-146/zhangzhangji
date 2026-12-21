@@ -254,6 +254,7 @@ const ASSET_KEY_CATEGORY: [prefix: string, category: StorageCategoryKey][] = [
     ['tts_', 'ttsCache'],
     ['acestep_', 'songwriting'],
     ['mmmusic_', 'songwriting'],
+    ['music_comments_v1_', 'music'],
     ['companion-', 'characters'],       // 陪伴模式的启动 / 触摸语音，key 里带角色 id
     ['voice_favorite', 'favorites'],
     ['content_favorite', 'favorites'],

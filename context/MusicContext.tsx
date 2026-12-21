@@ -428,6 +428,8 @@ interface MusicContextType {
   // 一起听 — 当前哪些 char 和 user 一起听（仅视觉状态，不影响播放）
   // 歌曲切换 / 结束时自动清空
   listeningTogetherWith: string[];
+  /** When each current partner joined (epoch ms); cleared with the partner/session. */
+  listeningTogetherSince: Record<string, number>;
   addListeningPartner: (charId: string) => void;
   removeListeningPartner: (charId: string) => void;
   clearListeningPartners: () => void;
@@ -689,14 +691,18 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // 一起听 - char 加入后在 miniPlayer / 播放页显示徽标；切歌 / 结束自动清空
   const [listeningTogetherWith, setListeningTogetherWith] = useState<string[]>([]);
+  const [listeningTogetherSince, setListeningTogetherSince] = useState<Record<string, number>>({});
   const addListeningPartner = useCallback((charId: string) => {
     setListeningTogetherWith(prev => prev.includes(charId) ? prev : [...prev, charId]);
+    setListeningTogetherSince(prev => prev[charId] ? prev : { ...prev, [charId]: Date.now() });
   }, []);
   const removeListeningPartner = useCallback((charId: string) => {
     setListeningTogetherWith(prev => prev.filter(id => id !== charId));
+    setListeningTogetherSince(prev => { if (!(charId in prev)) return prev; const next = { ...prev }; delete next[charId]; return next; });
   }, []);
   const clearListeningPartners = useCallback(() => {
     setListeningTogetherWith(prev => prev.length ? [] : prev);
+    setListeningTogetherSince(prev => Object.keys(prev).length ? {} : prev);
   }, []);
 
   // 切歌后清空上一首的"一起听"。只结束状态，不触发主动消息 ——
@@ -718,6 +724,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         });
       }
       setListeningTogetherWith([]);
+      setListeningTogetherSince({});
     }
     previousSongRef.current = current;
   }, [current]);
@@ -745,6 +752,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const onErr = () => {
       setPlaying(false);
       setListeningTogetherWith([]);
+      setListeningTogetherSince({});
       // 主动清空或未加载曲目时不计为播放故障（浏览器对空 src 会派发 MEDIA_ERR_SRC_NOT_SUPPORTED）
       if (!a.getAttribute('src')) return;
       const mediaErrDesc = a.error ? formatUnknownError(a.error, '') : '';
@@ -1160,7 +1168,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     playSong, togglePlay, nextSong, prevSong, seek,
     playMode, setPlayMode,
     liked, toggleLike,
-    listeningTogetherWith, addListeningPartner, removeListeningPartner, clearListeningPartners,
+    listeningTogetherWith, listeningTogetherSince, addListeningPartner, removeListeningPartner, clearListeningPartners,
     recentTrackChange,
     toast, setToastHandler,
     localAlbumSongs, addLocalSong, removeLocalSong, forgetLocalFile,

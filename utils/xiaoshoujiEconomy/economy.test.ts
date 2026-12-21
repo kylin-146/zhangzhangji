@@ -82,6 +82,41 @@ it('enforces opt-in, spending caps and revocation on a family card', async () =>
     expect(await economy.getCard(cardId)).toMatchObject({ status: 'revoked', authorizations: [{ usedCents: 700 }] });
 });
 
+it('accrues savings once per day and preserves principal across a partial withdrawal', async () => {
+    await seed(playerAlipay, 100_000);
+    await economy.execute({ type: 'deposit-savings', actor: player, amountCents: 50_000, commandId: 'deposit', at: time });
+    const nextDay = time + 86400000;
+    const accrued = await economy.execute({ type: 'accrue-savings', actor: player, commandId: 'interest', at: nextDay });
+    expect(accrued.event.type).toBe('savings-accrued');
+    const afterFirst = await economy.getSavings(player);
+    expect(afterFirst.principalCents).toBeGreaterThanOrEqual(50_000);
+    await economy.execute({ type: 'accrue-savings', actor: player, commandId: 'interest-again', at: nextDay });
+    expect((await economy.getSavings(player)).principalCents).toBe(afterFirst.principalCents);
+    await economy.execute({ type: 'withdraw-savings', actor: player, amountCents: 10_000, commandId: 'withdraw', at: nextDay });
+    expect(await economy.getBalance(playerAlipay)).toBe(60_000);
+    expect((await economy.getSavings(player)).principalCents).toBe(afterFirst.principalCents - 10_000);
+});
+
+it('requires payer approval scoped to a matching order before proxy payment', async () => {
+    await seed(playerAlipay, 8_000);
+    const sellerAccount: EconomyAccountRef = { owner: { kind: 'character', characterId: 'seller' }, channel: 'wechat' };
+    const request = { type: 'request-order-proxy', actor: buyer, orderId: 'proxy-order', seller: sellerAccount,
+        payer: player, channel: 'alipay', amountCents: 2_000, commandId: 'proxy-request', at: time } as const;
+    await economy.execute(request);
+    const pay = { type: 'fund-order', actor: buyer, orderId: 'proxy-order', seller: sellerAccount,
+        payment: { kind: 'order-proxy', payer: player }, amountCents: 2_000, commandId: 'proxy-pay', at: time } as const;
+    await expect(economy.execute(pay)).rejects.toMatchObject({ code: 'proxy_inactive' });
+    await expect(economy.execute({ type: 'approve-order-proxy', actor: buyer, orderId: 'proxy-order', buyer,
+        commandId: 'wrong-payer', at: time })).rejects.toMatchObject({ code: 'not_authorized' });
+    await economy.execute({ type: 'approve-order-proxy', actor: player, orderId: 'proxy-order', buyer,
+        commandId: 'proxy-approval', at: time });
+    await expect(economy.execute({ ...pay, amountCents: 2_001, commandId: 'wrong-amount' })).rejects.toMatchObject({ code: 'invalid_input' });
+    await economy.execute(pay);
+    expect(await economy.getBalance(playerAlipay)).toBe(6_000);
+    expect((await economy.getOrderProxy('proxy-order', buyer))?.status).toBe('used');
+    expect((await economy.getOrder('proxy-order'))?.buyer).toEqual(buyer);
+});
+
 it('rolls back an already-performed debit if the recipient balance would overflow', async () => {
     await seed(playerAlipay, 10_000);
     await seed(playerWechat, Number.MAX_SAFE_INTEGER, 'seed-full');

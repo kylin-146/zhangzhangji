@@ -13,6 +13,8 @@ import {
 import NeteaseProfilePage from './music/NeteaseProfilePage';
 import CharVisitPage from './music/CharVisitPage';
 import LocalLibraryPage from './music/LocalLibraryPage';
+import MusicShareModal from './music/MusicShareModal';
+import MusicCommentsModal from './music/MusicCommentsModal';
 import { shareOrDownloadBlob } from '../utils/shareExport';
 import { packageHas } from '../utils/iosPackage';
 
@@ -37,14 +39,14 @@ const QUALITY_OPTIONS = [
 ] as const;
 
 const MusicApp: React.FC = () => {
-  const { closeApp, addToast, characters, userProfile } = useOS();
+  const { closeApp, addToast, characters, userProfile, apiConfig } = useOS();
   const {
     cfg, setCfg, effectiveWorkerUrl,
     current, playing, progress, duration, loadingSong,
     lyric, tlyric, activeLyricIdx,
     profile, playSong, togglePlay, nextSong, prevSong, seek,
     liked, likesStatus, toggleLike, retryAccount, setAccountViewOpen, setToastHandler,
-    listeningTogetherWith, removeListeningPartner,
+    listeningTogetherWith, listeningTogetherSince, addListeningPartner, removeListeningPartner,
     addLocalSong, removeLocalSong, localAlbumSongs,
     playMode, setPlayMode,
     regeneratingId, regeneratingStatus,
@@ -92,8 +94,19 @@ const MusicApp: React.FC = () => {
     return listeningTogetherWith
       .map(id => characters.find(c => c.id === id))
       .filter((c): c is typeof characters[number] => !!c)
-      .map(c => ({ id: c.id, name: c.name, avatar: c.avatar }));
-  }, [listeningTogetherWith, characters]);
+      .map(c => ({ id: c.id, name: c.name, avatar: c.avatar, since: listeningTogetherSince[c.id] }));
+  }, [listeningTogetherWith, listeningTogetherSince, characters]);
+  const [listenClock, setListenClock] = useState(Date.now());
+  useEffect(() => {
+    if (!listeningTogetherWith.length) return;
+    setListenClock(Date.now());
+    const timer = setInterval(() => setListenClock(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [listeningTogetherWith.join('|')]);
+  const listeningSeconds = (charId: string) => {
+    const since = listeningTogetherSince[charId];
+    return since ? Math.max(0, Math.floor((listenClock - since) / 1000)) : 0;
+  };
 
   // 当前歌在哪些 char 的歌单里（用于 MiniPlayer 的"也收藏"提示）
   const charsWithSong = useMemo(() => {
@@ -122,6 +135,8 @@ const MusicApp: React.FC = () => {
   }, [needsAccount, setAccountViewOpen]);
   // ── 手动对轴 modal state ──
   const [showLyricSync, setShowLyricSync] = useState(false);
+  const [showShare, setShowShare] = useState(false);
+  const [showComments, setShowComments] = useState(false);
   const [syncDraft, setSyncDraft] = useState<number[]>([]);
   const [visitCharId, setVisitCharId] = useState<string | null>(null);
   useAppShortcut(ShortcutAppID.Music, intent => {
@@ -350,6 +365,9 @@ const MusicApp: React.FC = () => {
               style={{ color: C.muted, fontFamily: `'Space Grotesk','SF Mono',monospace`, letterSpacing: '0.2em' }}>
               {current.artists}
             </p>
+            {companions.length > 0 && <p className="text-[10px] tabular-nums" style={{ color: C.primary, opacity: 0.75 }}>
+              一起听 · {companions.map(companion => `${companion.name} ${fmtTime(listeningSeconds(companion.id))}`).join(' / ')}
+            </p>}
           </section>
 
           <div
@@ -475,6 +493,8 @@ const MusicApp: React.FC = () => {
               onDownload={downloadCurrentLocal}
               playMode={playMode}
               onCyclePlayMode={cyclePlayMode}
+              onShare={() => setShowShare(true)}
+              onComments={() => setShowComments(true)}
             />
           </div>
         </div>
@@ -829,6 +849,11 @@ const MusicApp: React.FC = () => {
           </div>
         );
       })()}
+
+      {showShare && current && <MusicShareModal song={current} characters={characters} userName={userProfile.name || '我'}
+        addToast={addToast} addListeningPartner={addListeningPartner} onClose={() => setShowShare(false)} />}
+      {showComments && current && <MusicCommentsModal song={current} characters={characters} userProfile={userProfile}
+        apiConfig={apiConfig} onClose={() => setShowComments(false)} />}
 
       {neteaseOn && view === 'visit_char' && visitCharId && (
         <CharVisitPage

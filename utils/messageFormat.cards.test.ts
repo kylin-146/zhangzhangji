@@ -8,6 +8,17 @@ const base: Omit<Message, 'type' | 'content' | 'metadata'> = {
 const mk = (type: string, content: string, metadata?: any): Message =>
   ({ ...base, type, content, metadata } as Message);
 
+describe('normalizeMessageContent · music_card', () => {
+  it('用户分享的歌曲卡片保留歌名和分享者', () => {
+    const out = normalizeMessageContent(
+      mk('music_card', '[音乐卡片]', { intent: 'share', song: { name: '晚风来信', artists: '林言' } }),
+      '小林', '我',
+    );
+    expect(out).toContain('我分享了一首歌');
+    expect(out).toContain('《晚风来信》— 林言');
+  });
+});
+
 describe('normalizeMessageContent · xhs_card', () => {
   it('有 MCP 正文时把标题+正文+作者喂给角色', () => {
     const out = normalizeMessageContent(

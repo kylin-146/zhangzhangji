@@ -15,7 +15,8 @@ export interface EconomyBalance {
 
 export type EconomyPayment =
     | { kind: 'wallet'; channel: EconomyChannel }
-    | { kind: 'card'; cardId: string; payer: EconomyOwner };
+    | { kind: 'card'; cardId: string; payer: EconomyOwner }
+    | { kind: 'order-proxy'; payer: EconomyOwner };
 
 export interface EconomyCharge {
     account: EconomyAccountRef;
@@ -62,6 +63,25 @@ export interface PropertyOwnership {
     purchasedSequence: number;
 }
 
+/** Annual virtual yield is fixed at 2%; fractional cents are carried between accruals. */
+export interface EconomySavings {
+    owner: EconomyOwner;
+    principalCents: number;
+    earnedCents: number;
+    remainder: number;
+    lastDay: number;
+}
+
+export interface OrderProxyRequest {
+    orderId: string;
+    buyer: EconomyOwner;
+    seller: EconomyAccountRef;
+    payer: EconomyOwner;
+    channel: EconomyChannel;
+    amountCents: number;
+    status: 'pending' | 'approved' | 'used';
+}
+
 export interface LegacyBalanceSource {
     namespace: string;
     /** Stable ID of the old balance, including any subaccount discriminator. */
@@ -84,6 +104,10 @@ export type EconomyCommand = CommandIdentity & (
     | { type: 'issue-card'; actor: EconomyOwner; cardId: string; kind: EconomyCardKind; recipient: EconomyOwner; terms: CardAuthorizationTerms }
     | { type: 'accept-card'; actor: EconomyOwner; cardId: string; terms?: CardAuthorizationTerms }
     | { type: 'revoke-card'; actor: EconomyOwner; cardId: string }
+    | { type: 'deposit-savings' | 'withdraw-savings'; actor: EconomyOwner; amountCents: number }
+    | { type: 'accrue-savings'; actor: EconomyOwner }
+    | { type: 'request-order-proxy'; actor: EconomyOwner; orderId: string; seller: EconomyAccountRef; payer: EconomyOwner; channel: EconomyChannel; amountCents: number }
+    | { type: 'approve-order-proxy'; actor: EconomyOwner; orderId: string; buyer: EconomyOwner }
 );
 
 export interface WalletPosting extends EconomyBalance {
@@ -93,14 +117,17 @@ export interface WalletPosting extends EconomyBalance {
 
 export type EconomyPosting = WalletPosting
     | { kind: 'escrow'; orderId: string; deltaCents: number }
-    | { kind: 'system'; reason: 'opening-balance' | 'property-sale'; deltaCents: number };
+    | { kind: 'savings'; owner: EconomyOwner; deltaCents: number }
+    | { kind: 'system'; reason: 'opening-balance' | 'property-sale' | 'savings-interest'; deltaCents: number };
 
 type EventDetails =
     | { type: 'balance-opened'; account: EconomyAccountRef; amountCents: number; legacySource?: LegacyBalanceSource }
     | { type: 'transfer-posted' | 'gift-sent'; from: EconomyAccountRef; to: EconomyAccountRef; amountCents: number; note?: string }
     | { type: 'order-funded' | 'order-settled'; order: SecondhandOrder }
     | { type: 'property-purchased'; property: PropertyOwnership }
-    | { type: 'card-issued' | 'card-accepted' | 'card-revoked'; card: EconomyCard };
+    | { type: 'card-issued' | 'card-accepted' | 'card-revoked'; card: EconomyCard }
+    | { type: 'savings-deposited' | 'savings-withdrawn' | 'savings-accrued'; savings: EconomySavings; amountCents: number }
+    | { type: 'order-proxy-requested' | 'order-proxy-approved'; request: OrderProxyRequest };
 
 export type EconomyEventDraft = EventDetails & { postings: EconomyPosting[] };
 
@@ -135,6 +162,7 @@ export type EconomyErrorCode =
     | 'insufficient_funds' | 'balance_overflow' | 'account_already_open'
     | 'order_exists' | 'order_not_found' | 'property_owned'
     | 'card_exists' | 'card_not_found' | 'card_inactive' | 'card_limit_exceeded'
+    | 'proxy_not_found' | 'proxy_inactive'
     | 'not_authorized';
 
 export class EconomyError extends Error {

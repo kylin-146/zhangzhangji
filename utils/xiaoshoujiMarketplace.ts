@@ -1,6 +1,6 @@
 import { openDB } from './db';
 import { createEconomy, createIndexedDbEconomyStore, parseAmountCents } from './xiaoshoujiEconomy';
-import type { EconomyChannel, EconomyOwner, EconomyPayment, SecondhandOrder } from './xiaoshoujiEconomy';
+import type { EconomyChannel, EconomyOwner, EconomyPayment, OrderProxyRequest, SecondhandOrder } from './xiaoshoujiEconomy';
 import { syncEconomyOrderEvent } from './xiaoshoujiEconomy/memoryBridge';
 import { SESSION_SPACE_ID } from './userSpaces';
 
@@ -16,7 +16,7 @@ export interface SecondhandListing {
     archived?: boolean;
     shipment?: { tracking: string; shippedAt: number };
 }
-export interface ListingWithOrder { listing: SecondhandListing; order?: SecondhandOrder }
+export interface ListingWithOrder { listing: SecondhandListing; order?: SecondhandOrder; proxyRequests: OrderProxyRequest[] }
 const sameOwner = (a: EconomyOwner, b: EconomyOwner) => a.kind === 'player' ? b.kind === 'player'
     : b.kind === 'character' && a.characterId === b.characterId;
 const economy = createEconomy(createIndexedDbEconomyStore(openDB));
@@ -61,8 +61,9 @@ export async function listSecondhandListings(): Promise<ListingWithOrder[]> {
     const rows = await readRequest<{ id: string; data: string }[]>(db.transaction('assets').objectStore('assets')
         .getAll(IDBKeyRange.bound(PREFIX, PREFIX + '\uffff')));
     const listings = rows.map(decode).filter((listing): listing is SecondhandListing => !!listing);
+    const requests = await economy.listOrderProxies();
     return Promise.all(listings.sort((a, b) => b.createdAt - a.createdAt).map(async listing =>
-        ({ listing, order: await economy.getOrder(listing.id) })));
+        ({ listing, order: await economy.getOrder(listing.id), proxyRequests: requests.filter(request => request.orderId === listing.id) })));
 }
 
 export async function publishSecondhand(input: {
@@ -80,6 +81,29 @@ export async function publishSecondhand(input: {
     tx.objectStore('assets').add({ id: key(listing.id), data: JSON.stringify(listing) });
     await settled;
     return listing;
+}
+
+export async function requestSecondhandProxy(id: string, buyer: EconomyOwner, payer: EconomyOwner, channel: EconomyChannel): Promise<OrderProxyRequest> {
+    return withListingLock(id, async () => {
+        const listing = await getSecondhandListing(id);
+        if (!listing || listing.archived || await economy.getOrder(id)) throw new Error('商品已下架或已付款');
+        const result = await economy.execute({ type: 'request-order-proxy', actor: buyer, orderId: id,
+            seller: { owner: listing.seller, channel: listing.payoutChannel }, payer, channel,
+            amountCents: listing.priceCents, commandId: `secondhand-proxy-request:${id}:${JSON.stringify(buyer)}`, at: Date.now() });
+        if (result.event.type !== 'order-proxy-requested') throw new Error('代付申请状态异常');
+        return result.event.request;
+    });
+}
+
+export async function approveSecondhandProxy(id: string, buyer: EconomyOwner, payer: EconomyOwner): Promise<OrderProxyRequest> {
+    return withListingLock(id, async () => {
+        const listing = await getSecondhandListing(id);
+        if (!listing || listing.archived || await economy.getOrder(id)) throw new Error('商品已下架或已付款');
+        const result = await economy.execute({ type: 'approve-order-proxy', actor: payer, orderId: id,
+            buyer, commandId: `secondhand-proxy-approve:${id}:${JSON.stringify(buyer)}`, at: Date.now() });
+        if (result.event.type !== 'order-proxy-approved') throw new Error('代付确认状态异常');
+        return result.event.request;
+    });
 }
 
 export async function buySecondhand(id: string, buyer: EconomyOwner, payment: EconomyChannel | EconomyPayment): Promise<SecondhandOrder> {
