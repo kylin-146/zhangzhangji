@@ -1,0 +1,145 @@
+export const ECONOMY_CHANNELS = ['wechat', 'alipay', 'bank'] as const;
+export type EconomyChannel = typeof ECONOMY_CHANNELS[number];
+
+/** The player is the singleton inside one user's store. Characters have stable profile IDs. */
+export type EconomyOwner = { kind: 'player' } | { kind: 'character'; characterId: string };
+export interface EconomyAccountRef {
+    owner: EconomyOwner;
+    channel: EconomyChannel;
+}
+
+export interface EconomyBalance {
+    account: EconomyAccountRef;
+    balanceCents: number;
+}
+
+export type EconomyPayment =
+    | { kind: 'wallet'; channel: EconomyChannel }
+    | { kind: 'card'; cardId: string; payer: EconomyOwner };
+
+export interface EconomyCharge {
+    account: EconomyAccountRef;
+    cardId?: string;
+}
+
+export type EconomyCardKind = 'family' | 'couple';
+export interface CardAuthorizationTerms {
+    channel: EconomyChannel;
+    limitCents: number;
+}
+export interface CardAuthorization {
+    account: EconomyAccountRef;
+    limitCents: number;
+    usedCents: number;
+}
+export interface EconomyCard {
+    cardId: string;
+    kind: EconomyCardKind;
+    issuer: EconomyOwner;
+    recipient: EconomyOwner;
+    status: 'pending' | 'active' | 'revoked';
+    authorizations: CardAuthorization[];
+}
+
+interface FundedOrder {
+    orderId: string;
+    buyer: EconomyOwner;
+    seller: EconomyAccountRef;
+    payment: EconomyCharge;
+    amountCents: number;
+    fundedSequence: number;
+}
+export type SecondhandOrder = FundedOrder & (
+    | { status: 'held' }
+    | { status: 'settled'; settledSequence: number }
+);
+
+export interface PropertyOwnership {
+    propertyId: string;
+    owner: EconomyOwner;
+    payment: EconomyCharge;
+    amountCents: number;
+    purchasedSequence: number;
+}
+
+export interface LegacyBalanceSource {
+    namespace: string;
+    /** Stable ID of the old balance, including any subaccount discriminator. */
+    recordId: string;
+}
+
+interface CommandIdentity {
+    /** Stable across retries of the same operation, unique within the user space. */
+    commandId: string;
+    /** Absolute epoch milliseconds supplied by the caller. */
+    at: number;
+}
+
+export type EconomyCommand = CommandIdentity & (
+    | { type: 'open-balance'; account: EconomyAccountRef; amountCents: number; legacySource?: LegacyBalanceSource }
+    | { type: 'transfer' | 'send-gift'; actor: EconomyOwner; fromChannel: EconomyChannel; to: EconomyAccountRef; amountCents: number; note?: string }
+    | { type: 'fund-order'; actor: EconomyOwner; orderId: string; seller: EconomyAccountRef; payment: EconomyPayment; amountCents: number }
+    | { type: 'confirm-receipt'; actor: EconomyOwner; orderId: string }
+    | { type: 'buy-property'; actor: EconomyOwner; propertyId: string; payment: EconomyPayment; amountCents: number }
+    | { type: 'issue-card'; actor: EconomyOwner; cardId: string; kind: EconomyCardKind; recipient: EconomyOwner; terms: CardAuthorizationTerms }
+    | { type: 'accept-card'; actor: EconomyOwner; cardId: string; terms?: CardAuthorizationTerms }
+    | { type: 'revoke-card'; actor: EconomyOwner; cardId: string }
+);
+
+export interface WalletPosting extends EconomyBalance {
+    kind: 'wallet';
+    deltaCents: number;
+}
+
+export type EconomyPosting = WalletPosting
+    | { kind: 'escrow'; orderId: string; deltaCents: number }
+    | { kind: 'system'; reason: 'opening-balance' | 'property-sale'; deltaCents: number };
+
+type EventDetails =
+    | { type: 'balance-opened'; account: EconomyAccountRef; amountCents: number; legacySource?: LegacyBalanceSource }
+    | { type: 'transfer-posted' | 'gift-sent'; from: EconomyAccountRef; to: EconomyAccountRef; amountCents: number; note?: string }
+    | { type: 'order-funded' | 'order-settled'; order: SecondhandOrder }
+    | { type: 'property-purchased'; property: PropertyOwnership }
+    | { type: 'card-issued' | 'card-accepted' | 'card-revoked'; card: EconomyCard };
+
+export type EconomyEventDraft = EventDetails & { postings: EconomyPosting[] };
+
+export type EconomyEvent = EconomyEventDraft & {
+    sequence: number;
+    commandId: string;
+    at: number;
+    actor: EconomyOwner | null;
+};
+
+export interface EconomyLedgerEntry extends WalletPosting {
+    sequence: number;
+    commandId: string;
+    at: number;
+    actor: EconomyOwner | null;
+    eventType: EconomyEvent['type'];
+}
+
+export interface EconomyExecution {
+    event: EconomyEvent;
+    /** True when the returned event was already committed. */
+    replayed: boolean;
+}
+
+export interface EconomyPageOptions {
+    afterSequence?: number;
+    limit?: number;
+}
+
+export type EconomyErrorCode =
+    | 'invalid_input' | 'invalid_store' | 'idempotency_conflict'
+    | 'insufficient_funds' | 'balance_overflow' | 'account_already_open'
+    | 'order_exists' | 'order_not_found' | 'property_owned'
+    | 'card_exists' | 'card_not_found' | 'card_inactive' | 'card_limit_exceeded'
+    | 'not_authorized';
+
+export class EconomyError extends Error {
+    constructor(readonly code: EconomyErrorCode, message: string) {
+        super(message);
+        this.name = 'EconomyError';
+    }
+}
