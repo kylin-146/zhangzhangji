@@ -4,7 +4,7 @@ import { getLocalDateKey } from '../localDate';
 import { createEconomy } from './economy';
 import { createIndexedDbEconomyStore } from './indexedDb';
 import type { EconomyEvent, EconomyOwner } from './types';
-import { PROPERTY_CATALOG } from '../xiaoshoujiPropertyCatalog';
+import { findProperty } from '../xiaoshoujiPropertyStore';
 
 export const ECONOMY_MEMORY_COMMITTED = 'xiaoshouji-economy-memory-committed';
 export type EconomyMemoryCommitted = { charId: string; memory: MemoryFragment };
@@ -104,7 +104,7 @@ export async function syncEconomyPropertyEvent(event: EconomyEvent): Promise<voi
     if (event.type !== 'property-purchased' || event.property.owner.kind !== 'character') return;
     const charId = event.property.owner.characterId;
     if (!await DB.getCharacter(charId)) return;
-    const property = PROPERTY_CATALOG.find(item => item.id === event.property.propertyId);
+    const property = await findProperty(event.property.propertyId);
     if (!property) return;
     const summary = `同城看房：我买下了${property.area}的「${property.name}」，支付虚拟金额 ${amountText(event.property.amountCents)} 元，产权已经登记在我名下。${property.description}`;
     const deliveryId = `xiaoshouji-economy-property:${event.sequence}:${charId}`;

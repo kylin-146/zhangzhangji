@@ -263,6 +263,7 @@ const ASSET_KEY_CATEGORY: [prefix: string, category: StorageCategoryKey][] = [
     ['spark_', 'social'],
     ['bank_', 'bank'],
     ['xiaoshouji_secondhand_v1_', 'bank'],
+    ['xiaoshouji_property_v1_', 'bank'],
     ['pixel_', 'room'],
     ['room_custom_assets', 'room'],
     ['home_visits', 'room'],
