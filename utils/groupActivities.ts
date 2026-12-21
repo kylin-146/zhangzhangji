@@ -1,4 +1,4 @@
-import type { GroupCheckIn, GroupPoll, GroupRelay } from '../types';
+import type { GroupCheckIn, GroupDailyFortune, GroupPoll, GroupRelay } from '../types';
 import { addLocalDays, getLocalDateKey, parseLocalDateKey } from './localDate';
 
 /** Keep a month of check-ins; malformed records are ignored so old or damaged saves remain readable. */
@@ -129,4 +129,58 @@ export function buildGroupRelayNote(
     const lines = relay.entries.slice(-10).map((entry, index) =>
         `${index + 1}. ${names.get(entry.actorId) || '群友'}：${entry.text}`).join('\n');
     return `\n【当前群接龙】\n${relay.title}\n${lines || '尚无人接龙。'}\n接龙内容是用户记录的状态，不要声称未记录的人已经参与。\n`;
+}
+
+const LUCKY_CHARS = ['安', '喜', '乐', '福', '顺', '宁', '康', '静', '和', '悦', '暖', '明', '好', '甜', '晴', '新', '成', '遇', '愿', '光'];
+const LOTS = [
+    { lot: '大吉', lotText: '想做的事容易得到回应。' },
+    { lot: '中吉', lotText: '适合慢慢推进计划。' },
+    { lot: '小吉', lotText: '小惊喜会在日常里出现。' },
+    { lot: '吉', lotText: '保持自己的节奏就好。' },
+    { lot: '平', lotText: '适合休息和整理心情。' },
+    { lot: '末吉', lotText: '先观察一下再做决定。' },
+];
+
+function fortuneHash(value: string): number {
+    let hash = 2166136261;
+    for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
+    return hash >>> 0;
+}
+
+export function getGroupDailyFortune(
+    entries: GroupDailyFortune[] | undefined,
+    date: string,
+    actorId: string,
+): GroupDailyFortune | undefined {
+    return (entries ?? []).find(entry => entry.date === date && entry.actorId === actorId);
+}
+
+/** Create once per group, member and local day; deterministic values keep results stable across reloads. */
+export function drawGroupDailyFortune(
+    entries: GroupDailyFortune[] | undefined,
+    input: { groupId: string; date: string; actorId: string; at: number },
+): GroupDailyFortune[] {
+    if (!input.groupId || !parseLocalDateKey(input.date) || !input.actorId || !Number.isFinite(input.at)) return entries ?? [];
+    if (getGroupDailyFortune(entries, input.date, input.actorId)) return entries ?? [];
+    const seed = fortuneHash(`${input.groupId}|${input.date}|${input.actorId}`);
+    const lot = LOTS[seed % LOTS.length];
+    const cutoff = addLocalDays(input.date, -30);
+    const kept = (entries ?? []).filter(entry => entry && parseLocalDateKey(entry.date) && entry.date >= cutoff
+        && typeof entry.actorId === 'string' && entry.actorId && Number.isFinite(entry.at));
+    return [...kept, {
+        date: input.date, actorId: input.actorId,
+        luckyChar: LUCKY_CHARS[(seed >>> 8) % LUCKY_CHARS.length], lot: lot.lot, lotText: lot.lotText, at: input.at,
+    }].sort((a, b) => a.at - b.at);
+}
+
+export function buildGroupFortuneNote(
+    entries: GroupDailyFortune[] | undefined,
+    people: Array<{ id: string; name: string }>,
+    date = getLocalDateKey(),
+): string {
+    const records = (entries ?? []).filter(entry => entry.date === date && people.some(person => person.id === entry.actorId));
+    if (!records.length) return '';
+    const names = new Map(people.map(person => [person.id, person.name]));
+    const lines = records.map(entry => `${names.get(entry.actorId)}：${entry.lot}，幸运字符「${entry.luckyChar}」`).join('；');
+    return `\n【今日群抽签】\n${lines}\n这些只是群内的小娱乐记录，不是对现实结果的预测。\n`;
 }

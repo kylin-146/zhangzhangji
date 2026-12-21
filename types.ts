@@ -3788,6 +3788,15 @@ export interface GroupRelay {
     closedAt?: number;
 }
 
+export interface GroupDailyFortune {
+    date: string;
+    actorId: string;
+    luckyChar: string;
+    lot: string;
+    lotText: string;
+    at: number;
+}
+
 export interface GroupProfile {
     id: string;
     name: string;
@@ -3802,6 +3811,8 @@ export interface GroupProfile {
     polls?: GroupPoll[];
     /** 群接龙；按创建时间保留最近记录，成员可逐条追加。 */
     relays?: GroupRelay[];
+    /** 每日群抽签和幸运字符；每位用户或群成员每天各一条。 */
+    dailyFortunes?: GroupDailyFortune[];
     /** 群聊公共话题盒：由热区以前的群消息总结而成，所有成员共享、可编辑/删除。 */
     topicBoxes?: GroupTopicBox[];
     /** 公共话题盒已覆盖到的最后一条群消息 ID；仅用于防止重复成盒，不与任何角色私聊水位混用。 */

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { addGroupRelayEntry, buildGroupCheckinNote, buildGroupPollNote, buildGroupRelayNote, closeGroupPoll, closeGroupRelay, createGroupPoll, createGroupRelay, isGroupCheckedIn, setGroupCheckIn, toggleGroupPollVote } from './groupActivities';
+import { addGroupRelayEntry, buildGroupCheckinNote, buildGroupFortuneNote, buildGroupPollNote, buildGroupRelayNote, closeGroupPoll, closeGroupRelay, createGroupPoll, createGroupRelay, drawGroupDailyFortune, getGroupDailyFortune, isGroupCheckedIn, setGroupCheckIn, toggleGroupPollVote } from './groupActivities';
 
 it('按群成员和日期去重，可以撤销并保留打卡时间', () => {
     const first = setGroupCheckIn(undefined, { date: '2026-12-21', actorId: 'user', at: 10, checked: true });
@@ -71,3 +71,25 @@ it('空接龙标题和空内容不会被保存', () => {
     const relays = createGroupRelay(undefined, { id: 'r', title: '接龙', createdAt: 1 });
     expect(() => addGroupRelayEntry(relays, 'r', { id: 'e', actorId: 'user', text: ' ', at: 2 })).toThrow('请填写');
 });
+
+it('群抽签和幸运字符每天每人只生成一次，结果可稳定读取', () => {
+    const input = { groupId: 'group-a', date: '2026-12-21', actorId: 'user', at: 1 };
+    const first = drawGroupDailyFortune(undefined, input);
+    expect(first).toHaveLength(1);
+    expect(getGroupDailyFortune(first, '2026-12-21', 'user')).toMatchObject({ lot: first[0].lot, luckyChar: first[0].luckyChar });
+    const again = drawGroupDailyFortune(first, { ...input, at: 2 });
+    expect(again).toHaveLength(1);
+    expect(again[0].at).toBe(1);
+    const another = drawGroupDailyFortune(again, { ...input, actorId: 'char', at: 3 });
+    expect(another).toHaveLength(2);
+    expect(another.filter(entry => entry.date === '2026-12-21')).toHaveLength(2);
+});
+
+it('群抽签提示包含当天结果，丢弃过期提示', () => {
+    const entries = drawGroupDailyFortune(undefined, { groupId: 'group-a', date: '2026-12-21', actorId: 'char', at: 1 });
+    const note = buildGroupFortuneNote(entries, [{ id: 'char', name: '小林' }], '2026-12-21');
+    expect(note).toContain('今日群抽签');
+    expect(note).toContain('小林');
+    expect(buildGroupFortuneNote(entries, [{ id: 'char', name: '小林' }], '2026-12-22')).toBe('');
+});
+
