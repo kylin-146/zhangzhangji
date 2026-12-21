@@ -1,4 +1,4 @@
-import type { GroupCheckIn, GroupPoll } from '../types';
+import type { GroupCheckIn, GroupPoll, GroupRelay } from '../types';
 import { addLocalDays, getLocalDateKey, parseLocalDateKey } from './localDate';
 
 /** Keep a month of check-ins; malformed records are ignored so old or damaged saves remain readable. */
@@ -88,4 +88,45 @@ export function buildGroupPollNote(
         return `- ${option.text}：${option.voterIds.length} 票${voters ? `（${voters}）` : ''}`;
     }).join('\n');
     return `\n【当前群投票】\n${poll.question}\n${lines}\n投票是用户记录的状态，不要声称未记录的人已经投票。\n`;
+}
+
+/** Keep a bounded relay history; malformed old fields are left untouched by the callers. */
+export function createGroupRelay(
+    relays: GroupRelay[] | undefined,
+    input: { id: string; title: string; createdAt: number },
+): GroupRelay[] {
+    const title = input.title.trim().slice(0, 120);
+    if (!input.id || !title || !Number.isFinite(input.createdAt)) throw new Error('请填写接龙标题');
+    return [{ id: input.id, title, entries: [], createdAt: input.createdAt }, ...(relays ?? [])]
+        .sort((a, b) => b.createdAt - a.createdAt).slice(0, 20);
+}
+
+export function addGroupRelayEntry(
+    relays: GroupRelay[] | undefined,
+    relayId: string,
+    input: { id: string; actorId: string; text: string; at: number },
+): GroupRelay[] {
+    const text = input.text.trim().slice(0, 200);
+    if (!input.id || !input.actorId || !text || !Number.isFinite(input.at)) throw new Error('请填写接龙内容');
+    return (relays ?? []).map(relay => {
+        if (relay.id !== relayId || relay.closedAt) return relay;
+        return { ...relay, entries: [...relay.entries, { id: input.id, actorId: input.actorId, text, at: input.at }].slice(-100) };
+    });
+}
+
+export function closeGroupRelay(relays: GroupRelay[] | undefined, relayId: string, at: number): GroupRelay[] {
+    return (relays ?? []).map(relay => relay.id === relayId && !relay.closedAt ? { ...relay, closedAt: at } : relay);
+}
+
+/** Only the open relay is exposed to prompts, with the most recent ten entries. */
+export function buildGroupRelayNote(
+    relays: GroupRelay[] | undefined,
+    people: Array<{ id: string; name: string }>,
+): string {
+    const relay = [...(relays ?? [])].filter(item => !item.closedAt).sort((a, b) => b.createdAt - a.createdAt)[0];
+    if (!relay) return '';
+    const names = new Map(people.map(person => [person.id, person.name]));
+    const lines = relay.entries.slice(-10).map((entry, index) =>
+        `${index + 1}. ${names.get(entry.actorId) || '群友'}：${entry.text}`).join('\n');
+    return `\n【当前群接龙】\n${relay.title}\n${lines || '尚无人接龙。'}\n接龙内容是用户记录的状态，不要声称未记录的人已经参与。\n`;
 }

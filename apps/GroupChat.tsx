@@ -18,7 +18,8 @@ import GroupTopicDate from '../components/chat/GroupTopicDate';
 import GroupMiniGames from '../components/chat/GroupMiniGames';
 import GroupCheckinModal from '../components/chat/GroupCheckinModal';
 import GroupPollModal from '../components/chat/GroupPollModal';
-import { buildGroupCheckinNote, buildGroupPollNote } from '../utils/groupActivities';
+import GroupRelayModal from '../components/chat/GroupRelayModal';
+import { buildGroupCheckinNote, buildGroupPollNote, buildGroupRelayNote } from '../utils/groupActivities';
 import { saveGroupGameRecap } from '../utils/groupChat/gameRecap';
 import { safeResponseJson } from '../utils/safeApi';
 import { createOutputLimitError, describeOutputLimit, isOutputLimitError, isTruncatedCompletionAtOutputLimit, MIN_FIXED_OUTPUT_TOKENS, outputLimitShortMessage, outputLimitIncompleteMessage } from '../utils/outputLimit';
@@ -138,7 +139,7 @@ import { completeGroupChatWithMcp } from '../utils/groupChat/mcp';
 import { CharacterGroupFilterBar, filterCharactersByGroup, GROUP_FILTER_ALL } from '../components/character/CharacterGroupFilter';
 // 群聊输入区/表情面板已改用共享 ChatInputArea（其表情网格自带 useIncrementalReveal 增量渲染），
 // master 上给旧内联表情抽屉加的增量渲染随旧抽屉一并退役。
-import { UsersThree, Money, GearSix, Image as ImageIcon, ArrowsClockwise, PaintBrush, Code, Question, DiceFive, BookOpenText, CalendarCheck, ChartBar } from '@phosphor-icons/react';
+import { UsersThree, Money, GearSix, Image as ImageIcon, ArrowsClockwise, PaintBrush, Code, Question, DiceFive, BookOpenText, CalendarCheck, ChartBar, ListNumbers } from '@phosphor-icons/react';
 import '../components/chat/ChatDecorationPanel.css';
 import ChatHeaderShell from '../components/chat/ChatHeaderShell';
 import ChatInputArea from '../components/chat/ChatInputArea';
@@ -259,7 +260,7 @@ const GroupChat: React.FC = () => {
     // UI State — 面板状态对齐私聊 ChatInputArea 的 showPanel 约定
     const [showPanel, setShowPanel] = useState<'none' | 'actions' | 'emojis' | 'chars'>('none');
     const [activeEmojiCategory, setActiveEmojiCategory] = useState('default');
-    const [modalType, setModalType] = useState<'none' | 'create' | 'settings' | 'transfer' | 'member_select' | 'message-options' | 'edit-message' | 'packet-detail' | 'chrome-css' | 'chrome-sound' | 'chrome-layout' | 'html-prompt' | 'help' | 'games' | 'checkin' | 'poll'>('none');
+    const [modalType, setModalType] = useState<'none' | 'create' | 'settings' | 'transfer' | 'member_select' | 'message-options' | 'edit-message' | 'packet-detail' | 'chrome-css' | 'chrome-sound' | 'chrome-layout' | 'html-prompt' | 'help' | 'games' | 'checkin' | 'poll' | 'relay'>('none');
     const [tempHtmlPrompt, setTempHtmlPrompt] = useState('');
     const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
     const [replyTarget, setReplyTarget] = useState<Message | null>(null);
@@ -1215,6 +1216,10 @@ const GroupChat: React.FC = () => {
                     ...activeGroup.members.map(id => ({ id, name: characters.find(char => char.id === id)?.name || '成员' })),
                 ]),
                 buildGroupPollNote(activeGroup.polls, [
+                    { id: 'user', name: userProfile.name || '我' },
+                    ...activeGroup.members.map(id => ({ id, name: characters.find(char => char.id === id)?.name || '成员' })),
+                ]),
+                buildGroupRelayNote(activeGroup.relays, [
                     { id: 'user', name: userProfile.name || '我' },
                     ...activeGroup.members.map(id => ({ id, name: characters.find(char => char.id === id)?.name || '成员' })),
                 ]),
@@ -2471,6 +2476,11 @@ const GroupChat: React.FC = () => {
                             <span className="text-xs font-bold">群投票</span>
                         </button>
 
+                        <button onClick={() => { setModalType('relay'); setShowPanel('none'); trackEvent('打开群接龙'); }} className="flex flex-col items-center gap-2 active:scale-95 transition-transform text-slate-600">
+                            <span className="w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm border bg-orange-50 text-orange-500 border-orange-100"><ListNumbers className="w-6 h-6" weight="bold" /></span>
+                            <span className="text-xs font-bold">群接龙</span>
+                        </button>
+
                         <button onClick={openGroupSettings} className="flex flex-col items-center gap-2 active:scale-95 transition-transform text-slate-600">
                             <div className="w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm border bg-violet-50 text-violet-500 border-violet-100">
                                 <GearSix className="w-6 h-6" weight="bold" />
@@ -2533,6 +2543,13 @@ const GroupChat: React.FC = () => {
             {voiceDialogueLines && <DialogueVoicePanel lines={voiceDialogueLines} apiConfig={apiConfig} onClose={() => setVoiceDialogueLines(null)} />}
 
             {/* --- Modals --- */}
+            {modalType === 'relay' && activeGroup && <GroupRelayModal group={activeGroup} characters={characters} user={userProfile}
+                onClose={() => setModalType('none')}
+                onUpdate={async updates => {
+                    if (!activeGroup) return;
+                    await updateGroup(activeGroup.id, updates);
+                    setActiveGroup({ ...activeGroup, ...updates });
+                }} />}
             {modalType === 'poll' && activeGroup && <GroupPollModal group={activeGroup} characters={characters} user={userProfile}
                 onClose={() => setModalType('none')}
                 onUpdate={async updates => {

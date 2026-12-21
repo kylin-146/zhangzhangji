@@ -3773,6 +3773,21 @@ export interface GroupPoll {
     closedAt?: number;
 }
 
+export interface GroupRelayEntry {
+    id: string;
+    actorId: string;
+    text: string;
+    at: number;
+}
+
+export interface GroupRelay {
+    id: string;
+    title: string;
+    entries: GroupRelayEntry[];
+    createdAt: number;
+    closedAt?: number;
+}
+
 export interface GroupProfile {
     id: string;
     name: string;
@@ -3785,6 +3800,8 @@ export interface GroupProfile {
     checkIns?: GroupCheckIn[];
     /** 群投票；每位用户或群成员每票只能选择一个选项。 */
     polls?: GroupPoll[];
+    /** 群接龙；按创建时间保留最近记录，成员可逐条追加。 */
+    relays?: GroupRelay[];
     /** 群聊公共话题盒：由热区以前的群消息总结而成，所有成员共享、可编辑/删除。 */
     topicBoxes?: GroupTopicBox[];
     /** 公共话题盒已覆盖到的最后一条群消息 ID；仅用于防止重复成盒，不与任何角色私聊水位混用。 */

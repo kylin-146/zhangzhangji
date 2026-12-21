@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { buildGroupCheckinNote, buildGroupPollNote, closeGroupPoll, createGroupPoll, isGroupCheckedIn, setGroupCheckIn, toggleGroupPollVote } from './groupActivities';
+import { addGroupRelayEntry, buildGroupCheckinNote, buildGroupPollNote, buildGroupRelayNote, closeGroupPoll, closeGroupRelay, createGroupPoll, createGroupRelay, isGroupCheckedIn, setGroupCheckIn, toggleGroupPollVote } from './groupActivities';
 
 it('按群成员和日期去重，可以撤销并保留打卡时间', () => {
     const first = setGroupCheckIn(undefined, { date: '2026-12-21', actorId: 'user', at: 10, checked: true });
@@ -50,4 +50,24 @@ it('群投票结束后不能再投票，提示词只带进行中的投票', () =
 it('没有问题的投票不会被创建', () => {
     expect(() => createGroupPoll(undefined, { id: 'poll-1', question: '', options: ['A', 'B'], createdAt: 1 })).toThrow('请填写');
     expect(() => createGroupPoll(undefined, { id: 'poll-1', question: 'Q', options: ['A'], createdAt: 1 })).toThrow('请填写');
+});
+
+it('群接龙按顺序追加条目，结束之后只保留记录', () => {
+    let relays = createGroupRelay(undefined, { id: 'relay-1', title: ' 周末看电影 ', createdAt: 1 });
+    expect(relays[0].title).toBe('周末看电影');
+    relays = addGroupRelayEntry(relays, 'relay-1', { id: 'e1', actorId: 'user', text: '周六下午', at: 2 });
+    relays = addGroupRelayEntry(relays, 'relay-1', { id: 'e2', actorId: 'char', text: '我带饮料', at: 3 });
+    expect(relays[0].entries.map(entry => entry.text)).toEqual(['周六下午', '我带饮料']);
+    const note = buildGroupRelayNote(relays, [{ id: 'user', name: '我' }, { id: 'char', name: '小林' }]);
+    expect(note).toContain('当前群接龙');
+    expect(note).toContain('小林：我带饮料');
+    relays = closeGroupRelay(relays, 'relay-1', 4);
+    expect(addGroupRelayEntry(relays, 'relay-1', { id: 'e3', actorId: 'user', text: '迟到', at: 5 })[0].entries).toHaveLength(2);
+    expect(buildGroupRelayNote(relays, [{ id: 'user', name: '我' }])).toBe('');
+});
+
+it('空接龙标题和空内容不会被保存', () => {
+    expect(() => createGroupRelay(undefined, { id: 'r', title: ' ', createdAt: 1 })).toThrow('请填写');
+    const relays = createGroupRelay(undefined, { id: 'r', title: '接龙', createdAt: 1 });
+    expect(() => addGroupRelayEntry(relays, 'r', { id: 'e', actorId: 'user', text: ' ', at: 2 })).toThrow('请填写');
 });
