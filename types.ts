@@ -3805,6 +3805,16 @@ export interface GroupProfile {
     createdAt: number;
     /** 群公告：由用户设置，在群聊顶部展示，并作为后续群聊生成的群资料。 */
     announcement?: string;
+    /** 群主身份；缺省为用户（user），旧群无需迁移。 */
+    ownerId?: string;
+    /** 管理员身份集合；拥有禁言、踢人等群管理权限。 */
+    adminIds?: string[];
+    /** 成员头衔，按用户或角色 ID 保存。 */
+    memberTitles?: Record<string, string>;
+    /** 禁言截止时间，按用户或角色 ID 保存；到期自动失效。 */
+    mutedUntil?: Record<string, number>;
+    /** 被移出群聊的旧成员名字，保证历史消息仍能显示原发言人。 */
+    formerMemberNames?: Record<string, string>;
     /** 每日打卡记录；按 YYYY-MM-DD 与成员身份去重，旧群没有此字段。 */
     checkIns?: GroupCheckIn[];
     /** 群投票；每位用户或群成员每票只能选择一个选项。 */

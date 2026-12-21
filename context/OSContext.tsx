@@ -3939,6 +3939,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
           members,
           avatar: generateAvatar(name),
           createdAt: Date.now(),
+          ownerId: 'user',
           ...(npcs?.length ? { npcs } : {}),
       };
       await DB.saveGroup(newGroup);

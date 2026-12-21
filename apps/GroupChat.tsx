@@ -20,7 +20,9 @@ import GroupCheckinModal from '../components/chat/GroupCheckinModal';
 import GroupPollModal from '../components/chat/GroupPollModal';
 import GroupRelayModal from '../components/chat/GroupRelayModal';
 import GroupFortuneModal from '../components/chat/GroupFortuneModal';
+import GroupModerationModal from '../components/chat/GroupModerationModal';
 import { buildGroupCheckinNote, buildGroupFortuneNote, buildGroupPollNote, buildGroupRelayNote } from '../utils/groupActivities';
+import { buildGroupModerationNote, isGroupMemberMuted } from '../utils/groupModeration';
 import { saveGroupGameRecap } from '../utils/groupChat/gameRecap';
 import { safeResponseJson } from '../utils/safeApi';
 import { createOutputLimitError, describeOutputLimit, isOutputLimitError, isTruncatedCompletionAtOutputLimit, MIN_FIXED_OUTPUT_TOKENS, outputLimitShortMessage, outputLimitIncompleteMessage } from '../utils/outputLimit';
@@ -140,7 +142,7 @@ import { completeGroupChatWithMcp } from '../utils/groupChat/mcp';
 import { CharacterGroupFilterBar, filterCharactersByGroup, GROUP_FILTER_ALL } from '../components/character/CharacterGroupFilter';
 // 群聊输入区/表情面板已改用共享 ChatInputArea（其表情网格自带 useIncrementalReveal 增量渲染），
 // master 上给旧内联表情抽屉加的增量渲染随旧抽屉一并退役。
-import { UsersThree, Money, GearSix, Image as ImageIcon, ArrowsClockwise, PaintBrush, Code, Question, DiceFive, BookOpenText, CalendarCheck, ChartBar, ListNumbers, Sparkle } from '@phosphor-icons/react';
+import { UsersThree, Money, GearSix, Image as ImageIcon, ArrowsClockwise, PaintBrush, Code, Question, DiceFive, BookOpenText, CalendarCheck, ChartBar, ListNumbers, Sparkle, ShieldCheck } from '@phosphor-icons/react';
 import '../components/chat/ChatDecorationPanel.css';
 import ChatHeaderShell from '../components/chat/ChatHeaderShell';
 import ChatInputArea from '../components/chat/ChatInputArea';
@@ -261,7 +263,7 @@ const GroupChat: React.FC = () => {
     // UI State — 面板状态对齐私聊 ChatInputArea 的 showPanel 约定
     const [showPanel, setShowPanel] = useState<'none' | 'actions' | 'emojis' | 'chars'>('none');
     const [activeEmojiCategory, setActiveEmojiCategory] = useState('default');
-    const [modalType, setModalType] = useState<'none' | 'create' | 'settings' | 'transfer' | 'member_select' | 'message-options' | 'edit-message' | 'packet-detail' | 'chrome-css' | 'chrome-sound' | 'chrome-layout' | 'html-prompt' | 'help' | 'games' | 'checkin' | 'poll' | 'relay' | 'fortune'>('none');
+    const [modalType, setModalType] = useState<'none' | 'create' | 'settings' | 'transfer' | 'member_select' | 'message-options' | 'edit-message' | 'packet-detail' | 'chrome-css' | 'chrome-sound' | 'chrome-layout' | 'html-prompt' | 'help' | 'games' | 'checkin' | 'poll' | 'relay' | 'fortune' | 'moderation'>('none');
     const [tempHtmlPrompt, setTempHtmlPrompt] = useState('');
     const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
     const [replyTarget, setReplyTarget] = useState<Message | null>(null);
@@ -899,6 +901,7 @@ const GroupChat: React.FC = () => {
 
     const handleSendMessage = async (content: string, type: MessageType = 'text', metadata?: any) => {
         if (!activeGroup) return;
+        if (isGroupMemberMuted(activeGroup, 'user')) { addToast('你已被群主或管理员禁言，暂时不能发送消息', 'error'); return; }
         if (type === 'text' && !content.trim()) return;
         const finishSend = autoReply.beginSend(activeGroup.id);
         let sent = false;
@@ -969,10 +972,15 @@ const GroupChat: React.FC = () => {
     // --- Logic: 红包 2.0 ---
 
     // 发言人名字：角色 → 本群群友（含已删除的）→「成员」
-    const nameOf = useCallback(
+    const plainNameOf = useCallback(
         (id: string) => (id === 'user' ? userProfile.name : groupSenderName(activeGroup, characters, id)),
         [activeGroup, characters, userProfile.name],
     );
+    const nameOf = useCallback((id: string) => {
+        const name = plainNameOf(id);
+        const title = activeGroup?.memberTitles?.[id]?.trim();
+        return title ? `${name}「${title}」` : name;
+    }, [activeGroup?.memberTitles, plainNameOf]);
 
     const handleSendPacket = () => {
         if (!activeGroup) return;
@@ -1204,6 +1212,17 @@ const GroupChat: React.FC = () => {
         const liveMsgs = currentMsgs.filter(m => m.id > (activeGroup?.archivedThroughMessageId || 0));
         const sharedScene = ContextBuilder.buildGroupSharedScene(groupMembers.map(member => ({ ...member, mountedWorldbooks: [] })), userProfile, liveMsgs, 'group.groupChat');
         const historyClock = resolveGroupHistoryClock(clockMembers, userProfile.name);
+        const activityPeople = activeGroup ? [
+            { id: 'user', name: userProfile.name || '我' },
+            ...activeGroup.members.map(id => ({ id, name: characters.find(char => char.id === id)?.name || '成员' })),
+        ] : [];
+        const activityNotes = activeGroup ? [
+            buildGroupCheckinNote(activeGroup.checkIns, activityPeople),
+            buildGroupPollNote(activeGroup.polls, activityPeople),
+            buildGroupRelayNote(activeGroup.relays, activityPeople),
+            buildGroupFortuneNote(activeGroup.dailyFortunes, activityPeople),
+            buildGroupModerationNote(activeGroup, activityPeople),
+        ].join('') : '';
         const header = buildGroupStableHeader(
             activeGroup?.name ?? '',
             sharedScene.text,
@@ -1211,24 +1230,7 @@ const GroupChat: React.FC = () => {
             historyClock.note,
             npcRoster,
             activeGroup?.announcement ?? '',
-            activeGroup ? [
-                buildGroupCheckinNote(activeGroup.checkIns, [
-                    { id: 'user', name: userProfile.name || '我' },
-                    ...activeGroup.members.map(id => ({ id, name: characters.find(char => char.id === id)?.name || '成员' })),
-                ]),
-                buildGroupPollNote(activeGroup.polls, [
-                    { id: 'user', name: userProfile.name || '我' },
-                    ...activeGroup.members.map(id => ({ id, name: characters.find(char => char.id === id)?.name || '成员' })),
-                ]),
-                buildGroupRelayNote(activeGroup.relays, [
-                    { id: 'user', name: userProfile.name || '我' },
-                    ...activeGroup.members.map(id => ({ id, name: characters.find(char => char.id === id)?.name || '成员' })),
-                ]),
-                buildGroupFortuneNote(activeGroup.dailyFortunes, [
-                    { id: 'user', name: userProfile.name || '我' },
-                    ...activeGroup.members.map(id => ({ id, name: characters.find(char => char.id === id)?.name || '成员' })),
-                ]),
-            ].join('') : '',
+            activityNotes,
         );
         // 成员都关了聊天时间感知时，群里隔了多久也不说
         const lastMsg = currentMsgs[currentMsgs.length - 1];
@@ -1271,14 +1273,14 @@ const GroupChat: React.FC = () => {
             privateMsgs,
             liveGroupMsgs,
             timelineCap,
-            resolveSpeaker: (m) => m.charId === member.id ? '我' : nameOf(m.charId),
+            resolveSpeaker: (m) => m.charId === member.id ? '我' : plainNameOf(m.charId),
             stickerName: url => stickerNameFromUrl(emojis, url),
         });
         return { stable, volatile };
     };
 
     // 重新生成说明里旧稿的说话人
-    const speakerNameOf = (m: Message) => m.role === 'user' ? userProfile.name : nameOf(m.charId);
+    const speakerNameOf = (m: Message) => m.role === 'user' ? userProfile.name : plainNameOf(m.charId);
 
     // [[QUOTE: 片段]] 解析：从新到旧找 content 包含片段的文本消息，
     // 找不到返回 undefined（dispatch 会静默剥除标记，不丢正文）
@@ -1466,7 +1468,8 @@ const GroupChat: React.FC = () => {
 
         try {
             // 1. Prepare Group Context
-            const groupMembers = characters.filter(c => activeGroup.members.includes(c.id));
+            const groupMembers = characters.filter(c => activeGroup.members.includes(c.id) && !isGroupMemberMuted(activeGroup, c.id));
+            if (!groupMembers.length) { addToast('群内成员都在禁言中，暂时无法生成回复', 'error'); return; }
             const { header, sharedScene, historyClock, groupGap } = buildGroupSystemHeader(currentMsgs, groupMembers);
 
             let context = header;
@@ -1688,7 +1691,8 @@ const GroupChat: React.FC = () => {
         const setMemberMcpStatus = createMemberStatusBoard(setMcpStatus);
 
         try {
-            const groupMembers = characters.filter(c => group.members.includes(c.id));
+            const groupMembers = characters.filter(c => group.members.includes(c.id) && !isGroupMemberMuted(group, c.id));
+            if (!groupMembers.length) { addToast('群内成员都在禁言中，暂时无法生成回复', 'error'); return; }
             // 本群带 MCP 工具时照私聊的工具模式整包处理，思考参数让步。
             const groupMcpActive = buildMcpOpenAITools(group.id).tools.length > 0;
             const npcs = activeGroupNpcs(group);
@@ -2281,7 +2285,9 @@ const GroupChat: React.FC = () => {
                     const isFirstInGroup = dayStarts[i] || startsNewMessageGroup(prevMessage, m, { compareSender: true });
                     const isLastInGroup = dayStarts[i + 1] || !nextMessage || startsNewMessageGroup(m, nextMessage, { compareSender: true });
                     const memberTheme = memberBubbleThemes.get(m.charId);
-                    const memberName = char ? chatCharacterDisplayName(char) : isUser ? '未知成员' : groupSenderName(activeGroup, [], m.charId, '未知成员');
+                    const baseName = char ? chatCharacterDisplayName(char) : isUser ? '未知成员' : groupSenderName(activeGroup, [], m.charId, '未知成员');
+                    const memberTitle = activeGroup?.memberTitles?.[m.charId]?.trim();
+                    const memberName = memberTitle ? `${baseName}「${memberTitle}」` : baseName;
                     const translationDisplay = isUser ? undefined : memberTranslationDisplay.get(m.charId);
                     const voiceData = groupVoice.voiceDataMap[m.id];
 
@@ -2345,7 +2351,9 @@ const GroupChat: React.FC = () => {
                 })()}
                 {streamPreview && !selectionMode && streamPreview.bubbles.map((bubble, i, bubbles) => {
                     const member = characters.find(c => c.id === bubble.charId);
-                    const memberName = member ? chatCharacterDisplayName(member) : groupSenderName(activeGroup, [], bubble.charId, '未知成员');
+                    const baseName = member ? chatCharacterDisplayName(member) : groupSenderName(activeGroup, [], bubble.charId, '未知成员');
+                    const memberTitle = activeGroup?.memberTitles?.[bubble.charId]?.trim();
+                    const memberName = memberTitle ? `${baseName}「${memberTitle}」` : baseName;
                     const lastRendered = renderedMessages[renderedMessages.length - 1];
                     const prevCharId = i > 0 ? bubbles[i - 1].charId : (lastRendered?.role === 'assistant' ? lastRendered.charId : null);
                     return (
@@ -2491,6 +2499,11 @@ const GroupChat: React.FC = () => {
                             <span className="text-xs font-bold">群抽签</span>
                         </button>
 
+                        <button onClick={() => { setModalType('moderation'); setShowPanel('none'); trackEvent('打开群管理'); }} className="flex flex-col items-center gap-2 active:scale-95 transition-transform text-slate-600">
+                            <span className="w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm border bg-violet-50 text-violet-600 border-violet-100"><ShieldCheck className="w-6 h-6" weight="bold" /></span>
+                            <span className="text-xs font-bold">群管理</span>
+                        </button>
+
                         <button onClick={openGroupSettings} className="flex flex-col items-center gap-2 active:scale-95 transition-transform text-slate-600">
                             <div className="w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm border bg-violet-50 text-violet-500 border-violet-100">
                                 <GearSix className="w-6 h-6" weight="bold" />
@@ -2553,6 +2566,13 @@ const GroupChat: React.FC = () => {
             {voiceDialogueLines && <DialogueVoicePanel lines={voiceDialogueLines} apiConfig={apiConfig} onClose={() => setVoiceDialogueLines(null)} />}
 
             {/* --- Modals --- */}
+            {modalType === 'moderation' && activeGroup && <GroupModerationModal group={activeGroup} characters={characters} user={userProfile}
+                onClose={() => setModalType('none')}
+                onUpdate={async updates => {
+                    if (!activeGroup) return;
+                    await updateGroup(activeGroup.id, updates);
+                    setActiveGroup({ ...activeGroup, ...updates });
+                }} />}
             {modalType === 'fortune' && activeGroup && <GroupFortuneModal group={activeGroup} characters={characters} user={userProfile}
                 onClose={() => setModalType('none')}
                 onUpdate={async updates => {

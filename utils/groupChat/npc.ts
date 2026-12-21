@@ -23,12 +23,15 @@ export function activeGroupNpcs(group: Pick<GroupProfile, 'npcs'> | null | undef
 
 /** 群消息发言人的名字：角色名 → 群友名（含已删除的）→ fallback。 */
 export function groupSenderName(
-    group: Pick<GroupProfile, 'npcs'> | null | undefined,
+    group: Pick<GroupProfile, 'npcs' | 'formerMemberNames'> | null | undefined,
     characters: ReadonlyArray<Pick<CharacterProfile, 'id' | 'name'>>,
     id: string,
     fallback = '成员',
 ): string {
-    return characters.find(c => c.id === id)?.name || group?.npcs?.find(npc => npc.id === id)?.name || fallback;
+    return characters.find(c => c.id === id)?.name
+        || group?.npcs?.find(npc => npc.id === id)?.name
+        || group?.formerMemberNames?.[id]
+        || fallback;
 }
 
 const NPC_AVATAR_COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6', '#14b8a6', '#f97316', '#64748b'];
