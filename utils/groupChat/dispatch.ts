@@ -18,6 +18,8 @@ import { extractHtmlBlocks } from '../htmlPrompt';
 import { resolveEmojiForSend } from '../applyAssistantPostProcessing';
 import { ChatParser } from '../chatParser';
 import { normalizeTranslationTags, normalizeVoiceTags } from '../sanitize';
+import { extractGroupModerationCommands } from './moderationCommands';
+import type { GroupModerationCommand } from '../groupModeration';
 
 interface EmojiItem { name: string; url: string; categoryId?: string }
 
@@ -48,6 +50,8 @@ export interface DispatchContext {
     outputLimitTruncated?: boolean;
     /** 流式预览已经把这些发言显示过：跳过打字延迟一次落库，免得预览收走后再一条条慢慢弹（同私聊 instantRender）。 */
     instant?: boolean;
+    /** 角色管理员动作；权限和目标校验由宿主处理，失败不会影响普通聊天正文。 */
+    moderate?: (actorId: string, commands: GroupModerationCommand[]) => Promise<void>;
 }
 
 /**
@@ -123,6 +127,14 @@ export async function dispatchMemberActions(actions: DirectorAction[], ctx: Disp
         for (const cmd of npc ? [] : packetExtract.commands) {
             if (signal?.aborted) return;
             await executePacketCommand(cmd, targetId, charName, ctx);
+        }
+
+        // 0.8 Group moderation commands, authorized only by the host. Markers never leak into chat.
+        const moderation = extractGroupModerationCommands(publicContent);
+        publicContent = moderation.text;
+        if (moderation.commands.length && !npc && ctx.moderate) {
+            if (signal?.aborted) return;
+            await ctx.moderate(targetId, moderation.commands);
         }
 
         if (!publicContent) continue;

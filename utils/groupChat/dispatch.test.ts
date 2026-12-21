@@ -39,6 +39,16 @@ describe('group sticker format recovery', () => {
     });
 });
 
+describe('群管理动作', () => {
+    it('剥离管理标记并把命令交给宿主，不留下标记正文', async () => {
+        const save = vi.spyOn(DB, 'saveMessage').mockResolvedValue(1 as any);
+        const moderate = vi.fn(async () => {});
+        await dispatchMemberActions([{ charId: 'c-emoji', content: '先冷静一下\n[[GROUP_MUTE: 小林:60]]\n其余照常' }], { ...ctx, instant: true, moderate });
+        expect(moderate).toHaveBeenCalledWith('c-emoji', [{ type: 'mute', target: '小林', minutes: 60 }]);
+        expect(save.mock.calls.map(([m]) => m.content)).toEqual(['先冷静一下', '其余照常']);
+    });
+});
+
 describe('群友动作', () => {
     const npcCtx: DispatchContext = { ...ctx, npcs: [{ id: 'npc_a', name: '阿杰' }] };
     it('群友的发言照常落库，悄悄话和红包标记剥掉不执行，表情只用不限角色的分类', async () => {

@@ -22,7 +22,7 @@ import GroupRelayModal from '../components/chat/GroupRelayModal';
 import GroupFortuneModal from '../components/chat/GroupFortuneModal';
 import GroupModerationModal from '../components/chat/GroupModerationModal';
 import { buildGroupCheckinNote, buildGroupFortuneNote, buildGroupPollNote, buildGroupRelayNote } from '../utils/groupActivities';
-import { buildGroupModerationNote, isGroupMemberMuted } from '../utils/groupModeration';
+import { applyGroupModerationCommand, buildGroupModerationNote, isGroupMemberMuted, type GroupModerationCommand } from '../utils/groupModeration';
 import { saveGroupGameRecap } from '../utils/groupChat/gameRecap';
 import { safeResponseJson } from '../utils/safeApi';
 import { createOutputLimitError, describeOutputLimit, isOutputLimitError, isTruncatedCompletionAtOutputLimit, MIN_FIXED_OUTPUT_TOKENS, outputLimitShortMessage, outputLimitIncompleteMessage } from '../utils/outputLimit';
@@ -1452,6 +1452,33 @@ const GroupChat: React.FC = () => {
         };
     };
 
+    const executeModeration = async (actorId: string, commands: GroupModerationCommand[]) => {
+        if (!activeGroup) return;
+        try {
+            const latest = (await DB.getGroups()).find(group => group.id === activeGroup.id);
+            if (!latest) return;
+            const people = [
+                { id: 'user', name: userProfile.name || '我' },
+                ...latest.members.map(id => ({ id, name: characters.find(char => char.id === id)?.name || '成员' })),
+            ];
+            let next = latest;
+            let changed = false;
+            for (const command of commands) {
+                const result = applyGroupModerationCommand(next, actorId, command, people, Date.now());
+                if (!result.changed) continue;
+                next = result.group;
+                changed = true;
+                addToast(result.message, 'success');
+            }
+            if (changed) {
+                await updateGroup(latest.id, next);
+                setActiveGroup(next);
+            }
+        } catch {
+            addToast('群管理操作失败，请重试', 'error');
+        }
+    };
+
     const triggerDirector = async (currentMsgs: Message[], rerollOriginals?: Message[]) => {
 
         if (!activeGroup) return;
@@ -1625,6 +1652,7 @@ const GroupChat: React.FC = () => {
                 userName: userProfile.name,
                 htmlMode: !!activeGroup.htmlModeEnabled,
                 instant: previewShown,
+                moderate: executeModeration,
                 // 一次请求生成多位的发言：被截断时标在整轮最后一条正文上
                 outputLimitTruncated: isTruncatedCompletionAtOutputLimit(data),
             });
@@ -1947,6 +1975,7 @@ const GroupChat: React.FC = () => {
                     userName: userProfile.name,
                     htmlMode: !!group.htmlModeEnabled,
                     instant: false,
+                    moderate: executeModeration,
                     outputLimitTruncated: !!action.truncated,
                 });
             }

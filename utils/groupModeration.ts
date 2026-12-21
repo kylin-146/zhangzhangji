@@ -1,5 +1,9 @@
 import type { GroupProfile } from '../types';
 
+export type GroupModerationCommand =
+    | { type: 'mute'; target: string; minutes: number }
+    | { type: 'kick'; target: string };
+
 export const GROUP_OWNER_DEFAULT = 'user';
 
 export function groupOwnerId(group: Pick<GroupProfile, 'ownerId'>): string {
@@ -79,6 +83,35 @@ export function removeGroupMember(
         memberTitles,
         mutedUntil,
     };
+}
+
+/** Validate and execute an AI-requested group action; only current owner/admin may act. */
+export function applyGroupModerationCommand(
+    group: GroupProfile,
+    actorId: string,
+    command: GroupModerationCommand,
+    people: Array<{ id: string; name: string }>,
+    now = Date.now(),
+): { group: GroupProfile; changed: boolean; message: string } {
+    if (!isGroupAdmin(group, actorId)) return { group, changed: false, message: '只有群主或管理员可以执行群管理操作' };
+    const targetName = command.target.trim();
+    const target = people.find(person => person.id === targetName || person.name === targetName);
+    if (!target || (target.id !== 'user' && !group.members.includes(target.id))) {
+        return { group, changed: false, message: `找不到群成员 ${targetName}` };
+    }
+    if (target.id === actorId) return { group, changed: false, message: '不能对自己执行群管理操作' };
+    try {
+        if (command.type === 'mute') {
+            if (!Number.isFinite(command.minutes) || command.minutes <= 0) return { group, changed: false, message: '禁言时间无效' };
+            const minutes = Math.min(10080, Math.max(1, Math.round(command.minutes)));
+            const changes = setGroupMemberMute(group, target.id, now + minutes * 60_000);
+            return { group: { ...group, ...changes }, changed: true, message: `已禁言 ${target.name} ${minutes} 分钟` };
+        }
+        const changes = removeGroupMember(group, target.id, target.name);
+        return { group: { ...group, ...changes }, changed: true, message: `已将 ${target.name} 移出群聊` };
+    } catch (cause) {
+        return { group, changed: false, message: cause instanceof Error ? cause.message : '群管理操作失败' };
+    }
 }
 
 export function buildGroupModerationNote(
