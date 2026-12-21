@@ -115,12 +115,12 @@ export function resolveGroupHistoryClock(members: CharacterProfile[], userName: 
 }
 
 /** 稳定段的群头：群名、共享舞台、话题盒、群友名单。不放任何随时刻变化的内容。 */
-export function buildGroupStableHeader(groupName: string, sharedSceneText: string, topicContext: string, clockNote: string, npcRoster = '', announcement = '', checkinNote = ''): string {
+export function buildGroupStableHeader(groupName: string, sharedSceneText: string, topicContext: string, clockNote: string, npcRoster = '', announcement = '', activityNotes = ''): string {
     const notice = announcement.trim() ? `\n【群公告】\n${announcement.trim()}\n以上是群内公开信息，不改变角色原本的性格和私聊关系。\n` : '';
     return `【系统：群聊模拟器配置】
 当前群名: "${groupName}"
 ${clockNote}
-${sharedSceneText}${topicContext}${npcRoster}${notice}${checkinNote}`;
+${sharedSceneText}${topicContext}${npcRoster}${notice}${activityNotes}`;
 }
 
 /**

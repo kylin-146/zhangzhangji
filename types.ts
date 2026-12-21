@@ -3759,6 +3759,20 @@ export interface GroupCheckIn {
     at: number;
 }
 
+export interface GroupPollOption {
+    id: string;
+    text: string;
+    voterIds: string[];
+}
+
+export interface GroupPoll {
+    id: string;
+    question: string;
+    options: GroupPollOption[];
+    createdAt: number;
+    closedAt?: number;
+}
+
 export interface GroupProfile {
     id: string;
     name: string;
@@ -3769,6 +3783,8 @@ export interface GroupProfile {
     announcement?: string;
     /** 每日打卡记录；按 YYYY-MM-DD 与成员身份去重，旧群没有此字段。 */
     checkIns?: GroupCheckIn[];
+    /** 群投票；每位用户或群成员每票只能选择一个选项。 */
+    polls?: GroupPoll[];
     /** 群聊公共话题盒：由热区以前的群消息总结而成，所有成员共享、可编辑/删除。 */
     topicBoxes?: GroupTopicBox[];
     /** 公共话题盒已覆盖到的最后一条群消息 ID；仅用于防止重复成盒，不与任何角色私聊水位混用。 */
