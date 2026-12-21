@@ -303,6 +303,7 @@ const GroupChat: React.FC = () => {
     
     // Create/Edit Group State
     const [tempGroupName, setTempGroupName] = useState('');
+    const [tempAnnouncement, setTempAnnouncement] = useState('');
     const [tempPrivateContextCap, setTempPrivateContextCap] = useState<number>(80);
     const [tempMemberTimelineCap, setTempMemberTimelineCap] = useState<number>(DEFAULT_MEMBER_TIMELINE_CAP);
     const [tempReplyMode, setTempReplyMode] = useState<'director' | 'roundRobin'>('director');
@@ -773,6 +774,7 @@ const GroupChat: React.FC = () => {
         const finalizedNpcs = finalizeGroupNpcs(tempNpcs, activeGroup.npcs, npcReservedNames(characters.filter(c => activeGroup.members.includes(c.id))));
         const updates = {
             name: tempGroupName || activeGroup.name,
+            announcement: tempAnnouncement.trim() || undefined,
             privateContextCap: tempPrivateContextCap,
             memberTimelineCap: tempMemberTimelineCap,
             replyMode: tempReplyMode,
@@ -1144,6 +1146,7 @@ const GroupChat: React.FC = () => {
     const openGroupSettings = () => {
         setSettingsInputPreferences(loadChatInputPreferences());
         setTempGroupName(activeGroup?.name || '');
+        setTempAnnouncement(activeGroup?.announcement || '');
         setTempPrivateContextCap(activeGroup?.privateContextCap ?? 80);
         setTempMemberTimelineCap(activeGroup?.memberTimelineCap ?? DEFAULT_MEMBER_TIMELINE_CAP);
         setTempReplyMode(activeGroup?.replyMode ?? 'director');
@@ -1202,6 +1205,7 @@ const GroupChat: React.FC = () => {
             activeGroup ? buildGroupTopicContext(activeGroup) : '',
             historyClock.note,
             npcRoster,
+            activeGroup?.announcement ?? '',
         );
         // 成员都关了聊天时间感知时，群里隔了多久也不说
         const lastMsg = currentMsgs[currentMsgs.length - 1];
@@ -2214,6 +2218,11 @@ const GroupChat: React.FC = () => {
                 toneProbeKey={headerToneProbeKey}
             />
 
+            {activeGroup?.announcement && <section className="mx-4 mb-2 shrink-0 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900" aria-label="群公告">
+                <strong className="text-xs font-bold">群公告</strong>
+                <p className="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed">{activeGroup.announcement}</p>
+            </section>}
+
             {/* Messages Area */}
             {apiConfig.ttsProvider === 'elevenlabs' && <div className="flex shrink-0 justify-end px-4 py-1">
                 <button className="rounded-full bg-white/80 px-3 py-1.5 text-xs text-emerald-700" onClick={() => {
@@ -2523,6 +2532,11 @@ const GroupChat: React.FC = () => {
                     <div>
                         <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 block">群名称</label>
                         <input value={tempGroupName} onChange={e => setTempGroupName(e.target.value)} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-primary/40 transition-all" />
+                    </div>
+                    <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 block">群公告</label>
+                        <textarea aria-label="群公告" value={tempAnnouncement} maxLength={1000} rows={4} onChange={e => setTempAnnouncement(e.target.value)} placeholder="例如：本周六晚上八点一起看电影，请提前准备零食。" className="w-full resize-y px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-primary/40 transition-all" />
+                        <p className="mt-1 text-[10px] text-slate-400">群公告会显示在群聊顶部，并作为群聊生成的公开资料；留空即清除。</p>
                     </div>
 
                     {/* 和私聊设置同一种折叠分组 */}

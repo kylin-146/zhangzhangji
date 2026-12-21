@@ -198,6 +198,13 @@ describe('重新生成说明', () => {
         expect(prompt).not.toContain('JSON 数组');
     });
 
+    it('群公告进入稳定群头', () => {
+        const header = buildGroupStableHeader('测试群', '', '', '', '', '本周六晚上八点看电影');
+        expect(header).toContain('【群公告】');
+        expect(header).toContain('本周六晚上八点看电影');
+        expect(buildGroupStableHeader('测试群', '', '', '', '', '   ')).not.toContain('【群公告】');
+    });
+
     it('附在「继续本轮」之后，作为最后一条 user 消息', () => {
         const block = buildGroupHistoryBlock([], [], [], '小明');
         const messages = assembleGroupRequestMessages({
