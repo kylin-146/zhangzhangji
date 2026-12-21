@@ -16,6 +16,8 @@ import MessageItem, { ThinkingChainBlock } from '../components/chat/MessageItem'
 import { renderGroupMessageBody } from '../components/chat/GroupMessageBody';
 import GroupTopicDate from '../components/chat/GroupTopicDate';
 import GroupMiniGames from '../components/chat/GroupMiniGames';
+import GroupCheckinModal from '../components/chat/GroupCheckinModal';
+import { buildGroupCheckinNote } from '../utils/groupActivities';
 import { saveGroupGameRecap } from '../utils/groupChat/gameRecap';
 import { safeResponseJson } from '../utils/safeApi';
 import { createOutputLimitError, describeOutputLimit, isOutputLimitError, isTruncatedCompletionAtOutputLimit, MIN_FIXED_OUTPUT_TOKENS, outputLimitShortMessage, outputLimitIncompleteMessage } from '../utils/outputLimit';
@@ -135,7 +137,7 @@ import { completeGroupChatWithMcp } from '../utils/groupChat/mcp';
 import { CharacterGroupFilterBar, filterCharactersByGroup, GROUP_FILTER_ALL } from '../components/character/CharacterGroupFilter';
 // 群聊输入区/表情面板已改用共享 ChatInputArea（其表情网格自带 useIncrementalReveal 增量渲染），
 // master 上给旧内联表情抽屉加的增量渲染随旧抽屉一并退役。
-import { UsersThree, Money, GearSix, Image as ImageIcon, ArrowsClockwise, PaintBrush, Code, Question, DiceFive, BookOpenText } from '@phosphor-icons/react';
+import { UsersThree, Money, GearSix, Image as ImageIcon, ArrowsClockwise, PaintBrush, Code, Question, DiceFive, BookOpenText, CalendarCheck } from '@phosphor-icons/react';
 import '../components/chat/ChatDecorationPanel.css';
 import ChatHeaderShell from '../components/chat/ChatHeaderShell';
 import ChatInputArea from '../components/chat/ChatInputArea';
@@ -256,7 +258,7 @@ const GroupChat: React.FC = () => {
     // UI State — 面板状态对齐私聊 ChatInputArea 的 showPanel 约定
     const [showPanel, setShowPanel] = useState<'none' | 'actions' | 'emojis' | 'chars'>('none');
     const [activeEmojiCategory, setActiveEmojiCategory] = useState('default');
-    const [modalType, setModalType] = useState<'none' | 'create' | 'settings' | 'transfer' | 'member_select' | 'message-options' | 'edit-message' | 'packet-detail' | 'chrome-css' | 'chrome-sound' | 'chrome-layout' | 'html-prompt' | 'help' | 'games'>('none');
+    const [modalType, setModalType] = useState<'none' | 'create' | 'settings' | 'transfer' | 'member_select' | 'message-options' | 'edit-message' | 'packet-detail' | 'chrome-css' | 'chrome-sound' | 'chrome-layout' | 'html-prompt' | 'help' | 'games' | 'checkin'>('none');
     const [tempHtmlPrompt, setTempHtmlPrompt] = useState('');
     const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
     const [replyTarget, setReplyTarget] = useState<Message | null>(null);
@@ -1206,6 +1208,10 @@ const GroupChat: React.FC = () => {
             historyClock.note,
             npcRoster,
             activeGroup?.announcement ?? '',
+            activeGroup ? buildGroupCheckinNote(activeGroup.checkIns, [
+                { id: 'user', name: userProfile.name || '我' },
+                ...activeGroup.members.map(id => ({ id, name: characters.find(char => char.id === id)?.name || '成员' })),
+            ]) : '',
         );
         // 成员都关了聊天时间感知时，群里隔了多久也不说
         const lastMsg = currentMsgs[currentMsgs.length - 1];
@@ -2448,6 +2454,11 @@ const GroupChat: React.FC = () => {
                             <span className="text-xs font-bold">小游戏</span>
                         </button>
 
+                        <button onClick={() => { setModalType('checkin'); setShowPanel('none'); trackEvent('打开群打卡'); }} className="flex flex-col items-center gap-2 active:scale-95 transition-transform text-slate-600">
+                            <span className="w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm border bg-emerald-50 text-emerald-600 border-emerald-100"><CalendarCheck className="w-6 h-6" weight="bold" /></span>
+                            <span className="text-xs font-bold">群打卡</span>
+                        </button>
+
                         <button onClick={openGroupSettings} className="flex flex-col items-center gap-2 active:scale-95 transition-transform text-slate-600">
                             <div className="w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm border bg-violet-50 text-violet-500 border-violet-100">
                                 <GearSix className="w-6 h-6" weight="bold" />
@@ -2510,6 +2521,13 @@ const GroupChat: React.FC = () => {
             {voiceDialogueLines && <DialogueVoicePanel lines={voiceDialogueLines} apiConfig={apiConfig} onClose={() => setVoiceDialogueLines(null)} />}
 
             {/* --- Modals --- */}
+            {modalType === 'checkin' && activeGroup && <GroupCheckinModal group={activeGroup} characters={characters} user={userProfile}
+                onClose={() => setModalType('none')}
+                onUpdate={async updates => {
+                    if (!activeGroup) return;
+                    await updateGroup(activeGroup.id, updates);
+                    setActiveGroup({ ...activeGroup, ...updates });
+                }} />}
             {modalType === 'games' && activeGroup && <GroupMiniGames key={activeGroup.id} group={activeGroup}
                 characters={characters} user={userProfile} apiConfig={apiConfig} onClose={() => setModalType('none')}
                 onPublish={async (recap, roundId) => {

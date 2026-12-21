@@ -3753,6 +3753,12 @@ export interface CharacterGroup {
     createdAt?: number;
 }
 
+export interface GroupCheckIn {
+    date: string;
+    actorId: string;
+    at: number;
+}
+
 export interface GroupProfile {
     id: string;
     name: string;
@@ -3761,6 +3767,8 @@ export interface GroupProfile {
     createdAt: number;
     /** 群公告：由用户设置，在群聊顶部展示，并作为后续群聊生成的群资料。 */
     announcement?: string;
+    /** 每日打卡记录；按 YYYY-MM-DD 与成员身份去重，旧群没有此字段。 */
+    checkIns?: GroupCheckIn[];
     /** 群聊公共话题盒：由热区以前的群消息总结而成，所有成员共享、可编辑/删除。 */
     topicBoxes?: GroupTopicBox[];
     /** 公共话题盒已覆盖到的最后一条群消息 ID；仅用于防止重复成盒，不与任何角色私聊水位混用。 */
