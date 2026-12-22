@@ -28,4 +28,4 @@ Set-Location "$root\android"
 
 用 `adb devices -l` 确认设备状态为 `device`，再执行 `adb install -r <当前 APK 路径>`。本项目的调试签名要长期复用同一 keystore：相同包名但签名不同，Android 会拒绝覆盖安装；卸载旧包装新版会删除该 App 的本机私有数据。不要用卸载来代替升级测试。原版 SullyOS 是不同包名，两个应用的数据彼此独立，不能据此声称原版存档已自动迁入。先通过应用现有备份／恢复流程验证迁移，保存导出文件后再测试升级。
 
-2026-12-22 本机实际交付的 debug APK 是 `D:\xiaoshouji-build\xiaoshouji-debug-20261222.apk`，SHA-256：`85E64E37F141DE883F828BDFD352FF3E757DB1C024810823347BC8E490F2C0E3`；`apksigner` 已验证 v1/v2 签名。构建期间 ADB 只有离线条目，没有在线 iQOO 13。Android 安装、OriginOS 5 权限、推送与数据升级均待真机验证。
+2026-12-22 当前 debug APK：`D:\xiaoshouji-build\xiaoshouji-debug-20261222-a04.apk`，SHA-256：`5AC79465BBD4D83C384B5BF28BB3E178F6B801999E2E2B54363FACAC8CE1BE6B`；包名 `com.xiaoshouji.dev`，`apksigner` 已验证 v1/v2 签名。此包含 A04 小小窝做饭流程与旧角色立绘来源回退。上一包 `xiaoshouji-debug-20261222.apk` 的 SHA-256 为 `85E64E37F141DE883F828BDFD352FF3E757DB1C024810823347BC8E490F2C0E3`，用于比较升级。构建期间 ADB 只有离线条目，没有在线 iQOO 13。Android 安装、OriginOS 5 权限、推送与数据升级均待真机验证。

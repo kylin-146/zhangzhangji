@@ -16,7 +16,8 @@ export interface CompanionDateOutfit {
 const DEFAULT_OUTFIT_ID = '__default__';
 
 export const companionAvatarSource = (character?: CharacterProfile | null): CompanionAvatarSource => (
-  character?.companionAvatar?.source || 'model'
+  character?.companionAvatar?.source
+  || (!character?.videoAvatar && hasDatePortraits(character) ? 'date' : 'model')
 );
 
 const usableSpriteEntries = (sprites?: Record<string, string>) => (
@@ -85,7 +86,7 @@ export const resolveCompanionPortrait = (
   character: CharacterProfile,
   emotion: AvatarEmotion = 'neutral',
   faces: AvatarFace[] = [],
-  source = character.companionAvatar?.source,
+  source = companionAvatarSource(character),
 ): string | undefined => {
   const config = character.companionAvatar;
   if (source === 'upload') return config?.imageRef || character.avatar;

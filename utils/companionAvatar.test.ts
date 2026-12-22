@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterProfile } from '../types';
 import {
+  companionAvatarSource,
   companionExpressionKey,
   companionPortraitConfig,
   getCompanionDateSprites,
@@ -38,6 +39,14 @@ describe('静态陪伴形象', () => {
     expect(outfits.map(item => item.name)).toEqual(['默认立绘', '风衣']);
     expect(outfits[0].expressionCount).toBe(2);
     expect(outfits[0].preview).toBe('base-normal.png');
+  });
+
+  it('旧角色没有选择来源时使用已上传的见面立绘，明确选择模型或视频形象时不覆盖', () => {
+    const legacy = { ...character, companionAvatar: undefined } as CharacterProfile;
+    expect(companionAvatarSource(legacy)).toBe('date');
+    expect(resolveCompanionPortrait(legacy, 'happy')).toBe('base-happy.png');
+    expect(companionAvatarSource({ ...legacy, companionAvatar: { version: 1, source: 'model' } })).toBe('model');
+    expect(companionAvatarSource({ ...legacy, videoAvatar: { id: 'existing' } } as unknown as CharacterProfile)).toBe('model');
   });
 
   it('导入单图始终使用原始 PNG/GIF 引用', () => {

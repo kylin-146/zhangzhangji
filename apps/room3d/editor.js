@@ -78,6 +78,7 @@ import {gamingActivities,placeGamingPreset,GAMING_ACTIONS} from './gaming.js';
 import {diningActivities,placeDiningPreset,fridgeOpenError} from './dining.js';
 import {createKitchenEffects} from './kitchenEffects.js';
 import {kitchenActions,planKitchenAction,kitchenFingerprint,kitchenHands} from './kitchenActivities.js';
+import {cookingPanel,makeDish,INGREDIENTS,SEASONINGS} from './cooking.js';
 import {createKitchenWorkEffects} from './kitchenWorkEffects.js';
 import {coffeeGrip} from './coffeeGrip.js';
 import {createGamingEffects} from './gamingEffects.js';
@@ -450,7 +451,7 @@ export async function mountHomeEditor(host,{assetBase,initialState,onChange,onBa
   return [...gamingActivities(placementRoom(),catalog,{headWidth,body2:!!visitor?.rig,...visitor?.gamingReach}),...diningActivities(placementRoom(),catalog,{headWidth}),...mirrorActivities(placementRoom(),catalog,{...visitorClearance(),headWidth,canStand,body2:!!visitor?.rig}),...bathroomActivities(placementRoom(),catalog,{headWidth,body2:!!visitor?.rig})].map(a=>a.seat&&furnitureUser?.parkedSeat?.itemId===a.seat.itemId&&furnitureUser.parkedSeat.seatId===a.seat.seatId?{...a,reason:'这个位置已经有人坐着啦'}:a);
  };
  function stopMirror(){if(!isMirrorAction(visitorActivity?.kind)&&!isBathAction(visitorActivity?.kind))return;if(visitorActivity?.bathJourney)finishBathroom();visitorActivity=null;visitorMotion='idle';visitorUntil=0;gamingEffects.clear();visitor?.animate(0,'idle');message='镜前动作结束啦';dirty=true;wake();}
- let kitchenTask=null,seatChange=null;
+ let kitchenTask=null,seatChange=null,cooking=null;
  function cancelKitchen(){if(kitchenTask){visitorMotion='idle';visitorUntil=0;resident.position.y=.18;}kitchenTask=null;kitchenWork.clear();}
  const visitorClearance=()=>visitor?.navigation?{...visitor.navigation,headWidth}:undefined;
  const navMap=()=>{
@@ -1012,7 +1013,7 @@ export async function mountHomeEditor(host,{assetBase,initialState,onChange,onBa
  }
  function kitchenLeg(task,station,stage){
   const start=[resident.position.x+current().x*ROOM_STEP.x,resident.position.z+current().z*ROOM_STEP.z],path=findWalkPath(navMap(),start,station.target);
-  if(!path){cancelKitchen();visitorMotion='idle';notify('路线被挡住了，先把通道腾出来',true);return;}
+  if(!path){cancelKitchen();cooking=null;if(panel==='cooking')panel=null;visitorMotion='idle';notify('路线被挡住了，先把通道腾出来',true);return;}
   task.stage=stage;task.phaseStart=elapsed;visitorMotion='walk';visitorStart=elapsed;
   visitorLocation={x:start[0],z:start[1],level:current().level};
   walking={path,index:1,last:elapsed,arrived:()=>{
@@ -1024,13 +1025,13 @@ export async function mountHomeEditor(host,{assetBase,initialState,onChange,onBa
  function updateKitchen(){
   const task=kitchenTask;if(!task)return;
   const room=state.rooms.find(r=>r.id===task.roomId);
-  if(current().id!==task.roomId||edit||overview||kitchenFingerprint(room,room?.items.map(i=>i.id)||[])!==task.layoutFingerprint){stopWalking();visitorMotion='idle';message='厨房动作已停止';return;}
+  if(current().id!==task.roomId||edit||overview||kitchenFingerprint(room,room?.items.map(i=>i.id)||[])!==task.layoutFingerprint){stopWalking();cancelKitchen();cooking=null;if(panel==='cooking')panel=null;visitorMotion='idle';message='厨房动作已停止';renderUI();return;}
   const time=elapsed-task.phaseStart;
   if(task.stage==='pickup'&&time>=1.2){task.carrying=true;kitchenLeg(task,task.sink,'toSink');}
   else if(task.stage==='work'&&time>=furnitureActivitySeconds(task.kind)){
    if(task.kind==='wash')kitchenLeg(task,task.source,'return');
    else if(task.kind==='coffee'&&visitor?.rig){task.stage='sip';task.phaseStart=elapsed;visitorStart=elapsed;visitorUntil=elapsed+meshyMotions['coffee-drink'].duration;message='咖啡做好了，喝一口';renderUI();}
-   else{message=task.kind==='coffee'?'咖啡做好啦':'饭煮好啦';cancelKitchen();visitorMotion='idle';visitorUntil=0;renderUI();}
+   else{if(task.kind==='cook'&&cooking?.stage==='cooking'&&cooking.itemId===task.itemId){cooking.stage='cooked';panel='cooking';message=cooking.dish.name+'做好啦，出锅装盘吧';}else message=task.kind==='coffee'?'咖啡做好啦':'饭煮好啦';cancelKitchen();visitorMotion='idle';visitorUntil=0;renderUI();}
   }else if(task.stage==='sip'&&time>=meshyMotions['coffee-drink'].duration){message='咖啡喝好啦';cancelKitchen();visitorMotion='idle';visitorUntil=0;renderUI();}
   else if(task.stage==='putback'&&time>=1.2){message='盘子洗干净，放回原处啦';cancelKitchen();visitorMotion='idle';visitorUntil=0;renderUI();}
  }
@@ -1603,7 +1604,8 @@ export async function mountHomeEditor(host,{assetBase,initialState,onChange,onBa
   let sheet='';
   if(panel==='room-share')sheet=`<header><h2>分享房间布局</h2><button data-action="close" aria-label="关闭分享">×</button></header><p>「${esc(r.name)}」· ${r.items.filter(i=>!i.stored).length} 件家具。包含位置、朝向、配色和墙地面；不包含角色、聊天或收纳箱。</p><div class="h3-actions"><button data-action="room-layout-download">下载房间参数</button><button data-action="room-layout-copy">复制参数</button></div><textarea class="h3-layout-text" aria-label="当前房间参数" readonly spellcheck="false">${esc(sharedRoomText)}</textarea><h3>导入他人的房间</h3><textarea class="h3-layout-text" aria-label="粘贴房间参数" placeholder="粘贴房间 JSON 参数，或选择文件" spellcheck="false"></textarea><div class="h3-actions"><button data-action="room-layout-preview">读取粘贴参数</button><button data-action="room-layout-file">选择参数文件</button></div>${roomImportDraft?`<div class="h3-layout-preview"><strong>${esc(roomImportDraft.room.name)}</strong><p>${roomImportDraft.room.items.length} 件家具 · 配色、墙地面与门窗均已读取。</p><p>替换「${esc(r.name)}」已摆放的家具；收纳箱及其他房间保留。与邻房共用的墙面保留，空间不适配时不会应用。</p><button data-action="room-layout-apply">应用到当前房间（可撤销）</button></div>`:''}`;
   if(panel==='building')sheet=`<header><h2>墙体与房间</h2><button data-action="close">×</button></header>${boundaryPanel()}<details><summary>室内墙段 / 局部替换</summary><div class="h3-assets">${BUILDING_ASSETS.map(a=>`<button class="h3-asset" data-action="add-item" data-id="${a.id}"><img alt="" src="${thumbs.get(a.id)||''}">${a.name}</button>`).join('')}</div></details>`;
-  else if(panel==='furniture'||panel==='storage'){
+  else if(panel==='cooking'&&cooking)sheet=cookingPanel(cooking,cooking.stage);
+   else if(panel==='furniture'||panel==='storage'){
    const list=panel==='storage'?state.rooms.flatMap(room=>room.items.filter(i=>i.stored&&!i.supportId&&!i.dockId)).map(i=>({...asset(i.assetId),storedId:i.id})).filter(a=>furnitureSearch(a.name,furnitureQuery)):catalog.filter(a=>(!onMenu||!a.building)&&(furnitureQuery?furnitureSearch(a.name+' '+furnitureActions(a).join(' '),furnitureQuery):matchesFurniture(a,catalogMode,category)));
    const categories=catalogMode==='room'?ROOM_CATEGORIES:USE_CATEGORIES;
    const tabs=panel==='furniture'?`<div class="h3-catalog-modes" aria-label="家具分类方式"><button data-action="catalog-mode" data-value="room" aria-pressed="${catalogMode==='room'}">按房间</button><button data-action="catalog-mode" data-value="use" aria-pressed="${catalogMode==='use'}">按用途</button></div><div class="h3-categories h3-catalog-categories" data-mode="${catalogMode}" aria-label="家具分类">${Object.entries({all:'全部',...categories}).map(([key,label])=>`<button data-action="category" data-value="${key}" aria-pressed="${category===key}">${label}</button>`).join('')}</div>`:'';
@@ -1690,7 +1692,28 @@ export async function mountHomeEditor(host,{assetBase,initialState,onChange,onBa
   if(d.action==='dining-preset'){commit(()=>{const items=placeDiningPreset(placementRoom(),catalog);if(current().items.length+items.length>100)throw Error('每间房最多保存 100 件家具');current().items.push(...items);panel=null;selected=null;message='餐桌椅摆好啦，点餐桌或餐椅就能吃饭';});return;}
   if(d.action==='fridge-toggle'){const i=d.id?placementRoom().items.find(i=>i.id===d.id):item(),obj=objects.find(o=>o.userData.itemId===i?.id);if(!obj||asset(i.assetId)?.appliance!=='fridge')return;const why=kitchenEffects.isOpen(i.id)?'':fridgeOpenError(i,placementRoom(),catalog,resident.visible?resident.position.toArray():null);if(why){notify(why,true);return;}kitchenEffects.toggle(obj);dirty=true;wake();renderUI();return;}
   if(d.action==='gaming-preset'){commit(()=>{const items=placeGamingPreset(d.kind,placementRoom(),catalog);if(current().items.length+items.length>100)throw Error('每间房最多保存 100 件家具');current().items.push(...items);panel=null;selected=null;message='设备和座位摆好啦，点设备就能开始玩啦';});return;}
-  if(d.action==='chibi-kitchen'&&visitor){
+  if(d.action==='cooking-close'){panel=null;cooking=null;renderUI();return;}
+   if(d.action==='cooking-toggle'&&cooking?.stage==='select'){
+    const list=d.kind==='ingredients'?INGREDIENTS:d.kind==='seasonings'?SEASONINGS:null;
+    if(!list?.some(([id])=>id===d.value))return;
+    const chosen=cooking[d.kind];cooking[d.kind]=chosen.includes(d.value)?chosen.filter(id=>id!==d.value):[...chosen,d.value];renderUI();return;
+   }
+   if(d.action==='cooking-start'&&cooking?.stage==='select'){
+    try{cooking.dish=makeDish(cooking.ingredients,cooking.seasonings);}catch(e){notify(e.message,true);return;}
+    const dish=cooking;cooking.stage='cooking';runAction({action:'chibi-kitchen',id:dish.itemId,kind:'cook',recordSource:'user',preparedDish:true});
+    if(kitchenTask?.itemId!==dish.itemId){cooking=null;return;}
+    panel='cooking';renderUI();return;
+   }
+   if(d.action==='cooking-plate'&&cooking?.stage==='cooked'){cooking.stage='plated';message=cooking.dish.name+'已出锅装盘';renderUI();return;}
+   if(d.action==='cooking-serve'&&cooking?.stage==='plated'){
+    const seat=activities().find(a=>a.kind==='eat'&&!a.reason&&!guestLife.reserved(a.seat,activeResidentId()));
+    const dish=cooking.dish,room=current();cooking.stage='served';
+    if(seat)runAction({action:'chibi-game',id:seat.itemId,kind:'eat',station:seat.stationId||'',recordSource:'user'});
+    journal.push(makeHomeRecord({kind:'action',source:'user',actor:'character',text:`${ownerName}尝了${dish.name}（${dish.description}）：${dish.feedback}`,roomId:room.id,roomName:room.name}));persist();
+    panel='cooking';message=dish.feedback;renderUI();return;
+   }
+   if(d.action==='chibi-kitchen'&&visitor){
+    if(d.kind==='cook'&&!d.preparedDish&&!d.recordSource){cooking={itemId:d.id,ingredients:[],seasonings:[],stage:'select'};panel='cooking';renderUI();return;}
    stopWalking();putPlushBack();visitorActivity=null;visitorPlant=null;visitorSeat=null;gamingEffects.clear();kitchenEffects.updateMeal(null,0);placeVisitor();
    const start=[resident.position.x+current().x*ROOM_STEP.x,resident.position.z+current().z*ROOM_STEP.z];
    const task=planKitchenAction(state,current(),catalog,d.id,start,headWidth,navMap());
