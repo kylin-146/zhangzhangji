@@ -511,11 +511,19 @@ const GroupChat: React.FC = () => {
     // 导致发送后"加载历史消息"按钮的计数失真（甚至消失）
     const refreshMessages = async (groupId: string) => {
         const { messages: msgs, totalCount } = await DB.getRecentGroupMessagesWithCount(groupId, visibleCount);
+        // Recover message projections after a payment committed but the subsequent message update failed.
+        const recovered = await Promise.all(msgs.map(async msg => {
+            if (!isWalletGroupPacket(msg.metadata)) return msg;
+            try {
+                const metadata = await reconcileWalletGroupPacket(msg, id => id === 'user' ? userProfile.name : characters.find(c => c.id === id)?.name || '成员');
+                return metadata ? { ...msg, metadata } : msg;
+            } catch { return msg; }
+        }));
         if (currentGroupId.current === groupId) {
-            setMessages(msgs);
+            setMessages(recovered);
             setTotalMsgCount(totalCount);
         }
-        return msgs;
+        return recovered;
     };
 
     // --- Logic: Selection & Deletion ---

@@ -62,7 +62,7 @@ export async function sendWalletGroupPacket(input: {
     return messageId;
 }
 
-export async function reconcileWalletGroupPacket(message: Message): Promise<WalletGroupPacketMeta | undefined> {
+export async function reconcileWalletGroupPacket(message: Message, nameOf?: (memberId: string) => string): Promise<WalletGroupPacketMeta | undefined> {
     if (!isWalletGroupPacket(message.metadata)) return undefined;
     let packet = await economy.getPacket(message.metadata.walletPacketId);
     if (packet?.status === 'pending' && Date.now() > packet.expiresAt) {
@@ -70,9 +70,40 @@ export async function reconcileWalletGroupPacket(message: Message): Promise<Wall
             commandId: `expire:${packet.packetId}`, at: Date.now() }).catch(() => {});
         packet = await economy.getPacket(message.metadata.walletPacketId);
     }
-    if (!packet) return message.metadata;
+    if (!packet) {
+        if (message.metadata.walletStatus === 'funding' && Date.now() - message.timestamp > 60_000) {
+            const failed = { ...message.metadata, walletStatus: 'failed' as const };
+            await DB.updateMessageMetadata(message.id, previous => ({ ...previous, walletStatus: 'failed' }));
+            return failed;
+        }
+        return message.metadata;
+    }
     const updated = project(message.metadata, packet);
-    await DB.updateMessageMetadata(message.id, previous => project(previous as WalletGroupPacketMeta, packet));
+    if (JSON.stringify(updated) !== JSON.stringify(message.metadata)) {
+        await DB.updateMessageMetadata(message.id, previous => project(previous as WalletGroupPacketMeta, packet));
+    }
+    if (nameOf && message.groupId) {
+        const senderName = nameOf(message.charId);
+        for (const claim of packet.claims) {
+            const actorId = memberOf(claim.claimant);
+            await DB.saveMessageOnce(`packet-receipt:claim:${packet.packetId}:${actorId}`, {
+                charId: actorId, groupId: message.groupId, role: actorId === 'user' ? 'user' : 'assistant',
+                type: 'transfer', content: '[领取红包]', metadata: {
+                    packetReceipt: 'claimed', ref: message.id, amount: claim.amountCents / 100,
+                    claimantName: nameOf(actorId), senderName,
+                } satisfies PacketReceiptMeta,
+            });
+        }
+        if (packet.status === 'returned' && packet.target) {
+            const actorId = memberOf(packet.target);
+            await DB.saveMessageOnce(`packet-receipt:return:${packet.packetId}:${actorId}`, {
+                charId: actorId, groupId: message.groupId, role: actorId === 'user' ? 'user' : 'assistant',
+                type: 'transfer', content: '[退回红包]', metadata: {
+                    packetReceipt: 'returned', ref: message.id, claimantName: nameOf(actorId), senderName,
+                } satisfies PacketReceiptMeta,
+            });
+        }
+    }
     return updated;
 }
 
