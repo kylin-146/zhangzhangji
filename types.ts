@@ -9,6 +9,7 @@ export enum AppID {
   Relationships = 'relationships',
   Secondhand = 'secondhand',
   CityHousing = 'city_housing',
+  Fanworks = 'fanworks',
   GroupChat = 'group_chat', 
   Gallery = 'gallery',
   SpaceManager = 'space_manager',

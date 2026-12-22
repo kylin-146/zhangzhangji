@@ -114,6 +114,7 @@ export const STORAGE_CATEGORY_LABELS = {
     study: '自习室',
     game: 'TRPG',
     novel: '笔友会',
+    fanworks: '同人创作',
     songwriting: '写歌',
     music: '音乐',
     vrWorld: '彼方',
@@ -255,6 +256,7 @@ const ASSET_KEY_CATEGORY: [prefix: string, category: StorageCategoryKey][] = [
     ['acestep_', 'songwriting'],
     ['mmmusic_', 'songwriting'],
     ['music_comments_v1_', 'music'],
+    ['xiaoshouji_fanwork_v1:', 'fanworks'],
     ['companion-', 'characters'],       // 陪伴模式的启动 / 触摸语音，key 里带角色 id
     ['voice_favorite', 'favorites'],
     ['content_favorite', 'favorites'],

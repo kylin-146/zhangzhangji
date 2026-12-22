@@ -46,6 +46,7 @@ const RoleChatApp = lazyApp(() => import('../apps/RoleChatApp'));
 const WalletApp = lazyApp(() => import('../apps/WalletApp'));
 const RelationshipsApp = lazyApp(() => import('../apps/RelationshipsApp'));
 const SecondhandApp = lazyApp(() => import('../apps/SecondhandApp'));
+const FanworksApp = lazyApp(() => import('../apps/FanworksApp'));
 const CityHousingApp = lazyApp(() => import('../apps/CityHousingApp'));
 const ThemeMaker = lazyApp(() => import('./chat/LegacyBubbleMakerEntry'));
 const Appearance = lazyApp(() => import('../apps/Appearance'));
@@ -114,6 +115,7 @@ const APP_BY_ID: Partial<Record<AppID, PreloadableLazy>> = {
   [AppID.RoleChat]: RoleChatApp, [AppID.Wallet]: WalletApp,
   [AppID.Relationships]: RelationshipsApp,
   [AppID.Secondhand]: SecondhandApp,
+  [AppID.Fanworks]: FanworksApp,
   [AppID.CityHousing]: CityHousingApp,
   [AppID.Gallery]: Gallery, [AppID.Date]: DateApp, [AppID.User]: UserApp, [AppID.LifeRecord]: LifeRecordApp,
   [AppID.Journal]: JournalApp, [AppID.Schedule]: ScheduleApp, [AppID.Room]: RoomApp,
@@ -1118,6 +1120,7 @@ const PhoneShell: React.FC = () => {
       case AppID.Wallet: return <WalletApp />;
       case AppID.Relationships: return <RelationshipsApp />;
       case AppID.Secondhand: return <SecondhandApp />;
+      case AppID.Fanworks: return <FanworksApp />;
       case AppID.CityHousing: return <CityHousingApp />;
       case AppID.ThemeMaker: return <ThemeMaker />;
       case AppID.Appearance: return <Appearance />;

@@ -94,6 +94,7 @@ export const Icons: Record<string, React.FC<{ className?: string }>> = {
   Relationships: ({ className }) => <UsersThree className={className} weight="regular" />,
   Secondhand: ({ className }) => <Storefront className={className} weight="regular" />,
   CityHousing: ({ className }) => <HouseLine className={className} weight="regular" />,
+  Fanworks: ({ className }) => <PenNib className={className} weight="regular" />,
 };
 
 export const INSTALLED_APPS: AppConfig[] = [
@@ -147,6 +148,7 @@ export const INSTALLED_APPS: AppConfig[] = [
   { id: AppID.Relationships, name: '人物关系', icon: 'Relationships', color: 'pink' },
   { id: AppID.Secondhand, name: '二手商店', icon: 'Secondhand', color: 'amber' },
   { id: AppID.CityHousing, name: '同城房源', icon: 'CityHousing', color: 'blue' },
+  { id: AppID.Fanworks, name: '同人创作', icon: 'Fanworks', color: 'rose' },
   // { id: AppID.QQBridge, name: 'QQ 桥', icon: 'QQBridge', color: 'sky' }, // Hidden temporarily
 ];
 
