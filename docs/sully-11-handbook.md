@@ -73,6 +73,10 @@ a 语音失败 → 页面标明「语音失败，正文已展示」，保留 a �
 能力：发送与闪电、相册多选发图与原图、合并收藏、转账、协同工作、表情包导入导出、专属分类、表情名称与识图、破图排查和本机原图、私聊头像的角色名片与日程、记忆链接改名、修复格式、重写候选与保留原版、心理援助热线卡片、输入框的 AI 标识
 核对：[Chat.tsx](../apps/Chat.tsx)、[conversation-favorites.md](conversation-favorites.md)、[collaboration-chat-bridge.md](collaboration-chat-bridge.md)、[角色名片](../components/chat/ChatCharacterProfile.tsx)、[消息尾部手势](../hooks/useChatTailProfileGesture.ts)、[聊天装扮](../components/appearance/BeautyShareChannel.tsx)、[in-use-notices.md](in-use-notices.md)、[热线卡片](../components/chat/SelfHarmNoticeCard.tsx)、[本机判断](../utils/selfHarmNotice.ts)、[输入框](../components/chat/ChatInputArea.tsx)、[相册发图](../components/chat/AlbumPhotoPicker.tsx)
 
+### 空人设角色的手机聊天
+
+新建角色不填写核心人设时，私聊默认采用普通手机聊天的表达基线，不要求角色自称 AI 伴侣；已有明确人设始终优先。私聊可以反问或只接住一处细节，遇到明确求助和重要问题仍需认真回应。此规则仅在生成私聊时使用，不会写进角色资料或改动存档；记忆宫殿整理节奏仍在角色的「记忆宫殿」里调整。
+
 ### 私聊发语音与语音键位置
 
 点输入框旁的麦克风，或点「＋」翻到最后一页选「发语音」。旧白框的表情键或发送键被挤开时，可以去「＋ → 设置 → 输入与发送」开启「语音键只放在＋里」，再点「保存设置」。当前用户空间的所有私聊都会收起输入框里的麦克风，以后从「＋」发语音。

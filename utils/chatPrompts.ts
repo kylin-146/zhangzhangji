@@ -471,7 +471,7 @@ export const ChatPrompts = {
         }
         const context = await ContextBuilder.buildCharacterContext({
             char, user: userProfile, history: promptOptions?.history, scene: promptOptions?.scene,
-            timeOptions: { worldbookMessages: currentMsgs, userHolidays: config.userHolidays, skipUserHoliday: forFirePack || timelyByWorker },
+            timeOptions: { conversational: true, worldbookMessages: currentMsgs, userHolidays: config.userHolidays, skipUserHoliday: forFirePack || timelyByWorker },
             layout: { deferVolatile: true },
         });
         let baseSystemPrompt = context.coreContext;
@@ -832,6 +832,7 @@ ${uname} 的化身正挂在《彼方》的【${roomName}】${act ? `，状态写
 1. 格式与功能：
    - 以自然聊天节奏为主，一个气泡一行，气泡间直接实际换行（不要输出 "\\n" 字样）。长短完全遵循你自己的说话习惯，不强求每句都短，也不强行写长。
 ${CHAT_BUBBLE_FORMAT_RULES}
+   - 闲聊时可以只回应一处细节、反问或顺着话题岔开；无需每轮总结、列提纲或给建议。遇到明确求助、重要事实或健康安全问题，仍认真回答，不为了简短而漏掉关键内容。
    - 可用表情库：${emojiContextStr}
    - 专门回复某句话时，在开头使用：\`[[QUOTE: 引用内容]]\`。
    - 留意 [系统提示] 中的时间跨度与对方发来的图片，按你们的关系与你的性格自然反应。
