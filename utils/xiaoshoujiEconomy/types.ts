@@ -82,6 +82,27 @@ export interface OrderProxyRequest {
     status: 'pending' | 'approved' | 'used';
 }
 
+export interface EconomyPacketClaim {
+    claimant: EconomyOwner;
+    amountCents: number;
+    at: number;
+}
+
+/** Unclaimed money is held here, never represented as a character wallet. */
+export interface EconomyPacket {
+    packetId: string;
+    groupId: string;
+    sender: EconomyAccountRef;
+    packetType: 'direct' | 'lucky';
+    target?: EconomyOwner;
+    totalCents: number;
+    remainingCents: number;
+    shares: number;
+    claims: EconomyPacketClaim[];
+    expiresAt: number;
+    status: 'pending' | 'done' | 'returned' | 'expired';
+}
+
 export interface LegacyBalanceSource {
     namespace: string;
     /** Stable ID of the old balance, including any subaccount discriminator. */
@@ -98,6 +119,9 @@ interface CommandIdentity {
 export type EconomyCommand = CommandIdentity & (
     | { type: 'open-balance'; account: EconomyAccountRef; amountCents: number; legacySource?: LegacyBalanceSource }
     | { type: 'transfer' | 'send-gift'; actor: EconomyOwner; fromChannel: EconomyChannel; to: EconomyAccountRef; amountCents: number; note?: string }
+    | { type: 'fund-packet'; packetId: string; groupId: string; actor: EconomyOwner; fromChannel: EconomyChannel; totalCents: number; shares: number; packetType: 'direct' | 'lucky'; target?: EconomyOwner; expiresAt: number }
+    | { type: 'claim-packet'; packetId: string; actor: EconomyOwner; toChannel: EconomyChannel }
+    | { type: 'return-packet' | 'expire-packet'; packetId: string; actor: EconomyOwner }
     | { type: 'fund-order'; actor: EconomyOwner; orderId: string; seller: EconomyAccountRef; payment: EconomyPayment; amountCents: number }
     | { type: 'confirm-receipt'; actor: EconomyOwner; orderId: string }
     | { type: 'buy-property'; actor: EconomyOwner; propertyId: string; payment: EconomyPayment; amountCents: number }
@@ -117,12 +141,14 @@ export interface WalletPosting extends EconomyBalance {
 
 export type EconomyPosting = WalletPosting
     | { kind: 'escrow'; orderId: string; deltaCents: number }
+    | { kind: 'packet-escrow'; packetId: string; deltaCents: number }
     | { kind: 'savings'; owner: EconomyOwner; deltaCents: number }
     | { kind: 'system'; reason: 'opening-balance' | 'property-sale' | 'savings-interest'; deltaCents: number };
 
 type EventDetails =
     | { type: 'balance-opened'; account: EconomyAccountRef; amountCents: number; legacySource?: LegacyBalanceSource }
     | { type: 'transfer-posted' | 'gift-sent'; from: EconomyAccountRef; to: EconomyAccountRef; amountCents: number; note?: string }
+    | { type: 'packet-funded' | 'packet-claimed' | 'packet-returned' | 'packet-expired'; packet: EconomyPacket; amountCents: number }
     | { type: 'order-funded' | 'order-settled'; order: SecondhandOrder }
     | { type: 'property-purchased'; property: PropertyOwnership }
     | { type: 'card-issued' | 'card-accepted' | 'card-revoked'; card: EconomyCard }
@@ -163,6 +189,7 @@ export type EconomyErrorCode =
     | 'order_exists' | 'order_not_found' | 'property_owned'
     | 'card_exists' | 'card_not_found' | 'card_inactive' | 'card_limit_exceeded'
     | 'proxy_not_found' | 'proxy_inactive'
+    | 'packet_exists' | 'packet_not_found' | 'packet_not_pending' | 'packet_expired' | 'packet_already_claimed'
     | 'not_authorized';
 
 export class EconomyError extends Error {

@@ -14,6 +14,7 @@ import {
     type EconomyExecution,
     type EconomyLedgerEntry,
     type EconomyOwner,
+    type EconomyPacket,
     type EconomyPageOptions,
     type EconomyPayment,
     type EconomySavings,
@@ -60,6 +61,7 @@ function accountKey(account: EconomyAccountRef): string {
 
 const balanceKey = (account: EconomyAccountRef) => `balance:${accountKey(account)}`;
 const ledgerPrefix = (account: EconomyAccountRef) => `ledger:${accountKey(account)}:`;
+const packetKey = (packetId: string) => `packet:${packetId}`;
 const eventKey = (sequence: number) => sequenceKey('event:', sequence);
 const ownerKey = (owner: EconomyOwner) => JSON.stringify(owner.kind === 'player' ? ['player'] : ['character', owner.characterId]);
 const savingsKey = (owner: EconomyOwner) => `savings:${ownerKey(owner)}`;
@@ -206,6 +208,75 @@ async function applyCommand(
                 type: command.type === 'transfer' ? 'transfer-posted' : 'gift-sent',
                 from, to, amountCents, ...(note !== undefined && { note }), postings: [debit, credit],
             };
+        }
+        case 'fund-packet': {
+            const { packetId, groupId, actor, fromChannel, totalCents, shares, packetType, target, expiresAt } = command;
+            requireId(packetId); requireId(groupId); requireAmount(totalCents);
+            const sender = { owner: actor, channel: fromChannel };
+            requireAccount(sender);
+            if (!Number.isSafeInteger(shares) || shares < 1 || shares > totalCents ||
+                (packetType !== 'direct' && packetType !== 'lucky') ||
+                (packetType === 'direct' && (shares !== 1 || !target)) ||
+                (packetType === 'lucky' && target !== undefined) ||
+                !Number.isSafeInteger(expiresAt) || expiresAt <= command.at || expiresAt > 8_640_000_000_000_000) {
+                throw new EconomyError('invalid_input', '红包份数、目标或过期时间无效');
+            }
+            if (target) requireOwner(target);
+            if (await readRecord(tx, packetKey(packetId), 'packet')) throw new EconomyError('packet_exists', '红包编号已存在');
+            const debit = await postWallet(tx, sender, -totalCents);
+            const packet: EconomyPacket = { packetId, groupId, sender, packetType, ...(target && { target }),
+                totalCents, remainingCents: totalCents, shares, claims: [], expiresAt, status: 'pending' };
+            await tx.add({ id: packetKey(packetId), kind: 'packet', data: packet });
+            return { type: 'packet-funded', packet, amountCents: totalCents,
+                postings: [debit, { kind: 'packet-escrow', packetId, deltaCents: totalCents }] };
+        }
+        case 'claim-packet': {
+            const { packetId, actor, toChannel } = command;
+            requireId(packetId);
+            const to = { owner: actor, channel: toChannel };
+            requireAccount(to);
+            const packet = await readRecord(tx, packetKey(packetId), 'packet');
+            if (!packet) throw new EconomyError('packet_not_found', '红包不存在');
+            if (packet.status !== 'pending') throw new EconomyError('packet_not_pending', '红包已结束');
+            if (command.at > packet.expiresAt) throw new EconomyError('packet_expired', '红包已过期');
+            if (packet.target && !sameOwner(packet.target, actor)) throw new EconomyError('not_authorized', '不是指定领取人');
+            if (packet.claims.some(claim => sameOwner(claim.claimant, actor))) {
+                throw new EconomyError('packet_already_claimed', '红包已领取');
+            }
+            const remainingShares = packet.shares - packet.claims.length;
+            if (remainingShares <= 0 || packet.remainingCents < remainingShares) throw new EconomyError('invalid_store', '红包资金池状态异常');
+            // Deterministic split under the wallet transaction; the final claimant receives every remaining cent.
+            const amountCents = remainingShares === 1 ? packet.remainingCents : Math.floor(packet.remainingCents / remainingShares);
+            const next: EconomyPacket = { ...packet, remainingCents: packet.remainingCents - amountCents,
+                claims: [...packet.claims, { claimant: actor, amountCents, at: command.at }],
+                status: remainingShares === 1 ? 'done' : 'pending' };
+            const credit = await postWallet(tx, to, amountCents);
+            await tx.put({ id: packetKey(packetId), kind: 'packet', data: next });
+            return { type: 'packet-claimed', packet: next, amountCents,
+                postings: [{ kind: 'packet-escrow', packetId, deltaCents: -amountCents }, credit] };
+        }
+        case 'return-packet':
+        case 'expire-packet': {
+            const { packetId, actor } = command;
+            requireId(packetId);
+            const packet = await readRecord(tx, packetKey(packetId), 'packet');
+            if (!packet) throw new EconomyError('packet_not_found', '红包不存在');
+            if (packet.status !== 'pending') throw new EconomyError('packet_not_pending', '红包已结束');
+            if (command.type === 'return-packet') {
+                if (packet.packetType !== 'direct' || !packet.target || !sameOwner(actor, packet.target)) {
+                    throw new EconomyError('not_authorized', '仅指定领取人可退回专属红包');
+                }
+                if (command.at > packet.expiresAt) throw new EconomyError('packet_expired', '红包已过期');
+            } else if (command.at <= packet.expiresAt) {
+                throw new EconomyError('invalid_input', '红包尚未过期');
+            }
+            const amountCents = packet.remainingCents;
+            const refund = await postWallet(tx, packet.sender, amountCents);
+            const next: EconomyPacket = { ...packet, remainingCents: 0,
+                status: command.type === 'return-packet' ? 'returned' : 'expired' };
+            await tx.put({ id: packetKey(packetId), kind: 'packet', data: next });
+            return { type: command.type === 'return-packet' ? 'packet-returned' : 'packet-expired', packet: next, amountCents,
+                postings: [{ kind: 'packet-escrow', packetId, deltaCents: -amountCents }, refund] };
         }
         case 'fund-order': {
             const { orderId, actor, seller, amountCents } = command;
@@ -439,7 +510,7 @@ export function createEconomy(store: EconomyStore) {
         });
     }
 
-    async function lookup<K extends 'card' | 'order' | 'property'>(kind: K, id: string): Promise<EconomyRecords[K] | undefined> {
+    async function lookup<K extends 'card' | 'order' | 'packet' | 'property'>(kind: K, id: string): Promise<EconomyRecords[K] | undefined> {
         requireId(id);
         return store.read(reader => readRecord(reader, `${kind}:${id}`, kind));
     }
@@ -488,6 +559,7 @@ export function createEconomy(store: EconomyStore) {
             });
         },
         getOrder: (id: string) => lookup('order', id),
+        getPacket: (id: string) => lookup('packet', id),
         getProperty: (id: string) => lookup('property', id),
         listLedger: (account: EconomyAccountRef, options?: EconomyPageOptions) => list('ledger', ledgerPrefix(account), options),
         listEvents: (options?: EconomyPageOptions) => list('event', 'event:', options),

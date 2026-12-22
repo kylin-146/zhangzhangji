@@ -143,6 +143,10 @@ describe('parseSendPacketPayload', () => {
     it('坏金额/坏份数/未知类型 → null', () => {
         expect(parseSendPacketPayload('lucky:abc:5')).toBeNull();
         expect(parseSendPacketPayload('lucky:88:0')).toBeNull();
+        expect(parseSendPacketPayload('lucky:1.001:2')).toBeNull();
+        expect(parseSendPacketPayload('lucky:0.01:2')).toBeNull();
+        expect(parseSendPacketPayload('lucky:1:2garbage')).toBeNull();
+        expect(parseSendPacketPayload('direct:小蝶:1.001')).toBeNull();
         expect(parseSendPacketPayload('direct::52')).toBeNull();
         expect(parseSendPacketPayload('foo:88:5')).toBeNull();
         expect(parseSendPacketPayload('lucky:88')).toBeNull();

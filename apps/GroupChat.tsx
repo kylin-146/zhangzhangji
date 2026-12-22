@@ -44,6 +44,8 @@ import { buildChatFineTuneCss } from '../utils/chatFineTuneCss';
 import { useReducedBlur } from '../utils/blurPolicy';
 import { parseDirectorActions, readRoundRobinReply, parseGroupTopicBox } from '../utils/groupChat/parse';
 import { GroupPacketMeta, PacketReceiptMeta, ClaimResult, claimPacket, effectivePacketStatus, makePacketMeta } from '../utils/groupChat/redpacket';
+import { parseAmountCents } from '../utils/xiaoshoujiEconomy';
+import { actOnWalletGroupPacket, isWalletGroupPacket, reconcileWalletGroupPacket, sendWalletGroupPacket } from '../utils/groupChat/walletPacket';
 import { messageLogText } from '../utils/groupChat/format';
 import { trackEvent } from '../utils/analytics';
 import { markAmsgStateDirty, markAmsgStateDirtyForAll, type AmsgDirtyReason } from '../utils/amsgStateSync';
@@ -982,30 +984,45 @@ const GroupChat: React.FC = () => {
         return title ? `${name}「${title}」` : name;
     }, [activeGroup?.memberTitles, plainNameOf]);
 
-    const handleSendPacket = () => {
-        if (!activeGroup) return;
-        const total = parseFloat(transferAmount);
-        if (!Number.isFinite(total) || total <= 0) { addToast('请输入有效金额', 'error'); return; }
+    const packetSendingRef = useRef(false);
+    const handleSendPacket = async () => {
+        if (!activeGroup || packetSendingRef.current) return;
+        const totalCents = parseAmountCents(transferAmount);
+        if (totalCents === null || totalCents < 1) { addToast('请输入有效金额，最多两位小数', 'error'); return; }
+        const total = totalCents / 100;
         let meta: GroupPacketMeta;
         if (packetTab === 'lucky') {
-            const shares = parseInt(packetShares, 10);
-            if (!Number.isFinite(shares) || shares < 1) { addToast('份数至少 1 份', 'error'); return; }
-            if (total / shares < 0.01) { addToast('每份至少 0.01，份数太多啦', 'error'); return; }
+            const shares = Number(packetShares);
+            if (!/^\d+$/.test(packetShares) || !Number.isSafeInteger(shares) || shares < 1) { addToast('份数至少 1 份', 'error'); return; }
+            if (shares > totalCents) { addToast('每份至少 0.01，份数太多啦', 'error'); return; }
             meta = makePacketMeta({ packetType: 'lucky', totalAmount: total, shares, note: packetNote, now: Date.now() });
         } else {
             if (!packetTargetId) { addToast('选一位成员作为专属红包对象', 'error'); return; }
             meta = makePacketMeta({ packetType: 'direct', totalAmount: total, targetId: packetTargetId, note: packetNote, now: Date.now() });
         }
-        handleSendMessage('[红包]', 'transfer', meta);
-        setModalType('none');
-        setTransferAmount('');
-        setPacketNote('');
+        packetSendingRef.current = true;
+        try {
+            await sendWalletGroupPacket({ groupId: activeGroup.id, senderId: 'user', role: 'user', meta });
+            await refreshMessages(activeGroup.id);
+            markGroupMembersDirty(activeGroup.members);
+            setModalType('none');
+            setTransferAmount('');
+            setPacketNote('');
+        } catch (error) {
+            await refreshMessages(activeGroup.id);
+            addToast(error instanceof Error ? error.message : '红包发送失败，请检查微信余额', 'error');
+        } finally {
+            packetSendingRef.current = false;
+        }
     };
 
     const openPacketDetail = useCallback((msg: Message) => {
         setSelectedPacketId(msg.id);
         setModalType('packet-detail');
-    }, []);
+        if (isWalletGroupPacket(msg.metadata)) {
+            void reconcileWalletGroupPacket(msg).then(() => refreshMessages(msg.groupId || '')).catch(() => {});
+        }
+    }, [refreshMessages]);
 
     const handleGroupReply = useCallback((target: Message) => { setReplyTarget(target); trackEvent('引用回复一条群消息'); }, []);
 
@@ -1017,6 +1034,19 @@ const GroupChat: React.FC = () => {
     // 用户抢/收/退：updater 内重跑状态机（以库内最新 claims 判重，防与 AI 派发并发双写）
     const handleUserPacketAction = async (msg: Message, action: 'claim' | 'return') => {
         if (!activeGroup) return;
+        if (isWalletGroupPacket(msg.metadata)) {
+            try {
+                const outcome = await actOnWalletGroupPacket({ message: msg, actorId: 'user', action,
+                    groupId: activeGroup.id, actorName: userProfile.name,
+                    senderName: msg.role === 'user' ? userProfile.name : nameOf(msg.charId), role: 'user' });
+                addToast(outcome.action === 'claimed' ? `微信账户收到 ¥${outcome.amount.toFixed(2)}` : '红包金额已退回发送者微信账户', 'success');
+            } catch (error) {
+                addToast(error instanceof Error ? error.message : '红包结算失败', 'error');
+            }
+            await refreshMessages(activeGroup.id);
+            markGroupMembersDirty(activeGroup.members);
+            return;
+        }
         const now = Date.now();
         let outcome = { ok: false, reason: 'not_pending' } as ClaimResult;
         try {
@@ -2975,8 +3005,9 @@ const GroupChat: React.FC = () => {
                     const status = effectivePacketStatus(meta, Date.now());
                     const senderName = pMsg.role === 'user' ? userProfile.name : nameOf(pMsg.charId);
                     const userClaimed = meta.claims.some(c => c.claimantId === 'user');
-                    const canGrabLucky = meta.packetType === 'lucky' && status === 'pending' && !userClaimed;
-                    const canResolveDirect = meta.packetType === 'direct' && status === 'pending' && meta.targetId === 'user';
+                    const available = !isWalletGroupPacket(meta) || meta.walletStatus === 'funded';
+                    const canGrabLucky = available && meta.packetType === 'lucky' && status === 'pending' && !userClaimed;
+                    const canResolveDirect = available && meta.packetType === 'direct' && status === 'pending' && meta.targetId === 'user';
                     return (
                         <div className="space-y-4">
                             <div className="text-center">

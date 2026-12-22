@@ -124,3 +124,88 @@ it('rolls back an already-performed debit if the recipient balance would overflo
     expect(await economy.getBalance(playerAlipay)).toBe(10_000);
     expect(await economy.listEvents()).toHaveLength(2);
 });
+
+it('A06 requires an explicit Alipay-to-WeChat transfer before funding and records recipient ledger', async () => {
+    await seed(playerAlipay, 10_000);
+    const fund = { type: 'fund-packet', packetId: 'a06-1', groupId: 'group-a06', actor: player,
+        fromChannel: 'wechat', totalCents: 3_000, shares: 1, packetType: 'direct', target: buyer,
+        expiresAt: time + 86_400_000, commandId: 'fund-a06', at: time } as const;
+    await expect(economy.execute(fund)).rejects.toMatchObject({ code: 'insufficient_funds' });
+    expect(await economy.getPacket('a06-1')).toBeUndefined();
+    await economy.execute({ type: 'transfer', actor: player, fromChannel: 'alipay',
+        to: playerWechat, amountCents: 3_000, commandId: 'move-a06', at: time });
+    await economy.execute(fund);
+    expect(await economy.getBalances(player)).toEqual({ alipay: 7_000, wechat: 0, bank: 0 });
+    const claimed = await economy.execute({ type: 'claim-packet', packetId: 'a06-1', actor: buyer,
+        toChannel: 'wechat', commandId: 'claim-a06', at: time + 1 });
+    expect(claimed.event).toMatchObject({ type: 'packet-claimed', amountCents: 3_000 });
+    expect(await economy.getBalance(buyerWechat)).toBe(3_000);
+    expect((await economy.listLedger(buyerWechat)).map(entry => [entry.eventType, entry.deltaCents]))
+        .toEqual([['packet-claimed', 3_000]]);
+    expect((await economy.listLedger(playerWechat)).map(entry => [entry.eventType, entry.deltaCents]))
+        .toEqual([['transfer-posted', 3_000], ['packet-funded', -3_000]]);
+});
+
+it('holds a group packet in escrow, splits cents exactly, rejects duplicate claims and preserves idempotency', async () => {
+    await seed(playerWechat, 10);
+    const fund = { type: 'fund-packet', packetId: 'packet-1', groupId: 'group-1', actor: player,
+        fromChannel: 'wechat', totalCents: 5, shares: 3, packetType: 'lucky', expiresAt: time + 86_400_000,
+        commandId: 'fund-1', at: time } as const;
+    const funded = await economy.execute(fund);
+    expect(funded.event.type).toBe('packet-funded');
+    expect(await economy.execute(fund)).toMatchObject({ replayed: true, event: funded.event });
+    expect(await economy.getBalance(playerWechat)).toBe(5);
+    const claim = (actor: EconomyOwner, commandId: string) => economy.execute({ type: 'claim-packet', packetId: 'packet-1',
+        actor, toChannel: 'wechat', commandId, at: time + 1 });
+    const first = await claim(buyer, 'claim-buyer');
+    expect(first.event).toMatchObject({ type: 'packet-claimed', amountCents: 1 });
+    await expect(claim(buyer, 'claim-buyer-again')).rejects.toMatchObject({ code: 'packet_already_claimed' });
+    const second: EconomyOwner = { kind: 'character', characterId: 'second' };
+    const results = await Promise.all([claim(second, 'claim-second'), claim(player, 'claim-player')]);
+    expect(results.map(item => item.event.type)).toEqual(['packet-claimed', 'packet-claimed']);
+    expect(await economy.getPacket('packet-1')).toMatchObject({ status: 'done', remainingCents: 0,
+        claims: [{ amountCents: 1 }, { amountCents: 2 }, { amountCents: 2 }] });
+    expect(await economy.getBalance(buyerWechat)).toBe(1);
+    expect(await economy.getBalance({ owner: second, channel: 'wechat' })).toBe(2);
+    expect(await economy.getBalance(playerWechat)).toBe(7);
+    expect((await economy.listEvents()).filter(event => event.type === 'packet-claimed')).toHaveLength(3);
+});
+
+it('rejects unfunded packets and refunds a direct packet once on target return', async () => {
+    const fund = { type: 'fund-packet', packetId: 'direct-1', groupId: 'group-1', actor: player,
+        fromChannel: 'alipay', totalCents: 200, shares: 1, packetType: 'direct', target: buyer,
+        expiresAt: time + 86_400_000, commandId: 'fund-direct', at: time } as const;
+    await expect(economy.execute(fund)).rejects.toMatchObject({ code: 'insufficient_funds' });
+    expect(await economy.getPacket('direct-1')).toBeUndefined();
+    await seed(playerAlipay, 200);
+    await economy.execute(fund);
+    await expect(economy.execute({ type: 'return-packet', packetId: 'direct-1', actor: player,
+        commandId: 'wrong-return', at: time + 1 })).rejects.toMatchObject({ code: 'not_authorized' });
+    const returned = await economy.execute({ type: 'return-packet', packetId: 'direct-1', actor: buyer,
+        commandId: 'return-direct', at: time + 1 });
+    expect(returned.event).toMatchObject({ type: 'packet-returned', amountCents: 200 });
+    expect(await economy.getBalance(playerAlipay)).toBe(200);
+    expect(await economy.execute({ type: 'return-packet', packetId: 'direct-1', actor: buyer,
+        commandId: 'return-direct', at: time + 1 })).toMatchObject({ replayed: true });
+    await expect(economy.execute({ type: 'claim-packet', packetId: 'direct-1', actor: buyer,
+        toChannel: 'wechat', commandId: 'claim-after-return', at: time + 2 })).rejects.toMatchObject({ code: 'packet_not_pending' });
+});
+
+it('expires an only partly claimed packet and returns the remaining cents to its sender', async () => {
+    await seed(playerWechat, 100);
+    await economy.execute({ type: 'fund-packet', packetId: 'expiry-1', groupId: 'group-1', actor: player,
+        fromChannel: 'wechat', totalCents: 100, shares: 2, packetType: 'lucky', expiresAt: time + 100,
+        commandId: 'fund-expiry', at: time });
+    await economy.execute({ type: 'claim-packet', packetId: 'expiry-1', actor: buyer,
+        toChannel: 'wechat', commandId: 'claim-expiry', at: time + 1 });
+    await expect(economy.execute({ type: 'claim-packet', packetId: 'expiry-1', actor: player,
+        toChannel: 'wechat', commandId: 'late-claim', at: time + 101 })).rejects.toMatchObject({ code: 'packet_expired' });
+    await expect(economy.execute({ type: 'expire-packet', packetId: 'expiry-1', actor: buyer,
+        commandId: 'early-expire', at: time + 100 })).rejects.toMatchObject({ code: 'invalid_input' });
+    const expired = await economy.execute({ type: 'expire-packet', packetId: 'expiry-1', actor: buyer,
+        commandId: 'expire-1', at: time + 101 });
+    expect(expired.event).toMatchObject({ type: 'packet-expired', amountCents: 50 });
+    expect(await economy.getPacket('expiry-1')).toMatchObject({ status: 'expired', remainingCents: 0 });
+    expect(await economy.getBalance(playerWechat)).toBe(50);
+    expect(await economy.getBalance(buyerWechat)).toBe(50);
+});

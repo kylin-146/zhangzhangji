@@ -1612,14 +1612,22 @@ export const DB = {
 
     return new Promise((resolve, reject) => {
         const req = store.get(id);
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error || new Error('Message metadata update failed'));
+        transaction.onabort = () => reject(transaction.error || new Error('Message metadata update aborted'));
         req.onsuccess = () => {
             const data = req.result as Message | undefined;
-            if (data) {
+            if (!data) {
+                reject(new Error('Message not found'));
+                transaction.abort();
+                return;
+            }
+            try {
                 (data as any).metadata = updater((data as any).metadata);
                 store.put(data);
-                resolve();
-            } else {
-                reject(new Error('Message not found'));
+            } catch (error) {
+                reject(error);
+                transaction.abort();
             }
         };
         req.onerror = () => reject(req.error);

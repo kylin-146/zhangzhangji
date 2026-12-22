@@ -20,6 +20,7 @@ import { ChatParser } from '../chatParser';
 import { normalizeTranslationTags, normalizeVoiceTags } from '../sanitize';
 import { extractGroupModerationCommands } from './moderationCommands';
 import type { GroupModerationCommand } from '../groupModeration';
+import { actOnWalletGroupPacket, isWalletGroupPacket, sendWalletGroupPacket } from './walletPacket';
 
 interface EmojiItem { name: string; url: string; categoryId?: string }
 
@@ -326,7 +327,11 @@ async function executePacketCommand(
             note: cmd.send.note,
             now: Date.now(),
         });
-        await DB.saveMessage({ charId: actorId, groupId, role: 'assistant', type: 'transfer', content: '[红包]', metadata: meta });
+        try {
+            await sendWalletGroupPacket({ groupId, senderId: actorId, role: 'assistant', meta });
+        } catch (error) {
+            ctx.addToast(error instanceof Error ? `${actorName}发红包失败：${error.message}` : '角色发红包失败', 'info');
+        }
         await refresh();
         return;
     }
@@ -353,6 +358,14 @@ async function executePacketCommand(
     if (!targetMsg) return;
 
     const action = cmd.kind === 'return' ? 'return' : 'claim';
+    if (isWalletGroupPacket(targetMsg.metadata)) {
+        try {
+            await actOnWalletGroupPacket({ message: targetMsg, actorId, action, groupId,
+                actorName, senderName: targetMsg.role === 'user' ? userName : nameOf(targetMsg.charId), role: 'assistant' });
+            await refresh();
+        } catch { /* 余额与消息冲突时不伪造领取回执，下一次打开详情可重新同步 */ }
+        return;
+    }
     // `as ClaimResult` 保住联合类型：赋值发生在回调里，TS 流分析追不到，
     // 不 cast 会把 outcome 窄化成 {ok:false} 分支导致下方 .action 报 never
     let outcome = { ok: false, reason: 'not_pending' } as ClaimResult;

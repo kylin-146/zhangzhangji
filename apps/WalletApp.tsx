@@ -18,6 +18,8 @@ const eventNames: Record<EconomyEvent['type'], string> = {
     'card-issued': '发起卡授权', 'card-accepted': '接受卡授权', 'card-revoked': '撤销卡授权',
     'savings-deposited': '转入余额宝', 'savings-withdrawn': '转出余额宝', 'savings-accrued': '余额宝收益',
     'order-proxy-requested': '申请订单代付', 'order-proxy-approved': '确认订单代付',
+    'packet-funded': '发出群红包', 'packet-claimed': '领取群红包',
+    'packet-returned': '退回群红包', 'packet-expired': '群红包过期退款',
 };
 const player: EconomyOwner = { kind: 'player' };
 const ownerKey = (owner: EconomyOwner) => owner.kind === 'player' ? 'player' : owner.characterId;

@@ -2,6 +2,7 @@ import React from 'react';
 import type { Message } from '../../types';
 import HtmlCard from './HtmlCard';
 import { type GroupPacketMeta, type PacketReceiptMeta, effectivePacketStatus } from '../../utils/groupChat/redpacket';
+import { isWalletGroupPacket } from '../../utils/groupChat/walletPacket';
 
 // 群聊特有的消息内容。群消息经共用的 MessageItem 渲染，这两种内容通过它的 renderCustomBody 插槽套进同一个消息外壳。
 
@@ -38,10 +39,11 @@ export const GroupPacketCard = ({ msg, nameOf, onOpen }: {
     }
 
     const m = meta as GroupPacketMeta;
+    const walletStatus = isWalletGroupPacket(meta) ? meta.walletStatus : undefined;
     const status = effectivePacketStatus(m, Date.now());
     const opened = status !== 'pending';
-    const statusText = m.packetType === 'lucky'
-        ? (status === 'pending' ? `剩 ${m.shares - m.claims.length} 份可抢` : status === 'done' ? '已领完' : '已过期')
+    const statusText = walletStatus === 'funding' ? '正在支付' : walletStatus === 'failed' ? '支付失败' : m.packetType === 'lucky'
+        ? (status === 'pending' ? `剩 ${m.shares - m.claims.length} 份可抢` : status === 'done' ? '已领完' : status === 'returned' ? '已退回' : '已过期')
         : (status === 'pending' ? `待 ${nameOf(m.targetId || '')} 领取` : status === 'done' ? '已收下' : status === 'returned' ? '已退回' : '已过期');
 
     return (

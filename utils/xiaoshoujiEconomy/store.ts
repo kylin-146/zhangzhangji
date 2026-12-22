@@ -1,5 +1,5 @@
 import type {
-    EconomyBalance, EconomyCard, EconomyCommand, EconomyEvent, EconomyLedgerEntry, EconomySavings, OrderProxyRequest, PropertyOwnership, SecondhandOrder,
+    EconomyBalance, EconomyCard, EconomyCommand, EconomyEvent, EconomyLedgerEntry, EconomyPacket, EconomySavings, OrderProxyRequest, PropertyOwnership, SecondhandOrder,
 } from './types.ts';
 
 export interface EconomyRecords {
@@ -9,6 +9,7 @@ export interface EconomyRecords {
     event: EconomyEvent;
     ledger: EconomyLedgerEntry;
     order: SecondhandOrder;
+    packet: EconomyPacket;
     property: PropertyOwnership;
     sequence: { value: number };
     savings: EconomySavings;

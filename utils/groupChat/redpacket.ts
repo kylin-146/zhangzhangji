@@ -1,7 +1,8 @@
 // 群聊红包 2.0 —— schema / 领取状态机 / 拼手气分配 / 指令解析 / prompt 序列化。
 // 纯函数、无副作用（时间与随机数由调用方注入），便于 vitest 直测。
-// 金额是纯装饰（与私聊转账一致），不接银行余额。
+// 旧红包金额仍按原样展示；新红包的资金由 walletPacket 与虚拟钱包托管。
 import { Message } from '../../types';
+import { parseAmountCents } from '../xiaoshoujiEconomy/legacy';
 
 export type PacketStatus = 'pending' | 'done' | 'returned' | 'expired';
 
@@ -152,20 +153,19 @@ export function parseSendPacketPayload(payload: string): PacketCommand['send'] |
     if (parts.length < 3) return null;
     const kind = parts[0].trim().toLowerCase();
     if (kind === 'lucky') {
-        const totalAmount = parseFloat(parts[1]);
-        const shares = parseInt(parts[2], 10);
-        if (!Number.isFinite(totalAmount) || totalAmount <= 0) return null;
-        if (!Number.isFinite(shares) || shares < 1) return null;
+        const cents = parseAmountCents(parts[1]);
+        const sharesText = parts[2].trim();
+        const shares = Number(sharesText);
+        if (cents === null || cents < 1 || !/^\d+$/.test(sharesText) || !Number.isSafeInteger(shares) || shares < 1 || shares > cents) return null;
         const note = parts.slice(3).join(':').trim() || undefined;
-        return { packetType: 'lucky', totalAmount: round2(totalAmount), shares: Math.floor(shares), note };
+        return { packetType: 'lucky', totalAmount: cents / 100, shares, note };
     }
     if (kind === 'direct') {
         const targetName = parts[1].trim();
-        const totalAmount = parseFloat(parts[2]);
-        if (!targetName) return null;
-        if (!Number.isFinite(totalAmount) || totalAmount <= 0) return null;
+        const cents = parseAmountCents(parts[2]);
+        if (!targetName || cents === null || cents < 1) return null;
         const note = parts.slice(3).join(':').trim() || undefined;
-        return { packetType: 'direct', totalAmount: round2(totalAmount), shares: 1, targetName, note };
+        return { packetType: 'direct', totalAmount: cents / 100, shares: 1, targetName, note };
     }
     return null;
 }
