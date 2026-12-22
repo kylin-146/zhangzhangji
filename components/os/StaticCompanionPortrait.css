@@ -1,0 +1,11 @@
+/* Animates a single static sprite while a reply is being spoken, preserving user placement. */
+.companion-portrait-speaking {
+  animation: companion-portrait-voice 850ms ease-in-out infinite;
+}
+@keyframes companion-portrait-voice {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .companion-portrait-speaking { animation: none; }
+}

@@ -7,6 +7,7 @@ import {
 } from '../../utils/avatarTouch';
 import { useBlobRefUrl } from '../../utils/blobRef';
 import { RolePlacementTouchLock } from '../call/RolePlacement';
+import './StaticCompanionPortrait.css';
 
 interface StaticCompanionPortraitProps {
   value?: string;
@@ -14,6 +15,7 @@ interface StaticCompanionPortraitProps {
   spriteConfig?: { scale: number; x: number; y: number };
   /** Accepted for callers that track expressions; the image must not be keyed/remounted by it. */
   expressionKey?: string;
+  speaking?: boolean;
   touchEnabled?: boolean;
   onAvatarTouch?: (hit: AvatarTouchHit) => void;
   surfaceLabel?: string;
@@ -24,6 +26,7 @@ const StaticCompanionPortrait: React.FC<StaticCompanionPortraitProps> = ({
   value,
   characterName,
   spriteConfig,
+  speaking = false,
   touchEnabled = false,
   onAvatarTouch,
   surfaceLabel = '桌面形象',
@@ -55,7 +58,7 @@ const StaticCompanionPortrait: React.FC<StaticCompanionPortraitProps> = ({
         src={imageUrl}
         alt={`${characterName}的${surfaceLabel}`}
         draggable={false}
-        className={`pointer-events-auto max-h-[96%] max-w-full select-none object-contain drop-shadow-[0_18px_35px_rgba(0,0,0,.38)] ${touchEnabled ? 'cursor-pointer' : 'cursor-default'}`}
+        className={`pointer-events-auto max-h-[96%] max-w-full select-none object-contain drop-shadow-[0_18px_35px_rgba(0,0,0,.38)] ${touchEnabled ? 'cursor-pointer' : 'cursor-default'} ${speaking ? 'companion-portrait-speaking' : ''}`}
         style={{
           transform: `translate(${offsetX}%, ${offsetY}%) scale(${scale})`,
           transformOrigin: 'bottom center',

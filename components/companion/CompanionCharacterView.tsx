@@ -32,7 +32,7 @@ export const CompanionCharacterView = React.memo(function CompanionCharacterView
         model={char.videoAvatar} fallbackAvatar={char.avatar} motionState={motion} performance={performance}
         performanceQuality={char.videoCallPerformanceQuality} immersiveCompanion={immersive} companionMode maxFps={30} accentColor="#c2b5ee" /></Suspense>
       : view === 'chibi' && portrait ? <TokenImg value={portrait} alt={char.name + '的 Chibi'} className="companion-chibi"/>
-        : portrait ? <StaticCompanionPortrait value={portrait} characterName={char.name} surfaceLabel="同行形象" spriteConfig={companionPortraitConfig(char)}/>
+        : portrait ? <StaticCompanionPortrait value={portrait} characterName={char.name} surfaceLabel="同行形象" spriteConfig={companionPortraitConfig(char)} speaking={motion === 'speaking'}/>
         : fallback}
   </>;
 });
