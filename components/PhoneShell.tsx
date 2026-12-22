@@ -66,6 +66,9 @@ const SocialApp = lazyApp(() => import('../apps/SocialApp'));
 const StudyApp = lazyApp(() => import('../apps/StudyApp'));
 const FAQApp = lazyApp(() => import('../apps/FAQApp'));
 const GameApp = lazyApp(() => import('../apps/GameApp'));
+const CharacterCardPoolApp = lazyApp(() => import('../apps/CharacterCardPoolApp'));
+const XiaoshoujiLiveApp = lazyApp(() => import('../apps/A02LiveApp'));
+const XiaoshoujiDiningApp = lazyApp(() => import('../apps/A02DiningApp'));
 const WorldbookApp = lazyApp(() => import('../apps/WorldbookApp'));
 const NovelApp = lazyApp(() => import('../apps/NovelApp'));
 const BankApp = lazyApp(() => import('../apps/BankApp'));
@@ -122,7 +125,8 @@ const APP_BY_ID: Partial<Record<AppID, PreloadableLazy>> = {
   [AppID.CheckPhone]: CheckPhone, [AppID.Social]: SocialApp, [AppID.Study]: StudyApp,
   [AppID.DesktopPet]: DesktopPetApp,
   [AppID.FriendFeed]: FriendFeedApp,
-  [AppID.FAQ]: FAQApp, [AppID.Game]: GameApp, [AppID.Worldbook]: WorldbookApp,
+  [AppID.FAQ]: FAQApp, [AppID.Game]: GameApp, [AppID.CharacterCardPool]: CharacterCardPoolApp, [AppID.Worldbook]: WorldbookApp,
+  [AppID.XiaoshoujiLive]: XiaoshoujiLiveApp, [AppID.XiaoshoujiDining]: XiaoshoujiDiningApp,
   [AppID.Novel]: NovelApp, [AppID.Bank]: BankApp, [AppID.XhsStock]: XhsStockApp,
   [AppID.XhsFreeRoam]: XhsFreeRoamApp, [AppID.Browser]: BrowserApp, [AppID.Songwriting]: SongwritingApp,
   [AppID.Music]: MusicApp, [AppID.Call]: CallApp, [AppID.VoiceDesigner]: VoiceDesignerApp,
@@ -1139,6 +1143,9 @@ const PhoneShell: React.FC = () => {
       case AppID.Study: return <StudyApp />; 
       case AppID.FAQ: return <FAQApp />; 
       case AppID.Game: return <GameApp />; 
+      case AppID.CharacterCardPool: return <CharacterCardPoolApp />;
+      case AppID.XiaoshoujiLive: return <XiaoshoujiLiveApp />;
+      case AppID.XiaoshoujiDining: return <XiaoshoujiDiningApp />;
       case AppID.Worldbook: return <WorldbookApp />;
       case AppID.Novel: return <NovelApp />; 
       case AppID.Bank: return <BankApp />;

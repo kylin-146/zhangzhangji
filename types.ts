@@ -29,6 +29,7 @@ export enum AppID {
   Study = 'study',
   FAQ = 'faq',
   Game = 'game',
+  CharacterCardPool = 'character_card_pool',
   Worldbook = 'worldbook', 
   Novel = 'novel', 
   Bank = 'bank', // New App
@@ -51,6 +52,8 @@ export enum AppID {
   CustomApp = 'custom_app', // 自定义 App 的运行页 — 没有自己的图标，由 openCustomApp(id) 打开（docs/custom-apps.md）
   AppManager = 'app_manager', // 应用管理 — 安装、停用、卸载自定义 App 的唯一入口（docs/custom-apps.md）
   LifeRecord = 'life_record', // 生活记录 — 独立全景日历与日常健康轻打卡（饮食/锻炼跟练/饮水/睡眠/生理期/药盒/待办/记账）
+  XiaoshoujiLive = 'xiaoshouji_live', // 小手机直播
+  XiaoshoujiDining = 'xiaoshouji_dining', // 小手机一起吃饭
 }
 
 export interface SystemLogContext {

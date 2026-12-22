@@ -113,6 +113,7 @@ export const STORAGE_CATEGORY_LABELS = {
     schedule: '时光契约',
     study: '自习室',
     game: 'TRPG',
+    characterCardPool: '角色卡池',
     novel: '笔友会',
     fanworks: '同人创作',
     songwriting: '写歌',
@@ -257,6 +258,7 @@ const ASSET_KEY_CATEGORY: [prefix: string, category: StorageCategoryKey][] = [
     ['mmmusic_', 'songwriting'],
     ['music_comments_v1_', 'music'],
     ['xiaoshouji_fanwork_v1:', 'fanworks'],
+    ['xiaoshouji_character_card_pool_v1', 'characterCardPool'],
     ['companion-', 'characters'],       // 陪伴模式的启动 / 触摸语音，key 里带角色 id
     ['voice_favorite', 'favorites'],
     ['content_favorite', 'favorites'],

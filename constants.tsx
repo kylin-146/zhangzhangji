@@ -68,6 +68,7 @@ export const Icons: Record<string, React.FC<{ className?: string }>> = {
   Study: ({ className }) => <Books className={className} weight="regular" />,
   FAQ: ({ className }) => <Question className={className} weight="regular" />,
   Game: ({ className }) => <GameController className={className} weight="regular" />,
+  CharacterCardPool: ({ className }) => <IdentificationCard className={className} weight="regular" />,
   Worldbook: ({ className }) => <Globe className={className} weight="regular" />,
   Novel: ({ className }) => <PenNib className={className} weight="regular" />,
   Bank: ({ className }) => <PiggyBank className={className} weight="regular" />,
@@ -120,6 +121,7 @@ export const INSTALLED_APPS: AppConfig[] = [
   { id: AppID.Social, name: 'Spark', icon: 'Social', color: 'red' },
   { id: AppID.Study, name: '自习室', icon: 'Study', color: 'emerald' },
   { id: AppID.Game, name: 'TRPG', icon: 'Game', color: 'orange' },
+  { id: AppID.CharacterCardPool, name: '角色卡池', icon: 'CharacterCardPool', color: 'violet' },
   { id: AppID.Novel, name: '笔友会', icon: 'Novel', color: 'amber' },
   { id: AppID.Songwriting, name: '写歌', icon: 'Songwriting', color: 'fuchsia' },
   { id: AppID.VRWorld, name: '彼方', icon: 'VRWorld', color: 'indigo' },
@@ -149,6 +151,8 @@ export const INSTALLED_APPS: AppConfig[] = [
   { id: AppID.Secondhand, name: '二手商店', icon: 'Secondhand', color: 'amber' },
   { id: AppID.CityHousing, name: '同城房源', icon: 'CityHousing', color: 'blue' },
   { id: AppID.Fanworks, name: '同人创作', icon: 'Fanworks', color: 'rose' },
+  { id: AppID.XiaoshoujiLive, name: '角色直播', icon: 'Social', color: 'emerald' },
+  { id: AppID.XiaoshoujiDining, name: '一起吃饭', icon: 'Room', color: 'amber' },
   // { id: AppID.QQBridge, name: 'QQ 桥', icon: 'QQBridge', color: 'sky' }, // Hidden temporarily
 ];
 

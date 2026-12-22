@@ -10,12 +10,13 @@ const SELF_HANDLED: AppID[] = [
     AppID.Launcher, AppID.VRWorld, AppID.Chat, AppID.GroupChat, AppID.Social,
     AppID.Settings, AppID.Character, AppID.ThemeMaker, AppID.Appearance, AppID.Gallery,
     AppID.Date, AppID.User, AppID.Journal, AppID.Schedule, AppID.Room, AppID.CheckPhone,
-    AppID.Study, AppID.FAQ, AppID.Game, AppID.Worldbook, AppID.Novel, AppID.Bank,
+    AppID.Study, AppID.FAQ, AppID.Game, AppID.CharacterCardPool, AppID.Worldbook, AppID.Novel, AppID.Bank,
     AppID.XhsStock, AppID.XhsFreeRoam, AppID.Browser, AppID.Songwriting, AppID.Music,
     AppID.Call, AppID.VoiceDesigner, AppID.Guidebook, AppID.LifeSim, AppID.MemoryPalace,
     AppID.Handbook, AppID.QQBridge, AppID.HotNews, AppID.WorldHome, AppID.CharCreatorDev,
     AppID.SpecialMoments, AppID.FriendFeed, AppID.DesktopPet, AppID.CustomApp, AppID.AppManager, AppID.LifeRecord,
-    AppID.SpaceManager,
+    AppID.SpaceManager, AppID.RoleChat, AppID.Wallet, AppID.Relationships,
+    AppID.Secondhand, AppID.Fanworks, AppID.CityHousing,
 ];
 
 describe('shellHandlesSafeArea', () => {
