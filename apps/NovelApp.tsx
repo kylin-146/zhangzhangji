@@ -8,6 +8,7 @@ import { useConfirmDialog } from '../hooks/useConfirmDialog';
 import { processImage } from '../utils/file';
 import { NOVEL_THEMES, analyzeWriterPersonaSimple, parsePersonaMarkdown } from '../utils/novelUtils';
 import NovelWriter, { PersonaSections } from '../components/novel/NovelWriter';
+import NovelReader from '../components/novel/NovelReader';
 import { CharacterGroupFilterBar, filterCharactersByGroup, GROUP_FILTER_ALL } from '../components/character/CharacterGroupFilter';
 import { Robot, MaskHappy, PenNib, Books, FolderOpen } from '@phosphor-icons/react';
 import { trackEvent } from '../utils/analytics';
@@ -17,7 +18,7 @@ const NovelApp: React.FC = () => {
     const { closeApp, novels, addNovel, updateNovel, deleteNovel, characters, updateCharacter, apiConfig, addToast, userProfile, worldbooks, characterGroups } = useOS();
     
     // Navigation State
-    const [view, setView] = useState<'shelf' | 'create' | 'write' | 'settings' | 'library'>('shelf');
+    const [view, setView] = useState<'shelf' | 'create' | 'write' | 'read' | 'settings' | 'library'>('shelf');
     const [activeBook, setActiveBook] = useState<NovelBook | null>(null);
     const [activeTheme, setActiveTheme] = useState(NOVEL_THEMES[0]);
 
@@ -340,7 +341,7 @@ const NovelApp: React.FC = () => {
                                 </div>
                                 <div className="p-4 flex-1 flex flex-col justify-between">
                                     <p className="text-xs text-slate-500 line-clamp-3 leading-relaxed mb-3">{book.summary || '暂无简介...'}</p>
-                                    <div className="flex items-center justify-between pt-3 border-t border-slate-50"><div className="flex -space-x-2">{characters.filter(c => book.collaboratorIds.includes(c.id)).map(c => (<TokenImg key={c.id} value={c.avatar} className="w-6 h-6 rounded-full border-2 border-white object-cover" />))}</div><span className="text-[10px] text-slate-400 font-mono bg-slate-50 px-2 py-0.5 rounded-full">{(wordCount/1000).toFixed(1)}k 字</span></div>
+                                    <div className="flex items-center justify-between pt-3 border-t border-slate-50"><div className="flex -space-x-2">{characters.filter(c => book.collaboratorIds.includes(c.id)).map(c => (<TokenImg key={c.id} value={c.avatar} className="w-6 h-6 rounded-full border-2 border-white object-cover" />))}</div><div className="flex items-center gap-1"><span className="text-[10px] text-slate-400 font-mono">{(wordCount/1000).toFixed(1)}k 字</span><button type="button" onClick={e => { e.stopPropagation(); setActiveBook(book); setView('read'); }} className="min-h-9 rounded-lg bg-slate-800 px-2 text-xs font-bold text-white" aria-label={`阅读《${book.title}》`}>阅读</button></div></div>
                                 </div>
                                 <button onClick={(e) => { e.stopPropagation(); handleDeleteBook(book.id); }} aria-label="删除" className="absolute top-2 right-2 w-6 h-6 flex items-center justify-center text-xs text-slate-500 hover:text-red-500 transition-colors bg-white/70 backdrop-blur rounded-full">×</button>
                             </div>
@@ -400,6 +401,12 @@ const NovelApp: React.FC = () => {
                 <Modal isOpen={isWorldbookModalOpen} title="导入世界书设定" onClose={() => setIsWorldbookModalOpen(false)}><div className="max-h-[50vh] overflow-y-auto no-scrollbar space-y-2 p-1">{worldbooks.map(wb => (<button key={wb.id} onClick={() => importWorldbook(wb)} className="w-full text-left p-3 rounded-xl border border-slate-100 hover:border-indigo-300 bg-white shadow-sm active:scale-95 transition-all"><div className="font-bold text-slate-700 text-sm">{wb.title}</div><div className="text-[10px] text-slate-400 mt-1">{wb.category || '未分类'}</div></button>))}</div></Modal>
             </div>
         );
+    }
+
+    // 阅读使用同一本书稿；从小说返回写作页，旧书稿不需要迁移。
+    if (view === 'read' && activeBook) {
+        const currentBook = novels.find(book => book.id === activeBook.id) || activeBook;
+        return <NovelReader book={currentBook} onBack={() => setView('shelf')} onWrite={() => setView('write')} onEdit={() => { handleEditBookSettings(); }} />;
     }
 
     // 3. Writing View (Delegated)
