@@ -45,7 +45,7 @@ import { useReducedBlur } from '../utils/blurPolicy';
 import { parseDirectorActions, readRoundRobinReply, parseGroupTopicBox } from '../utils/groupChat/parse';
 import { GroupPacketMeta, PacketReceiptMeta, ClaimResult, claimPacket, effectivePacketStatus, makePacketMeta } from '../utils/groupChat/redpacket';
 import { parseAmountCents } from '../utils/xiaoshoujiEconomy';
-import { actOnWalletGroupPacket, isWalletGroupPacket, reconcileWalletGroupPacket, sendWalletGroupPacket } from '../utils/groupChat/walletPacket';
+import { actOnWalletGroupPacket, hasMissingWalletPacketReceipts, isWalletGroupPacket, reconcileWalletGroupPacket, sendWalletGroupPacket } from '../utils/groupChat/walletPacket';
 import { messageLogText } from '../utils/groupChat/format';
 import { trackEvent } from '../utils/analytics';
 import { markAmsgStateDirty, markAmsgStateDirtyForAll, type AmsgDirtyReason } from '../utils/amsgStateSync';
@@ -519,11 +519,16 @@ const GroupChat: React.FC = () => {
                 return metadata ? { ...msg, metadata } : msg;
             } catch { return msg; }
         }));
+        // Receipt repair writes a new message after the window was read. Fetch the bounded
+        // window once more so both the receipt and the history count appear immediately.
+        const visible = hasMissingWalletPacketReceipts(recovered)
+            ? await DB.getRecentGroupMessagesWithCount(groupId, visibleCount)
+            : { messages: recovered, totalCount };
         if (currentGroupId.current === groupId) {
-            setMessages(recovered);
-            setTotalMsgCount(totalCount);
+            setMessages(visible.messages);
+            setTotalMsgCount(visible.totalCount);
         }
-        return recovered;
+        return visible.messages;
     };
 
     // --- Logic: Selection & Deletion ---

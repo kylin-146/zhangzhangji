@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { DB, openDB } from '../db';
 import { createEconomy, createIndexedDbEconomyStore } from '../xiaoshoujiEconomy';
 import { makePacketMeta } from './redpacket';
-import { actOnWalletGroupPacket, reconcileWalletGroupPacket, sendWalletGroupPacket } from './walletPacket';
+import { actOnWalletGroupPacket, hasMissingWalletPacketReceipts, reconcileWalletGroupPacket, sendWalletGroupPacket } from './walletPacket';
 
 const economy = createEconomy(createIndexedDbEconomyStore(openDB));
 const player = { kind: 'player' } as const;
@@ -42,7 +42,10 @@ it('余额不足不创建红包；支付后消息投影失败可恢复，领取�
     const receiptFailure = vi.spyOn(DB, 'saveMessageOnce').mockRejectedValueOnce(new Error('receipt failed'));
     await expect(actOnWalletGroupPacket(input(message))).rejects.toThrow('receipt failed');
     receiptFailure.mockRestore();
+    const beforeRepair = await DB.getGroupMessages(groupId);
+    expect(hasMissingWalletPacketReceipts(beforeRepair)).toBe(true);
     await reconcileWalletGroupPacket(message, id => id === 'user' ? '用户' : '小蝶');
+    expect(hasMissingWalletPacketReceipts(await DB.getGroupMessages(groupId))).toBe(false);
     await actOnWalletGroupPacket(input(message));
     await actOnWalletGroupPacket(input(message));
     const rows = await DB.getGroupMessages(groupId);

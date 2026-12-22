@@ -16,6 +16,17 @@ export type WalletGroupPacketMeta = GroupPacketMeta & {
 export const isWalletGroupPacket = (metadata: unknown): metadata is WalletGroupPacketMeta =>
     !!metadata && typeof metadata === 'object' && typeof (metadata as WalletGroupPacketMeta).walletPacketId === 'string';
 
+/** A recovery pass may persist receipts after the message window was read. */
+export function hasMissingWalletPacketReceipts(messages: Message[]): boolean {
+    const deliveries = new Set(messages.map(message => message.metadata?.deliveryId).filter(Boolean));
+    return messages.some(message => {
+        if (!isWalletGroupPacket(message.metadata)) return false;
+        const { walletPacketId, claims, status, targetId } = message.metadata;
+        return claims.some(claim => !deliveries.has(`packet-receipt:claim:${walletPacketId}:${claim.claimantId}`))
+            || (status === 'returned' && !!targetId && !deliveries.has(`packet-receipt:return:${walletPacketId}:${targetId}`));
+    });
+}
+
 function project(meta: WalletGroupPacketMeta, packet: EconomyPacket): WalletGroupPacketMeta {
     return {
         ...meta,
