@@ -1709,7 +1709,7 @@ export async function mountHomeEditor(host,{assetBase,initialState,onChange,onBa
     const seat=activities().find(a=>a.kind==='eat'&&!a.reason&&!guestLife.reserved(a.seat,activeResidentId()));
     const dish=cooking.dish,room=current();cooking.stage='served';
     if(seat)runAction({action:'chibi-game',id:seat.itemId,kind:'eat',station:seat.stationId||'',recordSource:'user'});
-    journal.push(makeHomeRecord({kind:'action',source:'user',actor:'character',text:`${ownerName}尝了${dish.name}（${dish.description}）：${dish.feedback}`,roomId:room.id,roomName:room.name}));persist();
+    journal.push(makeHomeRecord({kind:'action',source:'user',actor:'character',text:`${ownerName}尝了${dish.name}（${dish.description}）：${dish.feedback}`,dish:{ingredients:dish.ingredients,seasonings:dish.seasonings,name:dish.name,description:dish.description,feedback:dish.feedback},roomId:room.id,roomName:room.name}));persist();
     panel='cooking';message=dish.feedback;renderUI();return;
    }
    if(d.action==='chibi-kitchen'&&visitor){

@@ -8,6 +8,14 @@ export function isHomeRecord(e:unknown):e is HomeRecord{
  const v=e as HomeRecord;
  return !!v&&typeof v.id==='string'&&Number.isFinite(v.at)&&Math.abs(v.at)<8.64e15&&['message','action','presence'].includes(v.kind)&&['user','local','model'].includes(v.source)&&['user','character'].includes(v.actor)&&typeof v.text==='string'&&typeof v.roomId==='string'&&typeof v.roomName==='string';
 }
+export function recentCookedDish(home?:Home3DState):HomeRecord['dish'] | undefined {
+  const records=homeRecords(home);
+  for(let index=records.length-1;index>=0;index--){
+    const dish=records[index].dish;
+    if(dish&&Array.isArray(dish.ingredients)&&dish.ingredients.length&&Array.isArray(dish.seasonings)&&typeof dish.name==='string'&&typeof dish.description==='string'&&typeof dish.feedback==='string')return dish;
+  }
+  return undefined;
+}
 export function makeHomeRecord(input:Omit<HomeRecord,'id'|'at'>):HomeRecord{return {...input,id:createLocalId(),at:Date.now()};}
 export function editHomeRecord(records:HomeRecord[],id:string,text:string):HomeRecord[]{return records.map(e=>e.id===id?{...e,text:text.trim().slice(0,8000),editedAt:Date.now()}:e);}
 export function homeReplyHistory(records:HomeRecord[],replyId?:string):HomeRecord[]{
