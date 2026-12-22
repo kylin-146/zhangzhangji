@@ -60,10 +60,10 @@ export async function generateCharacterMusicComment(options: {
             model: api.model,
             stream: false,
             temperature: api.temperature ?? 0.85,
-            max_tokens: Math.max(4000, dialogueMaxTokens(api)),
+            max_tokens: Math.min(400, dialogueMaxTokens(api)),
             messages: [
                 { role: 'system', content: `你是${character.name}。${character.description || ''}\n${character.systemPrompt || ''}\n请以自己的口吻给一首歌留一条简短评论。不要冒充其他人；只输出评论正文，不要虚构听过尚未播放的音频细节。` },
-                { role: 'user', content: `${user.name || '我'}邀请你评论歌曲《${song.name}》— ${song.artists || '未知歌手'}。已有评论：${history.slice(-5).map(c => `${c.author}：${c.text}`).join('；') || '无'}` },
+                { role: 'user', content: `${(user.name || '我').slice(0, 80)}邀请你评论歌曲《${song.name.slice(0, 120)}》— ${(song.artists || '未知歌手').slice(0, 120)}。已有评论：${history.slice(-5).map(c => `${c.author.slice(0, 80)}：${c.text.slice(0, 200)}`).join('；') || '无'}` },
             ],
         }),
     }, 0, 0, { appId: 'music', appName: '音乐', charId: character.id, charName: character.name, purpose: '角色歌曲评论' });
