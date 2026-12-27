@@ -17,6 +17,7 @@ export const IOS_SETTINGS_TONES: Readonly<Record<string, string>> = {
   'API 配置': 'green',
   '角色卡池模型': 'purple',
   '语音与写歌': 'pink',
+  '角色消息': 'teal',
   '扩展连接': 'cyan',
   '应用锁': 'indigo',
   '使用提醒': 'orange',
@@ -24,4 +25,3 @@ export const IOS_SETTINGS_TONES: Readonly<Record<string, string>> = {
 };
 
 export const settingsIosTone = (title: string): string => IOS_SETTINGS_TONES[title] || 'gray';
-

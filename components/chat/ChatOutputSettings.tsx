@@ -55,10 +55,9 @@ export default function ChatOutputSettings({ characterId }: { characterId: strin
             <input type="range" min={0.5} max={2} step={0.1} value={settings.typingSpeedScale} onChange={event => update({ typingSpeedScale: Number(event.target.value) })} className="mt-2 w-full accent-[#07c160]" />
             <div className="flex justify-between text-[10px] text-slate-400"><span>快</span><span>慢</span></div>
         </label>}
-        {row('延迟自动回复', '自动回复已开启时，发送后等待多少秒再让角色回复。',
-            <label className="flex items-center gap-1 text-xs text-slate-500">
-                <input type="number" min={0} max={120} value={settings.autoReplyDelaySeconds} onChange={event => update({ autoReplyDelaySeconds: Math.min(120, Math.max(0, Math.round(Number(event.target.value) || 0))) })} className="w-16 rounded-lg border border-slate-200 px-2 py-1 text-right" />
-                秒
-            </label>)}
+        <div className="border-t border-slate-100 py-3 last:pb-0">
+            <div className="text-xs font-bold text-slate-700">主动回复速度</div>
+            <p className="mt-1 text-[10px] leading-relaxed text-slate-400">回复速度由系统根据角色性格与双方关系自动判断，无需手动设置。可在「设置 → 角色消息」里按角色开启主动回复。</p>
+        </div>
     </div>;
 }

@@ -28,8 +28,8 @@ const ChatInputSettings: React.FC<ChatInputSettingsProps> = ({ value, onChange, 
                 },
                 {
                     key: 'autoReply',
-                    label: '发完后自动生成回复',
-                    help: '发过文字、图片或表情后，等输入框没有草稿和光标、加号等底部面板全部收起，再等 2 秒让对方回复。继续输入、打开面板或发送新消息，就重新等待。倒计时可以取消。' + (scope === 'group' ? '群聊沿用本群的导演或轮询模式；退出群聊会取消等待。' : ''),
+                    label: '发完后自动生成回复（群聊）',
+                    help: '群聊里发过文字、图片或表情后，等输入框没有草稿和光标、加号等底部面板全部收起，再等 2 秒让群友回复。继续输入、打开面板或发送新消息，就重新等待。倒计时可以取消。群聊沿用本群的导演或轮询模式；退出群聊会取消等待。私聊的主动回复在「设置 → 角色消息」里按角色开启。',
                 },
                 {
                     key: 'emojiSuggestions',
@@ -48,7 +48,11 @@ const ChatInputSettings: React.FC<ChatInputSettingsProps> = ({ value, onChange, 
                     key: 'xhsCards', label: '小红书链接自动转卡片（私聊）',
                     help: packageHas('xiaohongshu') ? '独立识别小红书官网和 xhslink.com / xhslink.cn 分享链接。关闭后直接发送原文；不影响角色主动浏览小红书的配置。' : '独立识别小红书官网和 xhslink.com / xhslink.cn 分享链接。关闭后直接发送原文。',
                 },
-            ] as const).filter(item => scope === 'private' || !['voiceInMenuOnly', 'linkCards', 'xhsCards'].includes(item.key)).map(({ key, label, help }) => (
+            ] as const).filter(item => {
+                if (scope === 'group') return !['voiceInMenuOnly', 'linkCards', 'xhsCards'].includes(item.key);
+                // 私聊的「发完后自动生成回复」已改为按角色勾选，见「设置 → 角色消息」。
+                return item.key !== 'autoReply';
+            }).map(({ key, label, help }) => (
                 <div key={key}>
                     <div className="flex items-center gap-1">
                         <div className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 text-xs font-bold text-slate-600">

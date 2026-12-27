@@ -111,6 +111,7 @@ import ScheduleChangeNotice from '../components/chat/ScheduleChangeNotice';
 import { useChatAI } from '../hooks/useChatAI';
 import { pickVoiceHydrationTargets, readChatRefreshTail } from '../utils/chatPerfHelpers';
 import { useChatAutoReply } from '../hooks/useChatAutoReply';
+import { resolveProactiveReplyDelayMs } from '../utils/proactiveReplyPace';
 import { cleanTextForTts, parseVoiceOutput } from '../utils/minimaxTts';
 import { collectVoiceBatchSubtitle, isPoisonedVoiceSubtitle } from '../utils/voiceSubtitle';
 import {
@@ -1925,7 +1926,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
 
         await reloadMessages(visibleCountRef.current);
         // 自动回复模式下允许连续挑表情，用户主动收起加号等面板后才计时。
-        if (!inputPreferences.autoReply) setShowPanel('none');
+        if (!char?.wechatChatSettings?.proactiveReply) setShowPanel('none');
 
         return true;
     };
@@ -2144,7 +2145,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
         try {
             const blob = original ? file : await processImageToBlob(file, { maxWidth: 600, quality: 0.6, forceJpeg: true });
             const { token } = await putImageBlobDeduped(blob);
-            if (!inputPreferences.autoReply) setShowPanel('none');
+            if (!char?.wechatChatSettings?.proactiveReply) setShowPanel('none');
             await handleSendText(token, 'image');
             // 不 await 弹窗：等用户点掉期间不该一直挂着发送暂停。
             if (await claimLargeImageRoundNotice([...messages, { role: 'user', type: 'image', content: token }])) void requestConfirm(LARGE_IMAGE_ROUND_NOTICE);
@@ -4052,7 +4053,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
     }, [voiceCharId]);
     const handleCharSelectCallback = useCallback((id: string) => { setActiveCharacterId(id); setShowPanel('none'); }, []);
     const autoReply = useChatAutoReply({
-        enabled: inputPreferences.autoReply,
+        enabled: char?.wechatChatSettings?.proactiveReply === true,
         conversationId: activeCharacterId || null,
         active: chatSurfaceActive && !!char,
         blocked: isInputFocused || !!input.trim() || showPanel !== 'none' || modalType !== 'none'
@@ -4060,7 +4061,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
             || showActiveMsg2Modal || showAwayMessageModal || showThinkingChainModal
             || mcdAppOpen || luckinAppOpen || showForwardModal,
         generating: isTyping || instantChatPending,
-        delayMs: (char?.wechatChatSettings?.autoReplyDelaySeconds ?? 2) * 1000,
+        delayMs: resolveProactiveReplyDelayMs(char),
         onGenerate: handleManualTrigger,
     });
     // 角色自定义聊天背景：字段值可能是 blobref 令牌（二进制在 IndexedDB），这里解析成能直接
@@ -4637,7 +4638,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
                     onGenerate={handleManualTrigger}
                     sendButtonGenerates={inputPreferences.sendButtonGenerates}
                     enterToSend={inputPreferences.enterToSend}
-                    autoReplyEnabled={inputPreferences.autoReply}
+                    autoReplyEnabled={char?.wechatChatSettings?.proactiveReply === true}
                     autoReplySeconds={autoReply.seconds}
                     onCancelAutoReply={autoReply.cancel}
                     onInputFocusChange={setIsInputFocused}

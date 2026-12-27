@@ -275,7 +275,7 @@ describe('private chat input controls', () => {
         const onChange = vi.fn();
         act(() => root.render(React.createElement(ChatInputSettings, { value: loadChatInputPreferences(), onChange })));
         const boxes = container.querySelectorAll<HTMLButtonElement>('button[role="switch"]');
-        expect(Array.from(boxes, box => box.getAttribute('aria-checked') === 'true')).toEqual([false, true, false, false, false, true, true]);
+        expect(Array.from(boxes, box => box.getAttribute('aria-checked') === 'true')).toEqual([false, true, false, false, true, true]);
         const help = container.querySelector<HTMLButtonElement>('button[aria-label="发送按钮代替生成按钮说明"]')!;
         act(() => help.click());
         expect(help.getAttribute('aria-expanded')).toBe('true');

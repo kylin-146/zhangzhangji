@@ -3308,6 +3308,8 @@ export interface WeChatChatSettings {
     typingSpeedScale?: number;
     /** 自动回复等待秒数；只影响已经开启自动回复的聊天。 */
     autoReplyDelaySeconds?: number;
+    /** 主动回复：发完消息后按角色自动让 TA 回复。在「设置 → 角色消息」里按角色勾选，默认关。 */
+    proactiveReply?: boolean;
 }
 
 export interface WeChatExperienceSettings {
