@@ -26,7 +26,7 @@ describe('web deployment identity', () => {
     expect(classifyWebDeployment(url)).toBe('official');
   });
   it.each(['https://fork.github.io/SullyOS/', 'https://fork.vercel.app/', 'https://fork.example.com/',
-    'https://friedsully.com.evil.com/', 'https://evilfriedsully.com/', 'https://friedsully.com@evil.com/'])('warns on a nonofficial public address %s', url => {
+    'https://friedsully.com.evil.com/', 'https://evilfriedsully.com/', 'https://friedsully.com@evil.com/'])('classifies a nonofficial public address as unofficial %s', url => {
     expect(classifyWebDeployment(url)).toBe('unofficial');
   });
   it.each(['http://localhost:5173/', 'http://test.localhost/', 'http://127.0.0.1/', 'http://192.168.1.2/',
@@ -55,7 +55,7 @@ it('uses the native signature instead of trusting a native WebView hostname', as
   expect(await detectDeploymentSource('https://friedsully.com/')).toBe('unofficial');
 });
 
-it('handles missing, failed and hanging native identity bridges without blocking startup forever', async () => {
+it('handles missing, failed and hanging native identity bridges within a bounded timeout', async () => {
   vi.useFakeTimers();
   vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
   vi.mocked(Capacitor.getPlatform).mockReturnValue('android');

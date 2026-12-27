@@ -3,7 +3,7 @@ import Security
 import Capacitor
 
 /// 读出这个安装包自己的身份：包名与实际签名的团队编号。不联网，结果只回给页面，
-/// 由 utils/deploymentSource.ts 与登记的官方值比对。见 docs/deployment-notice.md。
+/// 由 utils/deploymentSource.ts 与登记的官方值比对，结果供使用统计判断。见 docs/analytics.md。
 @objc(AppIdentityPlugin)
 public class AppIdentityPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "AppIdentityPlugin"

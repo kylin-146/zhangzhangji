@@ -9,7 +9,7 @@ export const OFFICIAL_HOSTS = new Set([
   'friedsully.com',
 ]);
 
-// Verified against the signed android-v3.5.11 Release APK; see docs/deployment-notice.md.
+// Verified against the signed android-v3.5.11 Release APK; see docs/analytics.md.
 const OFFICIAL_ANDROID_PACKAGE = 'com.aetheros.simulator';
 const OFFICIAL_ANDROID_CERTIFICATES = new Set([
   'd644dddeeb6e00191f90cf621cca2649f372a653c2c37066def2f8f9c81ef1c8',
@@ -17,7 +17,7 @@ const OFFICIAL_ANDROID_CERTIFICATES = new Set([
 
 const OFFICIAL_IOS_BUNDLE_ID = 'com.friedsully.os';
 // 官方苹果开发者团队编号（10 位大写字母和数字），已在真机上用原生插件读出核对过。
-// 不在这里的团队签出来的包都判为非官方：照常显示来源提示，不上报使用统计，不能用官方中转。
+// 不在这里的团队签出来的包都判为非官方：不上报使用统计，不能用官方中转。
 const OFFICIAL_IOS_TEAM_IDS: ReadonlySet<string> = new Set(['M64BGP2R68']);
 
 export function classifyWebDeployment(href: string): DeploymentSource {
@@ -88,7 +88,7 @@ export async function detectDeploymentSource(href: string): Promise<DeploymentSo
 let currentSource: Promise<DeploymentSource> | undefined;
 
 /**
- * 当前这次启动的来源，只识别一次。来源提示和使用统计都从这里取，原生身份不读两遍。
+ * 当前这次启动的来源，只识别一次，供使用统计等调用方共用，原生身份不读两遍。
  * 没有页面地址（非浏览器环境）时传空串，结果是 unknown。
  */
 export const getDeploymentSource = (): Promise<DeploymentSource> =>

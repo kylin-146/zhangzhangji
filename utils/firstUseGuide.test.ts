@@ -225,5 +225,5 @@ it('首启弹窗开着时引导不出现也不跳页，弹窗关掉后才从记�
 it('PhoneShell 把首启弹窗状态传给引导', () => {
  const shell = readFileSync(path.resolve(__dirname, '../components/PhoneShell.tsx'), 'utf8');
  expect(shell).toContain('<FirstUseGuide blocked={startupNoticesBlocked || showImportRecoveryPrompt} />');
- expect(shell).toMatch(/const startupNoticesBlocked = deploymentNotice\.blocked \|\| showDisclaimer \|\| showAnalyticsNotice;/);
+ expect(shell).toMatch(/const startupNoticesBlocked = showDisclaimer \|\| showAnalyticsNotice;/);
 });
