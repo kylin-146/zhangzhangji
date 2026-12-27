@@ -1,5 +1,10 @@
 /// <reference types="vite/client" />
 
+interface ImportMetaEnv {
+  /** 视频解析共享 Key，构建时注入，不写入公开仓库。 */
+  readonly VITE_VIDEO_PARSE_KEY?: string;
+}
+
 declare const __BUILD_BRANCH__: string;
 declare const __BUILD_COMMIT__: string;
 declare const __BUILD_TIME__: string;
