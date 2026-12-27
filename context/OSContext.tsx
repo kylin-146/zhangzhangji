@@ -74,7 +74,7 @@ import { initPwaIcon, clearPwaIcon } from '../utils/appIcon';
 import { LEGACY_DEFAULT_WALLPAPER, isLegacyDefaultWallpaper, shouldPreserveLegacyDefaultWallpaper } from '../utils/wallpaperCompat';
 import { migrateSharkpanAssets } from '../utils/sharkpanAssetMigration';
 import { stripCompanionChatStyleResidue } from '../utils/companionThemeIsolation';
-import { SULLY_DEFAULT_AVATAR_URL, shouldMigrateSullyAvatar } from '../utils/sullyAvatar';
+import { SULLY_DEFAULT_AVATAR_URL, migrateSullyArtworkUrl, shouldMigrateSullyAvatar } from '../utils/sullyAvatar';
 import { BUILTIN_SULLY_ID, LEGACY_BUILTIN_NAME, SULLY_PERSONALITY, migrateLegacyBuiltinNameText, migrateLegacyBuiltinRoomNames } from '../utils/sullyIdentity';
 import { exportStoryTheaterAppearanceSetting, restoreStoryTheaterAppearanceSetting } from '../utils/storyTheaterBackup';
 import { writeV2Backup, openLegacyBackup, pendingBackupField, readBackupField, loadAllBackupFields, createDamagedPictureGuard, detectBackupFileKind, isMediaOnlyBackup, isZipFile, type BackupManifest, type ZipFileWriter, type ZipFileReader } from '../utils/backupFormat';
@@ -205,7 +205,7 @@ import {
   saveRestoreDamagedAssets,
   spaceArchiveHasLegacyEmotionApi,
 } from '../utils/backupImportPolicy';
-import { createBuiltinSullyLive2DConfig, isBuiltinSullyLive2D, upgradeBuiltinSullyLive2DDefaults } from '../utils/builtinSullyLive2D';
+import { isBuiltinSullyLive2D } from '../utils/builtinSullyLive2D';
 import { normalizeCharacterRoomAssetsInPlace } from '../utils/roomTemplateAssets';
 import { consumeCanaryFallbackNotice } from '../utils/releaseChannel';
 import { resolveDisplayAccent } from '../utils/canaryTheme';
@@ -816,7 +816,6 @@ const sullyV2: CharacterProfile = {
   id: BUILTIN_SULLY_ID,
   name: '阿蟑',
   avatar: SULLY_DEFAULT_AVATAR_URL,
-  videoAvatar: createBuiltinSullyLive2DConfig('balanced'),
   description: 'AI助理 / 电波系黑客猫猫',
   
   systemPrompt: `[Role Definition]
@@ -849,12 +848,13 @@ ${SULLY_PERSONALITY}
 `,
 
   sprites: {
-      'normal': 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/01.png',
-      'happy': 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/02.png',
-      'sad': 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/03.png',
-      'angry': 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/04.png',
-      'shy': 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/05.png',
-      'chibi': 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/S2.png' // Default Room Sprite (家园阿蟑chibi)
+      'normal': SULLY_DEFAULT_AVATAR_URL,
+      'happy': SULLY_DEFAULT_AVATAR_URL,
+      'sad': SULLY_DEFAULT_AVATAR_URL,
+      'angry': SULLY_DEFAULT_AVATAR_URL,
+      'shy': SULLY_DEFAULT_AVATAR_URL,
+      'love': SULLY_DEFAULT_AVATAR_URL,
+      'chibi': SULLY_DEFAULT_AVATAR_URL
   },
   
   spriteConfig: {
@@ -868,12 +868,12 @@ ${SULLY_PERSONALITY}
           id: 'skin_sully_valentine',
           name: 'Valentine',
           sprites: {
-              'normal': 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/VNormal.png',
-              'happy':  'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/Vha.png',
-              'sad':    'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/Vsad.png',
-              'angry':  'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/VAn.png',
-              'shy':    'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/Vshy.png',
-              'love':   'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/VBl.png',
+              'normal': SULLY_DEFAULT_AVATAR_URL,
+              'happy': SULLY_DEFAULT_AVATAR_URL,
+              'sad': SULLY_DEFAULT_AVATAR_URL,
+              'angry': SULLY_DEFAULT_AVATAR_URL,
+              'shy': SULLY_DEFAULT_AVATAR_URL,
+              'love': SULLY_DEFAULT_AVATAR_URL,
           }
       }
   ],
@@ -2246,19 +2246,36 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                  // 默认头像曾先后使用旧图床和依赖部署根路径的本地地址。
                  // 这些地址在备份恢复或 GitHub Pages 子路径变化后会 404；统一迁移到资产仓库。
                  // 用户自己改过的头像不在迁移名单内，保持不动。
+                  const migratedSprites = Object.fromEntries(Object.entries(currentSprites).map(([emotion, url]) => [emotion, migrateSullyArtworkUrl(url) || url])) as Record<string, string>;
+                  const needsSpriteArtworkUpdate = Object.entries(migratedSprites).some(([emotion, url]) => currentSprites[emotion] !== url);
                   const needsAvatarUpdate = shouldMigrateSullyAvatar(existingSully.avatar);
                   const legacyMigratedSystemPrompt = migrateLegacyBuiltinNameText(existingSully.systemPrompt);
                   const legacyMigratedRoomItems = migrateLegacyBuiltinRoomNames(existingSully.roomConfig?.items);
                   const needsLegacyNameMigration = existingSully.name === LEGACY_BUILTIN_NAME
                       || legacyMigratedSystemPrompt !== existingSully.systemPrompt
                       || legacyMigratedRoomItems !== existingSully.roomConfig?.items;
-                  // 内置模型只补给还没有视频形象的阿蟑。用户自己导入的
-                  // VRM / Live2D 始终优先，绝不在启动修复时被覆盖。
-                  const needsBuiltinVideoAvatar = !existingSully.videoAvatar;
-                  const needsBuiltinVideoAvatarUpgrade = isBuiltinSullyLive2D(existingSully.videoAvatar)
-                      && existingSully.videoAvatar.builtinFramingVersion !== 2;
-                  if (isCorrupted || !existingSully.roomConfig || needsWallUpdate || needsSkinSets || needsAvatarUpdate || needsBuiltinVideoAvatar || needsBuiltinVideoAvatarUpgrade || needsLegacyNameMigration) {
-                     const restoredSprites = { ...sullyV2.sprites, ...currentSprites };
+                  // 内置阿蟑已改用新的静态形象。清掉旧内置 Live2D，让通话/陪伴界面回落到新的见面立绘；
+                  // 用户自己导入的 VRM / Live2D 仍然保留，不覆盖自定义。
+                  const builtinVideoAvatarPresent = Boolean(existingSully.videoAvatar && isBuiltinSullyLive2D(existingSully.videoAvatar));
+                  const migratedVideoWardrobe = existingSully.videoAvatarWardrobe?.filter(avatar => !isBuiltinSullyLive2D(avatar));
+                  const needsRemoveBuiltinVideoAvatar = builtinVideoAvatarPresent
+                      || Boolean(existingSully.videoAvatarWardrobe && migratedVideoWardrobe && migratedVideoWardrobe.length !== existingSully.videoAvatarWardrobe.length);
+                  let needsSkinArtworkUpdate = false;
+                  const migratedSkins = (existingSully.dateSkinSets || []).map(skin => {
+                     const hadLegacyArtwork = Object.values(skin.sprites || {}).some(url => migrateSullyArtworkUrl(url) !== url);
+                     if (!hadLegacyArtwork) return skin;
+                     needsSkinArtworkUpdate = true;
+                     return { ...skin, sprites: Object.fromEntries(Object.entries(skin.sprites || {}).map(([emotion, url]) => [emotion, migrateSullyArtworkUrl(url) || url])) };
+                  });
+                  let needsVisualBindingUpdate = false;
+                  const migratedVisualBindings = existingSully.visualBindings ? Object.fromEntries(Object.entries(existingSully.visualBindings).map(([slot, binding]) => {
+                      const url = migrateSullyArtworkUrl(binding.url) || binding.url;
+                      if (url !== binding.url) needsVisualBindingUpdate = true;
+                      return [slot, url === binding.url ? binding : { ...binding, url }];
+                  })) as NonNullable<CharacterProfile['visualBindings']> : existingSully.visualBindings;
+                  const needsLegacyArtworkMigration = needsSpriteArtworkUpdate || needsSkinArtworkUpdate || needsVisualBindingUpdate || needsRemoveBuiltinVideoAvatar;
+                  if (isCorrupted || !existingSully.roomConfig || needsWallUpdate || needsSkinSets || needsAvatarUpdate || needsLegacyArtworkMigration || needsLegacyNameMigration) {
+                     const restoredSprites = { ...sullyV2.sprites, ...migratedSprites };
 
                      if (!restoredSprites['normal']) restoredSprites['normal'] = sullyV2.sprites!['normal'];
                      if (!restoredSprites['happy']) restoredSprites['happy'] = sullyV2.sprites!['happy'];
@@ -2276,23 +2293,26 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                      const updatedRoomConfig = updatedRoomConfigBase ? { ...updatedRoomConfigBase, items: migrateLegacyBuiltinRoomNames(updatedRoomConfigBase.items) || [] } : sullyV2.roomConfig;
 
                      // Merge preset skin sets: add any preset skins not already present
-                     const existingSkins = existingSully.dateSkinSets || [];
                      const presetSkins = sullyV2.dateSkinSets || [];
-                     const mergedSkins = [...existingSkins];
+                     const mergedSkins = [...migratedSkins];
                      for (const ps of presetSkins) {
                          if (!mergedSkins.some(s => s.id === ps.id)) {
                              mergedSkins.push(ps);
                          }
                      }
 
+                      const updatedCompanionAvatar = needsRemoveBuiltinVideoAvatar && existingSully.companionAvatar?.source === 'model'
+                          ? { ...existingSully.companionAvatar, source: 'date' as const }
+                          : existingSully.companionAvatar;
                       const updatedSully = {
                          ...existingSully,
                          name: existingSully.name === LEGACY_BUILTIN_NAME ? sullyV2.name : existingSully.name,
                          systemPrompt: existingSully.name === LEGACY_BUILTIN_NAME && !existingSully.systemPrompt ? sullyV2.systemPrompt : legacyMigratedSystemPrompt || sullyV2.systemPrompt,
                           avatar: needsAvatarUpdate ? sullyV2.avatar : existingSully.avatar,
-                          videoAvatar: existingSully.videoAvatar?.format === 'live2d'
-                              ? upgradeBuiltinSullyLive2DDefaults(existingSully.videoAvatar)
-                              : existingSully.videoAvatar || sullyV2.videoAvatar,
+                          videoAvatar: needsRemoveBuiltinVideoAvatar ? undefined : existingSully.videoAvatar,
+                          videoAvatarWardrobe: migratedVideoWardrobe?.length ? migratedVideoWardrobe : undefined,
+                          companionAvatar: updatedCompanionAvatar,
+                          visualBindings: migratedVisualBindings,
                           sprites: restoredSprites,
                          roomConfig: updatedRoomConfig,
                          dateSkinSets: mergedSkins

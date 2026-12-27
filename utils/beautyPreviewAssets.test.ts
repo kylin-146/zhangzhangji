@@ -4,9 +4,9 @@ import {afterEach,expect,it,vi} from 'vitest';
 afterEach(()=>{vi.unstubAllEnvs();vi.resetModules();});
 
 it.each([
- ['/', 'https://friedsully.com/', 'https://friedsully.com/sully/head.png'],
- ['./', 'https://qegj567-cloud.github.io/SullyOS/', 'https://qegj567-cloud.github.io/SullyOS/sully/head.png'],
- ['/SullyOS/', 'https://qegj567-cloud.github.io/SullyOS/', 'https://qegj567-cloud.github.io/SullyOS/sully/head.png'],
+ ['/', 'https://friedsully.com/', 'https://friedsully.com/azhang/portrait.png'],
+ ['./', 'https://qegj567-cloud.github.io/SullyOS/', 'https://qegj567-cloud.github.io/SullyOS/azhang/portrait.png'],
+ ['/SullyOS/', 'https://qegj567-cloud.github.io/SullyOS/', 'https://qegj567-cloud.github.io/SullyOS/azhang/portrait.png'],
 ])('keeps rendered preview images inside deployment base %s',async(base,page,expected)=>{
  vi.stubEnv('BASE_URL',base);vi.resetModules();
  const {BEAUTY_PREVIEW_AVATAR}=await import('./beautyPreviewAssets');
@@ -22,7 +22,7 @@ it.each([
   expect(root.querySelector('.sully-chat-voice-button')?.getAttribute('aria-label')).toBe('语音输入');
   expect(root.querySelector('.sully-chat-input-wrap > .sully-chat-emoji-button:last-child')).not.toBeNull();
   expect(root.querySelector('dialog')).toBeNull();
-  const avatars=Array.from(root.querySelectorAll('img')).filter(img=>img.getAttribute('src')?.includes('sully/head.png'));
+  const avatars=Array.from(root.querySelectorAll('img')).filter(img=>img.getAttribute('src')?.includes('azhang/portrait.png'));
   expect(avatars.length,scene.id).toBeGreaterThan(0);
   for(const avatar of avatars)expect(new URL(avatar.getAttribute('src')!,page).href,scene.id).toBe(expected);
  }

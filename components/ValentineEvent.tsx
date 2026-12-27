@@ -35,19 +35,20 @@ import {
 import { injectMemoryPalace } from '../utils/memoryPalace/pipeline';
 import { markAmsgStateDirty } from '../utils/amsgStateSync';
 import { createQixiChatMessagePair } from '../utils/qixiChatCard';
+import { SULLY_DEFAULT_AVATAR_URL } from '../utils/sullyAvatar';
 import { useConfirmDialog } from '../hooks/useConfirmDialog';
 import { swallowLiftClick } from './novel/useSegmentMenuGesture';
 
 // ============================================================
-// 情人节立绘 Sprite 映射 (占位 emoji，等图片整理好后替换为图床URL)
+// 情人节剧情沿用阿蟑当前的内置立绘。
 // ============================================================
 const VALENTINE_SPRITES: Record<string, string> = {
-    happy:   'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/Vha.png',
-    sad:     'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/Vsad.png',
-    normal:  'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/VNormal.png',
-    angry:   'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/VAn.png',
-    shy:     'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/Vshy.png',
-    love:    'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/VBl.png',
+    happy: SULLY_DEFAULT_AVATAR_URL,
+    sad: SULLY_DEFAULT_AVATAR_URL,
+    normal: SULLY_DEFAULT_AVATAR_URL,
+    angry: SULLY_DEFAULT_AVATAR_URL,
+    shy: SULLY_DEFAULT_AVATAR_URL,
+    love: SULLY_DEFAULT_AVATAR_URL,
 };
 
 // localStorage keys
