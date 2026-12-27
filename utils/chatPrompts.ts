@@ -1,4 +1,6 @@
 import { CHAT_BUBBLE_FORMAT_RULES } from './chatOutputStylePrompt';
+import { buildEmojiSemanticReference } from './emojiSemantics';
+import { PROPERTY_CATALOG } from './xiaoshoujiPropertyCatalog';
 import { resolveCharacterUser } from './userPersona';
 import { isMonthlyRecallEnabled } from './monthlyRecall';
 import { stripDateVoiceTranslations } from './dateVoiceText';
@@ -44,6 +46,11 @@ import { voiceLanguagePromptLabel } from './voiceLanguage';
 import { normalizeVoiceTags } from './sanitize';
 import { buildAppLockStatus } from './appLockPrompt';
 import { getAppLockPromptContext } from './appLockPromptContext';
+import { getAiImageInstructionForRole } from './aiImage';
+import { buildWeChatOutputInstruction } from './wechatChatSettings';
+import { loadWeChatExperienceGlobal, resolveWeChatExperienceSettings } from './wechatExperienceSettings';
+import { buildWeChatInteractionRoleContext, getWeChatInteractionStats, resolveWeChatInteractionBadges } from './wechatInteraction';
+import { buildWeChatLinkageActionPrompt } from '../features/wechatLinkage/actions';
 
 // 语音格式指导按当前 TTS 服务商二选一：用 MiniMax 才注入 MiniMax 那套（含 <#秒#> 停顿标记），
 // 用鱼声则注入鱼声版（去掉 MiniMax 专属标记，改用标点 / 省略号控制停顿）。
@@ -292,6 +299,11 @@ export interface PromptBuildOptions {
      * scheduleMessageTagEnabled 处的说明。
      */
     timelyByWorker?: boolean;
+    /**
+     * 只有主私聊的即时应答会本地处理后缀图片命令。其他复用同一提示词管线的场景
+     * （重生成预览、QQ 桥、见面、家园手机之外的家园等）不要教模型输出发图标签。
+     */
+    aiImageChat?: boolean;
 }
 
 export const ChatPrompts = {
@@ -330,18 +342,23 @@ export const ChatPrompts = {
         emojis: Emoji[],
         categories: EmojiCategory[],
         charId: string,
+        fixedGroupId?: string,
     ): { emojis: Emoji[]; categories: EmojiCategory[] } => {
-        const visibleCategories = categories.filter(cat => {
+        const isVisibleCategory = (cat: EmojiCategory) => {
             if (cat.personalOnly) return false;
             if (!cat.allowedCharacterIds || cat.allowedCharacterIds.length === 0) return true;
             return cat.allowedCharacterIds.includes(charId);
-        });
+        };
+        const fixed = fixedGroupId ? categories.find(cat => cat.id === fixedGroupId && isVisibleCategory(cat)) : undefined;
+        const visibleCategories = fixed ? [fixed] : categories.filter(isVisibleCategory);
         const hiddenIds = new Set(
             categories.filter(c => !visibleCategories.some(vc => vc.id === c.id)).map(c => c.id),
         );
-        const visibleEmojis = hiddenIds.size === 0
-            ? emojis
-            : emojis.filter(e => !hiddenIds.has(e.categoryId || 'default'));
+        const visibleEmojis = fixed
+            ? emojis.filter(e => (e.categoryId || 'default') === fixed.id)
+            : hiddenIds.size === 0
+                ? emojis
+                : emojis.filter(e => !hiddenIds.has(e.categoryId || 'default'));
         return { emojis: visibleEmojis, categories: visibleCategories };
     },
 
@@ -359,10 +376,14 @@ export const ChatPrompts = {
             grouped[cid].push(e.name);
         });
         
-        return Object.entries(grouped).map(([cid, names]) => {
+        const groupedText = Object.entries(grouped).map(([cid, names]) => {
             const cName = catMap[cid] || '其他';
             return `${cName}: [${names.join(', ')}]`;
         }).join('; ');
+        const semanticReference = buildEmojiSemanticReference(emojis);
+        return semanticReference
+            ? `${groupedText}；图意参考（只用来判断图片表达的意思，发送命令里仍然只写名称）：${semanticReference}`
+            : groupedText;
     },
 
     // 构建 System Prompt（拼接版，给主动消息等单串消费方；聊天主路径用 buildSystemPromptParts）
@@ -825,9 +846,10 @@ ${uname} 的化身正挂在《彼方》的【${roomName}】${act ? `，状态写
         const scheduleMessageTagEnabled = !forFirePack
             && !(timelyByWorker && isAmsg2EnabledForChar(char));
 
+        const experience = resolveWeChatExperienceSettings(char.wechatExperienceSettings);
         baseSystemPrompt += `### 聊天 App 行为规范 (Chat App Rules)
 【TOP 1｜手机聊天模式（最高优先级）】
-你正通过手机与 ${userProfile.name} 线上聊天。无论之前是否面对面，当前都处于线上状态，严禁输出动作描写、神态描写或旁白。
+你正通过手机与 ${userProfile.name} 线上聊天。${experience.scene.onlineAction ? '当前允许少量动作、神态或场景描写；请用自然聊天气泡表达，不要代替用户行动，也不要写成长篇旁白。' : '无论之前是否面对面，当前都处于线上状态，严禁输出动作描写、神态描写或旁白。'}
 
 1. 格式与功能：
    - 以自然聊天节奏为主，一个气泡一行，气泡间直接实际换行（不要输出 "\\n" 字样）。长短完全遵循你自己的说话习惯，不强求每句都短，也不强行写长。
@@ -864,6 +886,8 @@ ${CHAT_BUBBLE_FORMAT_RULES}
    - 回戳用户: \`[[ACTION:POKE]]\`
    - 转账: 必须使用且只使用 \`[[ACTION:TRANSFER|to=user|amount=100]]\`（to 固定写 user，金额只写数字）；不要写成 \`[系统: 你向某人转账 100]\` 等系统日志文本。
    - **处理用户转账**: 当历史里出现 \`[[记录:TRANSFER|to=char|...|status=待处理]]\`（用户转给你、还没处理）时，你可以决定收下或退回。收下: \`[[ACTION:TRANSFER_ACCEPT]]\`；退回: \`[[ACTION:TRANSFER_RETURN]]\`。请结合人设和情境自然选择（比如害羞地退回、开心地收下），并配上一句话。
+   - **自主看房购房**: 公开候选房源（仅为参考，可能已售，系统会再次校验）：${PROPERTY_CATALOG.map(property => `${property.name}：${property.id}，${(property.priceCents / 100).toFixed(2)} 元`).join('；')}。自定义房源仅当对话中明确给出编号时可选。你确实决定用自己的钱包购买已知精确编号的房源时，单独一行输出 \`[[HOUSING_BUY: 房源编号 | wechat]]\`（可换 alipay、bank）。仅讨论、看房或转述别人意愿时不输出；系统核实产权和余额，余额不足的决定会保存。不要只在文字里宣称已买，成交结果以58同城记录为准。
+   - **二手商品卡**: 看到「[我在卖 · 二手商品] …（商品编号 xxx）」或「[二手商品卡]」时，结合具体商品、价格和你们的关系自然接话，**不是每次分享都要买**。只在你确实想买、且自己的微信/支付宝/银行卡里余额足够时，才单独一行输出 \`[[SECONDHAND_BUY: 商品编号]]\`（系统会校验并生成真实订单；余额不足不会成交，说“买了”不算成交）。你是卖家且商品已有人付款时，可输出 \`[[SECONDHAND_PACK: 商品编号]]\` 打包、\`[[SECONDHAND_SHIP: 商品编号 | 物流单号或配送说明]]\` 发货；你是买家且已收到货时，可输出 \`[[SECONDHAND_RECEIVE: 商品编号]]\` 确认收货。聊天里说“退款”“下架”只是聊天，不能改变订单。
    - **【重要】\`[[记录:...]]\` 是系统日志**: 历史里以 \`[[记录:\` 开头的标签是已经发生的事实（谁转给谁、什么状态），只供你了解，**严禁**在回复里照抄输出。你要做动作时只能用 \`[[ACTION:...]]\`。
 ${monthlyRecallEnabled && char.hideMonthlyRecallPrompt === false ? "   - 调取记忆: `[[RECALL: YYYY-MM]]`，请注意，当用户提及具体某个月份时，或者当你想仔细想某个月份的事情时，欢迎你随时使该动作\n" : ''}${(!promptOptions?.scene || promptOptions.scene === 'chat.private') ? '   - 双方明确想立约时才用一次：`[[ACTION:CONTRACT | 目标/打卡/胶囊/日程 | 标题 | YYYY-MM-DD/7次/YYYY-MM-DD HH:mm | 可选正文]]`。日程用你的当地时间，待对方确认。胶囊正文只写在标签内。\n' : ''}   - **添加纪念日**: 如果你觉得今天是个值得纪念的日子（或者你们约定了某天），你可以**主动**将它添加到用户的日历中。单独起一行输出: \`[[ACTION:ADD_EVENT | 标题(Title) | YYYY-MM-DD]]\`。如果双方谈到明确的未来时刻，可提出固定约定，按你当地的钟输出 \`[[ACTION:ADD_EVENT | 活动 | YYYY-MM-DD HH:mm]]\`。这是一项待确认提议，用户确认后才排入你的日程。没有明确时刻时仅记日期，不猜时间。
 ${scheduleMessageTagEnabled ? `   - **定时发送消息**: 如果你想在未来某个时间主动发消息（比如晚安、早安或提醒），请单独起一行输出: \`[schedule_message | YYYY-MM-DD HH:MM:SS | fixed | 消息内容]\`，分行可以多输出很多该类消息。` : ''}
@@ -1160,7 +1184,7 @@ ${xhsEnabled ? `${[notionEnabled, feishuEnabled, notionNotesEnabled].filter(Bool
                 date: '线下见面',
                 story: '剧情模式',
             };
-            volatileState += `\n\n[系统提示｜模式切换（最高优先级）: 你刚刚结束了${modeLabel[returningFromMode]}，现在已经回到 ChatApp 的文字聊天界面。之前模式中的台词、旁白、动作、场景或转录格式只代表已经发生的历史，绝不是当前回复的格式范例。从这一条开始，只按 ChatApp 当前启用的输出规则回复：使用自然的 IM 气泡，句长遵循你自己的说话习惯，不沿用通话口吻、连续口语转录、动作描写、小说旁白、场景标题或说话人标签；如果 ChatApp 当前开启了语音消息，仍可遵守它自己的语音消息格式。你可以自然承接刚才发生的事，但必须以正在聊天界面发消息的方式表达。]`;
+            volatileState += `\n\n[系统提示｜模式切换（最高优先级）: 你刚刚结束了${modeLabel[returningFromMode]}，现在已经回到 ChatApp 的文字聊天界面。之前模式中的台词、旁白、动作、场景或转录格式只代表已经发生的历史，绝不是当前回复的格式范例。从这一条开始，只按 ChatApp 当前启用的输出规则回复：使用自然的 IM 气泡，句长遵循你自己的说话习惯，不沿用通话口吻、连续口语转录、小说旁白、场景标题或说话人标签；${resolveWeChatExperienceSettings(char.wechatExperienceSettings).scene.onlineAction ? '当前允许少量自然动作描写' : '当前禁止动作描写'}；如果 ChatApp 当前开启了语音消息，仍可遵守它自己的语音消息格式。你可以自然承接刚才发生的事，但必须以正在聊天界面发消息的方式表达。]`;
         }
 
         // Voice message prompt injection
@@ -1171,6 +1195,53 @@ ${xhsEnabled ? `${[notionEnabled, feishuEnabled, notionNotesEnabled].filter(Bool
             baseSystemPrompt += `\n\n[系统提示: 语音消息功能当前未开启。严禁使用 <语音>...</语音> 和 <字幕>...</字幕> 标签。所有回复必须是纯文字消息。]`;
         }
 
+        }
+
+        // 发图指令同样进入主动消息和即时对话的提示词。worker 只负责把 SEND_IMAGE 标签写进正文，
+        // 回程统一由 activeMsgRuntime / applyAssistantPostProcessing 在本地生成并落库图片。
+        if (promptOptions?.aiImageChat === true) {
+            try {
+                const imageInstruction = await getAiImageInstructionForRole(char.id);
+                if (imageInstruction) baseSystemPrompt += `\n\n${imageInstruction}`;
+            } catch {
+                /* 生图设置读取失败时退回普通文字聊天 */
+            }
+        }
+        if (promptOptions?.scene === 'chat.private' || forFirePack) {
+            const outputInstruction = buildWeChatOutputInstruction(char.wechatChatSettings);
+            if (outputInstruction) baseSystemPrompt += `\n\n${outputInstruction}`;
+            const experience = resolveWeChatExperienceSettings(char.wechatExperienceSettings);
+            if (experience.scene.offlineInvitation || experience.scene.sendCard || experience.scene.subtext
+                || experience.relationship.allowBlock || experience.relationship.allowLock
+                || experience.autonomy.videoCall || experience.autonomy.emojiReaction
+                || experience.autonomy.takeout || experience.scene.privateToGroup) {
+                try {
+                    const [people, groups] = await Promise.all([
+                        DB.getAllCharacters(),
+                        experience.scene.privateToGroup ? DB.getGroups() : Promise.resolve([]),
+                    ]);
+                    const linkagePrompt = buildWeChatLinkageActionPrompt({
+                        invitation: experience.scene.offlineInvitation,
+                        sendCard: experience.scene.sendCard,
+                        subtext: experience.scene.subtext,
+                        blockUser: experience.relationship.allowBlock,
+                        lockChat: experience.relationship.allowLock,
+                        videoCall: experience.autonomy.videoCall,
+                        emojiReaction: experience.autonomy.emojiReaction,
+                        takeout: experience.autonomy.takeout,
+                        privateToGroup: experience.scene.privateToGroup,
+                    }, people, groups);
+                    if (linkagePrompt) baseSystemPrompt += `\n\n${linkagePrompt}`;
+                } catch { /* 名片与邀请是可选能力，读取失败时不影响普通聊天 */ }
+            }
+            if (experience.interaction.enabled && experience.interaction.roleAware) {
+                try {
+                    const [stats, global] = await Promise.all([getWeChatInteractionStats(char.id), loadWeChatExperienceGlobal()]);
+                    const badges = resolveWeChatInteractionBadges(stats, experience.interaction, global);
+                    const context = buildWeChatInteractionRoleContext(badges, experience.interaction);
+                    if (context) baseSystemPrompt += `\n\n${context}`;
+                } catch { /* 互动统计失败时不让无关的回复失败 */ }
+            }
         }
 
         // Shared with in-person interaction; keep this after chat-specific mode instructions.

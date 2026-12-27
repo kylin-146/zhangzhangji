@@ -13,9 +13,11 @@ import { sampleImageTopTone, type StatusBarTone } from '../utils/statusBarTonePr
 import TokenImg from '../components/os/TokenImg';
 import Modal from '../components/os/Modal';
 import { useConfirmDialog } from '../hooks/useConfirmDialog';
+import { useLocalBackHandler } from '../hooks/useLocalBackHandler';
 import { safeResponseJson, extractJson } from '../utils/safeApi';
 import { Door, Sparkle, Image, GearSix, Camera, MoonStars, ArrowUUpLeft, ArrowUUpRight, CopySimple, Images, Eye, EyeSlash } from '@phosphor-icons/react';
 import { FURNITURE_ICONS } from '../utils/furnitureIcons';
+import roomArt from '../assets/art/room.webp';
 const Home3DView = React.lazy(() => import('./room3d/Home3DSetupEntry'));
 import WorldHomeApp from './WorldHomeApp';
 import DreamTheater from './DreamTheater';
@@ -1775,12 +1777,31 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
         try { e.currentTarget.releasePointerCapture(e.pointerId); } catch(_) {}
     };
 
+    // 小小窝的返回层级：梦境/侧栏/选中的家具 → 退出装修 → 回角色选择。
+    // 从桌面主题直接带角色进来的那一次仍由原来的返回按钮/系统兜底回到桌面。
+    useLocalBackHandler(() => {
+        if (showDream) { setShowDream(false); return true; }
+        if (showSidebar) { setShowSidebar(false); return true; }
+        if (selectedItemId) { setSelectedItemId(null); return true; }
+        if (viewState === 'room' && mode === 'edit') {
+            setMode('view');
+            setSelectedItemId(null);
+            return true;
+        }
+        if (viewState === 'room' && !launchedFromDesktopRef.current) {
+            setViewState('select');
+            setMode('view');
+            return true;
+        }
+        return false;
+    }, 30);
+
     // --- Renderers ---
 
     // 3D VISIT SCREEN
     if (viewState === 'home3D' && char) {
         return <React.Suspense fallback={<div className="h-full grid place-items-center text-sm" style={{ ...homelyPaletteStyle(theme?.homelyPalette), background: 'var(--animal-primary-color-bg)', color: 'var(--animal-text-color)' }}>正在打开小屋…</div>}>
-            <Home3DView key={char.id} suspended={activeApp!==AppID.Room} character={char} onDefinitionChange={value => updateCharacter(char.id, { homeDefinition: value })} residents={[...(userProfile.vrState?.chibi?.state?[{id:'user',label:userProfile.name||'你',state:userProfile.vrState.chibi.state}]:[]),...characters.filter(c=>c.id!==char.id&&(c.chibiStudio?.home3D?.state||c.chibiStudio?.room?.state||c.chibiStudio?.vr?.state)).map(c=>({id:c.id,label:c.name,avatar:c.avatar,state:c.chibiStudio?.home3D?.state??c.chibiStudio?.room?.state??c.chibiStudio?.vr?.state,hair:c.chibiStudio?.home3D?.hair}))]} value={char.home3D} onChange={value => updateCharacter(char.id, { home3D: value })} onBack={() => { if (launchedFromDesktopRef.current) closeApp(); else setViewState('select'); }} />
+            <Home3DView key={char.id} suspended={activeApp!==AppID.Room} character={char} onDefinitionChange={value => updateCharacter(char.id, { homeDefinition: value })} residents={[...(userProfile.vrState?.chibi?.state?[{id:'user',label:userProfile.name||'你',state:userProfile.vrState.chibi.state,hair:userProfile.chibiStudio?.home3D?.hair}]:[]),...characters.filter(c=>c.id!==char.id&&(c.chibiStudio?.home3D?.state||c.chibiStudio?.room?.state||c.chibiStudio?.vr?.state)).map(c=>({id:c.id,label:c.name,avatar:c.avatar,state:c.chibiStudio?.home3D?.state??c.chibiStudio?.room?.state??c.chibiStudio?.vr?.state,hair:c.chibiStudio?.home3D?.hair}))]} value={char.home3D} onChange={value => updateCharacter(char.id, { home3D: value })} onBack={() => { if (launchedFromDesktopRef.current) closeApp(); else setViewState('select'); }} />
         </React.Suspense>;
     }
     // SELECT SCREEN
@@ -1880,7 +1901,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                         {/* 角色网格 */}
                         <div className="relative z-10 flex-1 overflow-y-auto no-scrollbar px-5 pt-4 pb-4">
                             {characters.length === 0 ? (
-                                <div className={`text-center text-[12px] py-16 ${th.empty}`}>还没有角色，先去「神经链接」创建一个吧。</div>
+                                <div className={`flex flex-col items-center gap-4 text-center text-[12px] py-10 ${th.empty}`}><img src={roomArt} alt="" className="w-44 max-w-[70%] rounded-2xl shadow-2xl" /><span>还没有角色，先去「神经链接」创建一个吧。</span></div>
                             ) : visitChars.length === 0 ? (
                                 <div className={`text-center text-[12px] py-16 ${th.empty}`}>该分组下没有角色</div>
                             ) : (

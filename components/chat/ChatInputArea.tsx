@@ -516,6 +516,22 @@ const ChatInputArea: React.FC<ChatInputAreaProps> = ({
 
     // Keep one ordered list so removed or added entries cannot leave holes between pages.
     const actionTiles = [
+        ...(onGenerate ? [
+            <button
+                key="generate-now"
+                type="button"
+                disabled={isTyping}
+                onClick={() => { setShowPanel('none'); onGenerate(); }}
+                title={isTyping ? '正在生成回复' : '不等自动回复倒计时，立即让角色回复'}
+                className={`flex flex-col items-center gap-2 active:scale-95 transition-transform disabled:opacity-40 ${acnh ? 'text-[#725d42]' : isDiscordStyle ? 'text-slate-200' : 'text-slate-600'}`}
+            >
+                {acnh ? <AcnhActionTile kind="regenerate" /> : (
+                    <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm border ${isDiscordStyle ? 'bg-slate-800 text-amber-300 border-amber-400/20' : 'bg-amber-50 text-amber-500 border-amber-100'}`}>
+                        <Lightning className="w-6 h-6" weight="fill" />
+                    </div>)}
+                <span className="text-xs font-bold">立即生成</span>
+            </button>,
+        ] : []),
         <button key="collaboration" onClick={() => onPanelAction('collaboration')} className={`flex flex-col items-center gap-2 active:scale-95 transition-transform ${acnh ? 'text-[#725d42]' : isDiscordStyle ? 'text-slate-200' : 'text-slate-600'}`}>
             <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm border ${acnh ? 'bg-white/70 border-[#e6dab4] text-[#7c6ee6]' : isDiscordStyle ? 'bg-slate-800 text-indigo-300 border-indigo-400/20' : 'bg-indigo-50 text-indigo-500 border-indigo-100'}`}>
                 <Briefcase className="w-6 h-6" weight="fill" />

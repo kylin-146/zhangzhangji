@@ -8,7 +8,7 @@ export function FriendFeedInboxButton({unread,onClick}:{unread:number;onClick:()
 }
 export default function FriendFeedInbox({feed,onOpen,onReadAll}:{feed:FriendFeedState;onOpen:(postId:string,commentId:string)=>void;onReadAll:(ids:string[])=>void}){
     const rows=friendUserInbox(feed),unread=rows.filter(r=>!r.notice.read);
-    return <section className="ff-inbox" aria-label="哔哔互动提醒"><header><h2>有人接你的话啦</h2><button type="button" disabled={!unread.length} onClick={()=>onReadAll(unread.map(r=>r.notice.id))}>全部已读</button></header>
+    return <section className="ff-inbox" aria-label="微博互动提醒"><header><h2>有人接你的话啦</h2><button type="button" disabled={!unread.length} onClick={()=>onReadAll(unread.map(r=>r.notice.id))}>全部已读</button></header>
         <p>评论你的动态，或回复你的评论，都会留在这里。只看提醒不会调用 API。</p>
         {!rows.length&&<p className="friend-feed-empty">还没有新互动，先去广场逛逛吧。</p>}
         {rows.map(({notice,post,comment})=><button key={notice.id} type="button" className="ff-inbox-item" data-unread={!notice.read} onClick={()=>onOpen(post.id,comment.id)}>

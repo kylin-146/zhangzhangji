@@ -24,12 +24,12 @@ type CompanionLockChromeProps = {
 };
 
 const LOCK_COPY: Record<CompanionFrameStyleId, { eyebrow: string; line: string; unlock: string }> = {
-  tech: { eyebrow: 'ORBITAL COMPANION OS', line: '终端保持在线', unlock: '接入终端' },
-  otome: { eyebrow: 'DAYBOOK · LOCK', line: '晴庭仍为你留着灯', unlock: '轻触进入' },
-  cat: { eyebrow: 'NIGHT COMPANION', line: '正在夜巡', unlock: '跟上脚步' },
-  magazine: { eyebrow: 'PRIVATE HOURS · LOCK ISSUE', line: '今日封面仍在继续', unlock: '翻开本期' },
-  archive: { eyebrow: 'LUMINA CARD ARCHIVE', line: '星愿卡册等待开启', unlock: '解除封印' },
-  idol: { eyebrow: '', line: '', unlock: '轻触解锁' },
+  tech: { eyebrow: 'ORBITAL COMPANION OS', line: '终端保持在线', unlock: '上滑接入终端' },
+  otome: { eyebrow: 'DAYBOOK · LOCK', line: '晴庭仍为你留着灯', unlock: '上滑进入' },
+  cat: { eyebrow: 'NIGHT COMPANION', line: '正在夜巡', unlock: '上滑跟上脚步' },
+  magazine: { eyebrow: 'PRIVATE HOURS · LOCK ISSUE', line: '今日封面仍在继续', unlock: '上滑翻开本期' },
+  archive: { eyebrow: 'LUMINA CARD ARCHIVE', line: '星愿卡册等待开启', unlock: '上滑解除封印' },
+  idol: { eyebrow: '', line: '', unlock: '上滑解锁' },
 };
 
 const CompanionLockChrome: React.FC<CompanionLockChromeProps> = ({

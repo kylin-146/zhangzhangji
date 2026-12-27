@@ -5,7 +5,7 @@ type BibiIconProps = React.SVGProps<SVGSVGElement> & {
   variant?: 'mascot' | 'island' | 'line';
 };
 
-/** 哔哔的小话痨：所有入口共用同一个轮廓，不依赖字体或外部图片。 */
+/** 微博的小话痨：所有入口共用同一个轮廓，不依赖字体或外部图片。 */
 export default function BibiIcon({size = '1em', variant = 'mascot', ...props}: BibiIconProps) {
   // 默认桌面与 Phosphor regular 一致：单色、透明底、2/24 的线宽。
   if (variant === 'line') return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false" {...props}>

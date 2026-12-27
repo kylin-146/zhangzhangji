@@ -69,13 +69,13 @@ export default function WalletCards({ economy, currentId, names }: { economy: Ec
         <p className="text-xs text-slate-600">额度由出资账户承担；受邀方确认后才可使用。双人卡确认时还须设定自己的出资账户和额度。</p>
         <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
             <div className="flex gap-2">{([['family', '亲属卡'], ['couple', '双人卡']] as const).map(([id, text]) =>
-                <button type="button" key={id} aria-pressed={kind === id} className={`min-h-11 flex-1 rounded-lg text-sm ${kind === id ? 'bg-primary text-white' : 'bg-slate-100'}`} onClick={() => setKind(id)}>{text}</button>)}</div>
+                <button type="button" key={id} aria-pressed={kind === id} className={`min-h-11 flex-1 rounded-lg text-sm ${kind === id ? 'bg-[#1677FF] text-white' : 'bg-slate-100'}`} onClick={() => setKind(id)}>{text}</button>)}</div>
             <label className="block text-sm">受邀方<select className="mt-1 min-h-11 w-full rounded-lg border px-3" value={others.some(([id]) => id === recipientId) ? recipientId : (others[0]?.[0] ?? '')} onChange={e => setRecipientId(e.target.value)}>
                 {others.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select></label>
             <label className="block text-sm">我的出资账户<select className="mt-1 min-h-11 w-full rounded-lg border px-3" value={channel} onChange={e => setChannel(e.target.value as EconomyChannel)}>{channels.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
             <label className="block text-sm">累计授权额度（元）<input className="mt-1 min-h-11 w-full rounded-lg border px-3" inputMode="decimal" value={limit} onChange={e => setLimit(e.target.value)} placeholder="100.00" /></label>
-            <button type="button" disabled={busy || !others.length} className="min-h-11 w-full rounded-lg bg-primary font-medium text-white disabled:opacity-50" onClick={issue}>发起授权</button>
+            <button type="button" disabled={busy || !others.length} className="min-h-11 w-full rounded-lg bg-[#1677FF] font-medium text-white disabled:opacity-50" onClick={issue}>发起授权</button>
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}{notice && <p role="status" className="text-sm text-green-700">{notice}</p>}
         </div>
         {cards.length === 0 ? <p className="text-sm text-slate-600">暂无虚拟卡</p> : cards.map(card => {
@@ -84,7 +84,7 @@ export default function WalletCards({ economy, currentId, names }: { economy: Ec
                 <div className="flex justify-between"><strong>{card.kind === 'family' ? '亲属卡' : '双人卡'}</strong><span>{card.status === 'pending' ? '待确认' : card.status === 'active' ? '使用中' : '已撤销'}</span></div>
                 <p>{names.get(ownerId(card.issuer)) ?? '发卡方'} → {names.get(ownerId(card.recipient)) ?? '受邀方'}</p>
                 {card.authorizations.map(auth => <p key={ownerId(auth.account.owner)} className="text-xs text-slate-600">{names.get(ownerId(auth.account.owner)) ?? '出资方'} · {channels.find(c => c.id === auth.account.channel)?.name}：已用 {money(auth.usedCents)} / {money(auth.limitCents)}</p>)}
-                {card.status === 'pending' && incoming && <button type="button" disabled={busy} className="min-h-11 rounded-lg bg-primary px-4 text-white disabled:opacity-50" onClick={() => accept(card)}>确认授权</button>}
+                {card.status === 'pending' && incoming && <button type="button" disabled={busy} className="min-h-11 rounded-lg bg-[#1677FF] px-4 text-white disabled:opacity-50" onClick={() => accept(card)}>确认授权</button>}
                 {card.status !== 'revoked' && <button type="button" disabled={busy} className="min-h-11 rounded-lg bg-slate-100 px-4 disabled:opacity-50" onClick={() => void run(() => economy.execute({ type: 'revoke-card', actor: owner(currentId), cardId: card.cardId, commandId: crypto.randomUUID(), at: Date.now() }), '撤销')}>撤销</button>}
             </article>;
         })}

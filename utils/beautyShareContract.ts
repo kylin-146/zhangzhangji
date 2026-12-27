@@ -3,7 +3,7 @@ import {validateMeetingAppearance} from './meetingAppearance';
 import {validateProfileAppearance} from './chatProfileAppearance';
 /** Shared wire format; no browser, database or model dependencies. */
 export const BEAUTY_MAX_BYTES = 20 * 1024 * 1024;
-export const BEAUTY_PLATFORMS = ['糯米机美化群', '糯米机官方DC'] as const;
+export const BEAUTY_PLATFORMS = ['蟑蟑机美化群', '蟑蟑机官方DC'] as const;
 export type BeautyKind = 'chat-decoration' | 'appearance';
 export interface BeautyMetadata {
   name: string;

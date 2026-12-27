@@ -19,6 +19,17 @@ export interface GenerationOptions {
     analyze: boolean;
 }
 
+export const DEFAULT_NOVEL_WORD_RANGE = { min: 400, max: 800 } as const;
+
+/** 每本书的 AI 正文长度区间；只用于正文，不计算指令、分析和角色吐槽。 */
+export const novelWordRange = (book?: Pick<NovelBook, 'generationWordRange'> | null) => {
+    const rawMin = Number(book?.generationWordRange?.min);
+    const rawMax = Number(book?.generationWordRange?.max);
+    const min = Number.isFinite(rawMin) ? Math.min(3000, Math.max(50, Math.round(rawMin))) : DEFAULT_NOVEL_WORD_RANGE.min;
+    const max = Number.isFinite(rawMax) ? Math.min(3000, Math.max(50, Math.round(rawMax))) : DEFAULT_NOVEL_WORD_RANGE.max;
+    return min <= max ? { min, max } : { min: max, max: min };
+};
+
 // --- INTELLIGENT TAGGING SYSTEM ---
 export const extractWritingTags = (char: CharacterProfile): string[] => {
     if (!char) return ['风格未定'];
@@ -277,6 +288,15 @@ export const buildPrompt = (
     const fewShot = getFewShotExamples(char);
     const extractedTaboos = extractWritingTaboos(char); 
     const protagonistContext = activeBook?.protagonists.map(p => `- ${p.name} (${p.role}): ${p.description}`).join('\n') || '无';
+    const wordRange = novelWordRange(activeBook);
+    const lastSummaryIndex = contextSegments.reduce((last, segment, index) => segment.focus === 'chapter_summary' ? index : last, -1);
+    const chapterDirectives = contextSegments
+        .slice(lastSummaryIndex + 1)
+        .filter(segment => segment.type === 'directive' && segment.content.trim())
+        .slice(-20);
+    const directiveContext = chapterDirectives.length
+        ? `\n# 作者创作指令（不是正文，只执行，不得在正文中复述）\n${chapterDirectives.map(segment => `- ${segment.content.trim()}`).join('\n')}\n`
+        : '';
     
     const bookInfo = `
 小说：《${activeBook?.title}》
@@ -348,8 +368,8 @@ ${bookInfo}
 ---
 
 # 用户指令
-${userText || '[用户未输入，请根据上文自然续写]'}
-
+${userText || (chapterDirectives.length ? '[用户提供了创作指令，请按指令续写]' : '[用户未输入，请根据上文自然续写]')}
+${directiveContext}
 ---
 `;
 
@@ -373,7 +393,7 @@ ${userText || '[用户未输入，请根据上文自然续写]'}
 2. **正文续写**: 
    - 场景化: 描写动作、环境、感官。
    - 节奏: 符合你的性格。
-   - 字数: 400-800字。
+   - 字数: ${wordRange.min}-${wordRange.max}字。
 `;
         jsonStructure.push(`"writer": { "content": "正文内容", "technique": "技巧", "mood": "基调" }`);
     }

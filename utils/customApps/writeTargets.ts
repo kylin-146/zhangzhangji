@@ -195,12 +195,12 @@ export const WRITE_TARGET_RULES: Record<CustomAppWriteTarget, CustomAppWriteTarg
   },
   'feed.post': {
     perCharacter: false,
-    // 同用户在哔哔里发一条纯文字动态：首尾空白去掉，超过哔哔自己的动态上限就拒（发帖页的输入框也是这个上限）
+    // 同用户在微博里发一条纯文字动态：首尾空白去掉，超过微博自己的动态上限就拒（发帖页的输入框也是这个上限）
     read(data) {
       const text = readText(data.text).trim();
       if (text.length > FRIEND_POST_TEXT_LIMIT) throw new HostApiError('invalid_argument');
       return { text, fields: { text } };
     },
-    describe: () => '以你的身份在哔哔发一条动态',
+    describe: () => '以你的身份在微博发一条动态',
   },
 };

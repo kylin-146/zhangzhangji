@@ -13,6 +13,7 @@ import * as sharing from '../shareExport';
 import { DEFAULT_COMPANION_VIDEO } from './videoProviders';
 import { createCompanionClipRecorder, startCompanionVideoLoop } from './capture';
 import { isCompanionPresent } from './presence';
+import { handleLocalBack } from '../localBackHandlers';
 
 vi.mock('../analytics', async original => ({ ...await original<typeof import('../analytics')>(), trackEvent: vi.fn() }));
 vi.mock('./doubaoListening', () => ({ canUseDoubaoListening: () => true, startDoubaoListening: vi.fn(() => vi.fn()) }));
@@ -717,4 +718,15 @@ it('links a missing Doubao key directly to STT settings on tap', async () => {
   expect(host.querySelector('[role=dialog]')).toBeNull();
   await click('语音识别设置');
   expect(navigateSetup).toHaveBeenCalledWith('stt', 'c', 'doubao');
+});
+
+it('closes the companion tools first on back without leaving the call', async () => {
+  const close = vi.fn();
+  await act(async () => root.render(React.createElement(CompanionSurface, { ...props, close })));
+  await click('同行设置');
+  expect(host.querySelector('.companion-sheet')).toBeTruthy();
+  await act(async () => { expect(handleLocalBack()).toBe(true); });
+  expect(host.querySelector('.companion-sheet')).toBeNull();
+  expect(close).not.toHaveBeenCalled();
+  expect(host.querySelector('[aria-label="同行设置"]')).toBeTruthy();
 });

@@ -4,7 +4,7 @@
 
 ## 已完成
 
-- `ios/` 原生工程（Capacitor 6，CocoaPods），显示名「糯米机」，包名 `com.friedsully.os`。
+- `ios/` 原生工程（Capacitor 6，CocoaPods），显示名「蟑蟑机」，包名 `com.friedsully.os`。
 - 公式库、截图库随包分发；Live2D 核心库由 `scripts/fetch-live2d-core.mjs` 在构建时下载。
 - 原生包参与使用统计（直发），首次告知弹窗。
 - 内置剧情预设的成年限定；搜索摘要只保留文字和加粗。

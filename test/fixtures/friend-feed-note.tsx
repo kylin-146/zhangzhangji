@@ -24,7 +24,7 @@ const rows: Message[] = [
     {...CHAT_TYPE_SAMPLES.text, id: 103, role: 'user', content: '好，那我晚点再找你。'},
 ];
 createRoot(document.getElementById('root')!).render(<main>
-    <header><strong>小白</strong><small>哔哔日常 · 私聊显示预览</small></header>
+    <header><strong>小白</strong><small>微博日常 · 私聊显示预览</small></header>
     <div className="conversation">{rows.map(msg => <ChatMessage key={msg.id} msg={msg} isFirstInGroup isLastInGroup
         activeTheme={PRESET_THEMES.default} charAvatar={avatar('白', '#d9e6cb')} charName="小白" userAvatar={avatar('雨', '#f5dca1')}
         onLongPress={() => {}} onReply={() => {}} selectionMode={false} isSelected={false} onToggleSelect={() => {}}/>)}</div>

@@ -54,6 +54,15 @@ describe('ChatPrompts.filterVisibleEmojis', () => {
     expect(res.emojis).toBe(emojis);
   });
 
+  it('角色被指定固定表情组时，只把这套表情交给聊天上下文', () => {
+    const res = ChatPrompts.filterVisibleEmojis(emojis, categories, 'A', 'onlyA');
+    expect(res.categories.map(c => c.id)).toEqual(['onlyA']);
+    expect(res.emojis.map(e => e.name)).toEqual(['A专属']);
+    // 固定组不存在/不可见时回退到角色原本的可见范围，不会因为一个坏 ID 让表情全没。
+    const fallback = ChatPrompts.filterVisibleEmojis(emojis, categories, 'A', 'missing');
+    expect(fallback.categories.map(c => c.id).sort()).toEqual(['emptyList', 'onlyA', 'public'].sort());
+  });
+
   it('同名表情只保留当前角色绑定的版本，避免按名字反查到其他角色的 URL', () => {
     const scopedCategories: EmojiCategory[] = [
       { id: 'onlyA', name: 'A 专属', allowedCharacterIds: ['A'] },

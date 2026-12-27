@@ -1,13 +1,14 @@
 import React from 'react';
-import BibiIcon from './components/os/BibiIcon';
 import SpaceManagerIcon from './components/os/SpaceManagerIcon';
 import { AppConfig, AppID } from './types';
 import { packageHas } from './utils/iosPackage';
 import {
+  At,
   PawPrint,
   UserCircle,
   IdentificationCard,
   ChatTeardrop,
+  ChatsCircle,
   UsersThree,
   GearSix,
   Images,
@@ -22,6 +23,7 @@ import {
   Books,
   Question,
   GameController,
+  DiceFive,
   Globe,
   PenNib,
   PiggyBank,
@@ -44,6 +46,11 @@ import {
   SquaresFour,
   Leaf,
   Storefront,
+  CookingPot,
+  ForkKnife,
+  ShoppingBag,
+  Plant,
+  TShirt,
 } from '@phosphor-icons/react';
 
 // SVG 图标库 - Phosphor Icons
@@ -61,13 +68,16 @@ export const Icons: Record<string, React.FC<{ className?: string }>> = {
   Journal: ({ className }) => <BookOpenText className={className} weight="regular" />,
   Schedule: ({ className }) => <SealCheck className={className} weight="regular" />,
   Room: ({ className }) => <House className={className} weight="regular" />,
+  Cooking: ({ className }) => <CookingPot className={className} weight="regular" />,
   CheckPhone: ({ className }) => <DeviceMobileCamera className={className} weight="regular" />,
   DesktopPet: ({ className }) => <PawPrint className={className} weight="regular" />,
-  FriendFeed: ({ className }) => <BibiIcon variant="line" className={className} />,
+  FriendFeed: ({ className }) => <At className={className} weight="regular" />,
+  Forum: ({ className }) => <ChatsCircle className={className} weight="regular" />,
   Social: ({ className }) => <Fire className={className} weight="regular" />,
   Study: ({ className }) => <Books className={className} weight="regular" />,
   FAQ: ({ className }) => <Question className={className} weight="regular" />,
   Game: ({ className }) => <GameController className={className} weight="regular" />,
+  GameHall: ({ className }) => <DiceFive className={className} weight="regular" />,
   CharacterCardPool: ({ className }) => <IdentificationCard className={className} weight="regular" />,
   Worldbook: ({ className }) => <Globe className={className} weight="regular" />,
   Novel: ({ className }) => <PenNib className={className} weight="regular" />,
@@ -96,22 +106,32 @@ export const Icons: Record<string, React.FC<{ className?: string }>> = {
   Secondhand: ({ className }) => <Storefront className={className} weight="regular" />,
   CityHousing: ({ className }) => <HouseLine className={className} weight="regular" />,
   Fanworks: ({ className }) => <PenNib className={className} weight="regular" />,
+  Meituan: ({ className }) => <ForkKnife className={className} weight="regular" />,
+  Taobao: ({ className }) => <ShoppingBag className={className} weight="regular" />,
+  Stickers: ({ className }) => <Smiley className={className} weight="regular" />,
+  Farm: ({ className }) => <Plant className={className} weight="regular" />,
+  Wardrobe: ({ className }) => <TShirt className={className} weight="regular" />,
+  Hospital: ({ className }) => <svg viewBox="0 0 24 24" className={className} aria-hidden="true"><rect width="24" height="24" rx="6" fill="#0EA5E9" /><rect x="5" y="7" width="14" height="13" rx="2" fill="#fff" /><rect x="10.4" y="9.2" width="3.2" height="8.2" rx="1" fill="#0EA5E9" /><rect x="7.9" y="11.7" width="8.2" height="3.2" rx="1" fill="#0EA5E9" /><rect x="8.5" y="4.3" width="7" height="3.2" rx="1.2" fill="#fff" /></svg>,
+  Alipay: ({ className }) => <svg viewBox="0 0 24 24" className={className} aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1677FF" /><text x="12" y="17.2" textAnchor="middle" fontSize="15" fontWeight="800" fontFamily="'Microsoft YaHei','PingFang SC',sans-serif" fill="#fff">支</text></svg>,
+  Bilibili: ({ className }) => <svg viewBox="0 0 24 24" className={className} aria-hidden="true"><rect width="24" height="24" rx="6" fill="#FB7299" /><rect x="4" y="7.2" width="16" height="12" rx="3.8" fill="#fff" /><path d="M8.2 4.3l2.8 2.9M15.8 4.3L13 7.2" stroke="#fff" strokeWidth="2" strokeLinecap="round" /><circle cx="9.2" cy="13" r="1.15" fill="#FB7299" /><circle cx="14.8" cy="13" r="1.15" fill="#FB7299" /><path d="M9 16.7c1.7 1.2 4.3 1.2 6 0" stroke="#FB7299" strokeWidth="1.5" strokeLinecap="round" fill="none" /></svg>,
 };
 
 export const INSTALLED_APPS: AppConfig[] = [
   { id: AppID.Character, name: '神经链接', icon: 'Character', color: 'indigo' },
   { id: AppID.MemoryPalace, name: '记忆宫殿', icon: 'MemoryPalace', color: 'violet' },
+  { id: AppID.WeChat, name: '微信', icon: 'Chat', color: 'green' },
   { id: AppID.Chat, name: 'Message', icon: 'Chat', color: 'green' },
   { id: AppID.Call, name: '电话', icon: 'Call', color: 'emerald' },
   { id: AppID.Companion, name: '同行', icon: 'Companion', color: 'emerald' },
   { id: AppID.GroupChat, name: '群聊', icon: 'GroupChat', color: 'violet' },
   { id: AppID.Room, name: '小小窝', icon: 'Room', color: 'rose' },
+  { id: AppID.Cooking, name: '做饭', icon: 'Cooking', color: 'orange' },
   // 家园不再做独立桌面图标，改从「小小窝 · 像素家园」里进入（openApp(AppID.WorldHome) 仍可渲染）
   // { id: AppID.WorldHome, name: '家园', icon: 'WorldHome', color: 'emerald' },
   { id: AppID.CheckPhone, name: '查手机', icon: 'CheckPhone', color: 'slate' },
   { id: AppID.DesktopPet, name: '随行桌宠', icon: 'DesktopPet', color: 'amber' },
-  { id: AppID.FriendFeed, name: '哔哔', icon: 'FriendFeed', color: 'emerald' },
-  // { id: AppID.Browser, name: '浏览器', icon: 'Browser', color: 'blue' }, // Hidden
+  { id: AppID.FriendFeed, name: '微博', icon: 'FriendFeed', color: 'orange' },
+  { id: AppID.Browser, name: '浏览器', icon: 'Browser', color: 'blue' },
   { id: AppID.Date, name: '见面', icon: 'Date', color: 'pink' },
   { id: AppID.User, name: '档案', icon: 'User', color: 'blue' },
   { id: AppID.LifeRecord, name: '生活记录', icon: 'LifeRecord', color: 'emerald' },
@@ -146,13 +166,21 @@ export const INSTALLED_APPS: AppConfig[] = [
   { id: AppID.CharCreatorDev, name: '捏脸·开发', icon: 'CharCreatorDev', color: 'amber' }, // 仅开发模式显示（Launcher 过滤）
   { id: AppID.SpaceManager, name: '空间管家', icon: 'SpaceManager', color: 'violet' },
   { id: AppID.RoleChat, name: '角色私聊', icon: 'GroupChat', color: 'indigo' },
-  { id: AppID.Wallet, name: '虚拟钱包', icon: 'Wallet', color: 'blue' },
+  { id: AppID.Wallet, name: '支付宝', icon: 'Alipay', color: 'blue' },
   { id: AppID.Relationships, name: '人物关系', icon: 'Relationships', color: 'pink' },
   { id: AppID.Secondhand, name: '二手商店', icon: 'Secondhand', color: 'amber' },
-  { id: AppID.CityHousing, name: '同城房源', icon: 'CityHousing', color: 'blue' },
+  { id: AppID.CityHousing, name: '58同城', icon: 'CityHousing', color: 'orange' },
   { id: AppID.Fanworks, name: '同人创作', icon: 'Fanworks', color: 'rose' },
-  { id: AppID.XiaoshoujiLive, name: '角色直播', icon: 'Social', color: 'emerald' },
+  { id: AppID.XiaoshoujiLive, name: '哔哩哔哩', icon: 'Bilibili', color: 'pink' },
   { id: AppID.XiaoshoujiDining, name: '一起吃饭', icon: 'Room', color: 'amber' },
+  { id: AppID.Forum, name: '论坛', icon: 'Forum', color: 'indigo' },
+  { id: AppID.Meituan, name: '美团外卖', icon: 'Meituan', color: 'yellow' },
+  { id: AppID.Taobao, name: '淘宝', icon: 'Taobao', color: 'orange' },
+  { id: AppID.Stickers, name: '表情包', icon: 'Stickers', color: 'pink' },
+  { id: AppID.Farm, name: '像素农场', icon: 'Farm', color: 'green' },
+  { id: AppID.Hospital, name: '医院', icon: 'Hospital', color: 'sky' },
+  { id: AppID.GameHall, name: '游戏大厅', icon: 'GameHall', color: 'violet' },
+  { id: AppID.Wardrobe, name: '衣柜', icon: 'Wardrobe', color: 'rose' },
   // { id: AppID.QQBridge, name: 'QQ 桥', icon: 'QQBridge', color: 'sky' }, // Hidden temporarily
 ];
 
@@ -183,4 +211,7 @@ export const HIDDEN_APP_NAMES: Partial<Record<AppID, string>> = {
   [AppID.CustomApp]: '自定义 App',
 };
 
-export const DOCK_APPS = [AppID.Chat, AppID.GroupChat, AppID.Social, AppID.Settings];
+export const DOCK_APPS = [AppID.WeChat, AppID.Social, AppID.Settings];
+
+/** 已并入微信：仍可由微信或通知打开，但桌面不再重复显示旧入口。 */
+export const LAUNCHER_HIDDEN_APP_IDS: ReadonlySet<string> = new Set([AppID.Chat, AppID.GroupChat, AppID.RoleChat]);

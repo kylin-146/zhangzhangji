@@ -7,6 +7,7 @@ import { INSTANT_API_CALLS_RESULT_KIND, makeModelCall, modelCallCauses, type Ams
 // No request/tenant credentials are retained in the isolate.
 installAnthropicFetch(false);
 import { resolveSullyCloudOwnership } from './cloudDataOwnership';
+import { enqueueA10Due } from './a10Activity';
 import { pickStaleStoppedReplyKeys, reconcileStoppedReplies, stoppedReplyKey } from '../../../utils/amsgStoppedReply';
 /**
  * SullyOS 主动消息 2.0（amsg2）— 单用户 Cloudflare Worker 入口。
@@ -4126,6 +4127,8 @@ export default {
           // 正常，而门牌永远不更新。报的是**这份代码有没有**，不是版本号：自更新永远由
           // 旧代码执行，版本号对上了不代表新逻辑真的在跑。
           backgroundJobs: true,
+          // A10 角色独立排程（普通动态 / 图文投稿 / 自由活动）。
+          a10Activity: true,
           // 这份代码的 `messageType: 'instant'` 落库即回 202、生成在起跳器里跑（上游 4.0.0-next.3 起）。
           // 老 bundle 没有这个字段：它的上游在请求里当场把 instant 任务跑完，前端据此不往那里发
           // instant 任务（即时对话、后台任务都是）。报的同样是这份代码有没有，不是版本号。
@@ -4446,7 +4449,15 @@ export default {
         }
         // 新版需要的表和索引只补一次，自动更新后的第一跳也能补齐。
         await ensureSchemaOnce(env.DB as TickReportDb | undefined, SCHEMA_VERSION, () => upstream.ensureSchema(env));
+        // A10 在已有租户加密状态里取配置，以固定 UUID 交给上游任务系统；失败留给下跳重试。
+        // 先处理已有到期任务，再排本跳新任务，避免延迟后的重复生成。
         const outcome = await upstream.scheduled(event, env);
+        try {
+          await enqueueA10Due({ db: env.DB as never, masterKey: env.AMSG_MASTER_KEY,
+            token: env.AMSG_SERVER_TOKEN?.trim(), upstream, env, nowMs: event.scheduledTime });
+        } catch (error) {
+          console.error('[amsg:a10] 排程失败，下次 cron 使用相同任务 ID 重试', error);
+        }
         // 投递错误记进体检面板；正常的一跳不写诊断记录。
         await recordTickOutcome(env.DB as unknown as TickReportDb, outcome);
       },

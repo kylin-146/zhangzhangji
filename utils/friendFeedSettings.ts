@@ -25,6 +25,8 @@ export interface FriendFeedSettings {
     showCover: boolean;
     replyMode: 'piggyback' | 'immediate';
     npcEnabled: boolean;
+    /** Opt-in: at most one relationship-guided visit when the app opens each day. */
+    autoVisitsEnabled: boolean;
     realContentEnabled: boolean;
     hideRealPosts: boolean;
     shareImagesEnabled: boolean;
@@ -38,7 +40,7 @@ export const defaultFriendFeedSettings = (): FriendFeedSettings => ({
     weiboHomeMode: 'default',
     coverImages: {},
     interactionPrompt: DEFAULT_FRIEND_FEED_PROMPT, npcPrompt: DEFAULT_FRIEND_NPC_PROMPT, theme: 'moments', layout: 'paper', fontSize: 14, showCover: true,
-    replyMode: 'immediate', npcEnabled: true, realContentEnabled: false, hideRealPosts: false, shareImagesEnabled: false,
+    replyMode: 'immediate', npcEnabled: true, autoVisitsEnabled: false, realContentEnabled: false, hideRealPosts: false, shareImagesEnabled: false,
     characterWeights: {}, contentWeights: {self: 60, related: 30, stranger: 10}, identities: {},
 });
 export function connectedWeiboProfile(settings: FriendFeedSettings, uid: string | undefined) {
@@ -99,5 +101,6 @@ export function resolveFriendFeedSettings(value?: Partial<FriendFeedSettings> | 
         contentWeights: {self: weight(value?.contentWeights?.self, 60), related: weight(value?.contentWeights?.related, 30), stranger: weight(value?.contentWeights?.stranger, 10)},
         identities: resolveFriendIdentities(value?.identities),
         npcEnabled: typeof value?.npcEnabled === 'boolean' ? value.npcEnabled : true,
+        autoVisitsEnabled: value?.autoVisitsEnabled === true,
     };
 }

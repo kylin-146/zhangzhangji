@@ -814,7 +814,7 @@ export const identifyNetworkRequestSource = (input: IdentifyNetworkRequestInput)
             upstreamTarget: targetImgHost || 'weibo.com',
             operation: isImg ? '读取微博配图 (/weibo-image)' : `微博只读桥接 (/weibo${actionSuffix})`,
             configSource: describeProxyWorkerConfig(parsed.origin, endpoints),
-            impactHint: '仅影响好友圈（哔哔）的微博动态或配图同步。',
+            impactHint: '仅影响好友圈（微博）的微博动态或配图同步。',
         };
     }
 

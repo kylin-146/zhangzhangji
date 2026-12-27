@@ -28,6 +28,10 @@ import { createRoleChatStorage } from '../features/roleChat/storage';
 import { createEconomy, createIndexedDbEconomyStore } from './xiaoshoujiEconomy';
 import { buySecondhand, publishSecondhand } from './xiaoshoujiMarketplace';
 import { buyProperty } from './xiaoshoujiProperties';
+import { A10_SETTINGS_KEY } from './a10Activity';
+import { CUSTOM_PROPERTY_PREFIX } from './xiaoshoujiPropertyStore';
+import { HOUSING_INTENT_PREFIX, HOUSING_STORY_PREFIX } from './xiaoshoujiPropertiesRecords';
+import { FORUM_STORAGE_KEY } from './forum';
 
 beforeEach(async () => {
     localStorage.clear();
@@ -1585,5 +1589,87 @@ describe('随行桌宠按用户空间导出和恢复',()=>{
         const media=await JSZip.loadAsync(await (await exportUserSpaces('media_only','current')).arrayBuffer());
         await DB.saveAsset('desktop_pet_v1','keep');await importUserSpaces(media);
         expect(await DB.getAsset('desktop_pet_v1')).toBe('keep');
+    });
+});
+
+const activitySpaceRows = () => [
+    { id: A10_SETTINGS_KEY, data: JSON.stringify({ 'char-a': { v: 1, contactName: '角色', activeHours: { start: '07:00', end: '23:00' } } }) },
+    { id: CUSTOM_PROPERTY_PREFIX + 'city-custom-house', data: JSON.stringify({ id: 'city-custom-house', city: '杭州', area: '西湖', name: '小屋', priceCents: 100 }) },
+    { id: HOUSING_INTENT_PREFIX + 'event-1', data: JSON.stringify({ eventId: 'event-1', characterId: 'char-a', propertyId: 'city-custom-house', status: 'purchased' }) },
+    { id: HOUSING_STORY_PREFIX + 'command-1', data: JSON.stringify({ commandId: 'command-1', propertyId: 'city-custom-house', narrative: '买下小屋' }) },
+    { id: FORUM_STORAGE_KEY, data: JSON.stringify({ version: 1, boards: [], posts: [{ id: 'post-1', title: '论坛记录' }] }) },
+    { id: 'xiaoshouji_secondhand_v1_listing-1', data: JSON.stringify({ id: 'listing-1', title: '二手上架' }) },
+];
+
+describe('A10/房源/购房记录的多空间备份分类', () => {
+    it.each(['text_only', 'full'] as const)('%s 多空间备份包含并恢复这些活动文字行', async mode => {
+        const records = activitySpaceRows();
+        for (const id of ['default', 'u_backup']) {
+            await commitSpaceRows(await openSpaceDB(id), { assets: records }, true);
+        }
+        const zip = await JSZip.loadAsync(await (await exportUserSpaces(mode, 'all')).arrayBuffer());
+        const manifest = JSON.parse(await zip.file('user-spaces.json')!.async('string'));
+        expect(manifest.spaces).toHaveLength(2);
+        for (const space of manifest.spaces) {
+            const paths: string[] = space.stores.assets ?? [];
+            expect(paths.length).toBeGreaterThan(0);
+            const pages = await Promise.all(paths.map(path => zip.file(path)!.async('string')));
+            for (const row of records) expect(pages.join('')).toContain(row.id);
+        }
+        for (const id of ['default', 'u_backup']) {
+            await commitSpaceRows(await openSpaceDB(id), { assets: [] }, true);
+        }
+        await importUserSpaces(zip);
+        for (const id of ['default', 'u_backup']) {
+            const restored = await readSpaceStore<any>(await openSpaceDB(id), 'assets');
+            for (const row of records) {
+                expect(JSON.parse(restored.find(item => item.id === row.id)?.data)).toEqual(JSON.parse(row.data));
+            }
+        }
+    });
+
+    it('媒体包不导出这些活动文字行，仍带走普通系统媒体行', async () => {
+        const records = activitySpaceRows();
+        for (const id of ['default', 'u_backup']) {
+            await commitSpaceRows(await openSpaceDB(id), {
+                assets: [...records, { id: 'legacy_media_row', data: '普通系统媒体行' }],
+            }, true);
+        }
+        const zip = await JSZip.loadAsync(await (await exportUserSpaces('media_only', 'all')).arrayBuffer());
+        const manifest = JSON.parse(await zip.file('user-spaces.json')!.async('string'));
+        for (const space of manifest.spaces) {
+            const paths: string[] = space.stores.assets ?? [];
+            const pages = await Promise.all(paths.map(path => zip.file(path)!.async('string')));
+            const content = pages.join('');
+            for (const row of records) expect(content).not.toContain(row.id);
+            expect(content).toContain('legacy_media_row');
+        }
+    });
+
+    it('旧媒体包中的这些行不会被当作系统媒体资源回滚当前设置、房源或购房记录', async () => {
+        const current = activitySpaceRows();
+        for (const id of ['default', 'u_backup']) {
+            await commitSpaceRows(await openSpaceDB(id), { assets: current }, true);
+        }
+        const zip = await JSZip.loadAsync(await (await exportUserSpaces('media_only', 'all')).arrayBuffer());
+        const manifest = JSON.parse(await zip.file('user-spaces.json')!.async('string'));
+        const oldRows = [
+            ...current.map(row => ({ id: row.id, data: '旧媒体包:' + row.id })),
+            { id: 'legacy_media_patch', data: '媒体补丁' },
+        ];
+        for (const space of manifest.spaces) {
+            const paths: string[] = space.stores.assets ?? (space.stores.assets = []);
+            const path = `spaces/${space.id}/assets.0.json`;
+            const page = zip.file(path) ? JSON.parse(await zip.file(path)!.async('string')) : [];
+            paths.push(path);
+            await zip.file(path, JSON.stringify([...page, ...oldRows]));
+        }
+        await zip.file('user-spaces.json', JSON.stringify(manifest));
+        await importUserSpaces(zip);
+        for (const id of ['default', 'u_backup']) {
+            const assets = await readSpaceStore<any>(await openSpaceDB(id), 'assets');
+            for (const row of current) expect(assets.find(item => item.id === row.id)?.data).toBe(row.data);
+            expect(assets.find(item => item.id === 'legacy_media_patch')?.data).toBe('媒体补丁');
+        }
     });
 });

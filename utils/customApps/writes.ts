@@ -4,7 +4,7 @@
 // 加一个新目标：WRITE_EXECUTORS 加一项（和 writeTargets.ts 的 WRITE_TARGET_RULES 成对），它产生的新数据种类在
 // EFFECT_DELETERS 加删除函数。写出去的数据都带来源标记 initiatedBy（哪个 App、哪个入口、哪一笔），
 // 后续流程拿它再生成别的东西时用 recordWriteEffect 挂到同一笔账上，撤销时一起删。
-// 哔哔动态是样板：角色和路人的评论、角色私聊里的记忆卡由哔哔的落库函数（utils/friendFeedEmotion.ts）挂上来。
+// 微博动态是样板：角色和路人的评论、角色私聊里的记忆卡由微博的落库函数（utils/friendFeedEmotion.ts）挂上来。
 import type { Anniversary, BankTransaction, CharacterProfile, LifeRecord, MemoryFragment, Worldbook } from '../../types';
 import { DB, openDB } from '../db';
 import { deleteMemoryNode } from '../memoryPalace/deleteMemoryNode';
@@ -138,7 +138,7 @@ const WRITE_PRECHECKS: Record<CustomAppWriteTarget, (characterId: string | undef
   'bank.transaction': noCheck,
   'life.record': noCheck,
   'calendar.anniversary': requireCharacter,
-  // 公共广场是第一次打开哔哔时建的，旧生活圈的真实内容阅读授权也在那一步定下；没打开过就不替用户走这一步
+  // 公共广场是第一次打开微博时建的，旧生活圈的真实内容阅读授权也在那一步定下；没打开过就不替用户走这一步
   'feed.post': async () => {
     if (!(await readFriendFeed()).publicFeed) throw new HostApiError('unavailable');
   },
@@ -316,7 +316,7 @@ export const WRITE_EXECUTORS: Record<CustomAppWriteTarget, (context: CustomAppWr
   },
   'feed.post': async (context) => {
     // 同发帖页发一条纯文字动态：用户的主号、公共广场、不带图。发出去之后给关注用户的角色排上通知，和用户手发一样。
-    // 哔哔页面、桌面组件、全局提醒听哔哔自己的刷新事件（publishFriendPost 里已经发过）。
+    // 微博页面、桌面组件、全局提醒听微博自己的刷新事件（publishFriendPost 里已经发过）。
     const user = await DB.getUserProfile();
     const id = await publishFriendPost(PUBLIC_FRIEND_FEED, user?.name || '我', context.request.fields.text, undefined, [], 'main', originOf(context));
     return [{ kind: 'friend_post', id }];
@@ -365,7 +365,7 @@ export const EFFECT_DELETERS: Record<string, (id: string) => Promise<void>> = {
     await DB.deleteAnniversary(id);
     anniversaryChanged();
   },
-  // 同哔哔删动态：排队的角色通知、接话任务、给用户的提醒一起清掉，之后排到的生成落库时找不到这条动态，不会再产出东西。
+  // 同微博删动态：排队的角色通知、接话任务、给用户的提醒一起清掉，之后排到的生成落库时找不到这条动态，不会再产出东西。
   // 用户自己删动态时角色写下的记忆卡保留；经撤销删时，挂在这笔账上的记忆卡按 message 各自删掉。
   friend_post: (id) => deleteFriendPost(id),
   // 同评论区删评论：引用它的回复去掉引用，给用户的提醒一起清掉。id 是 [动态, 评论]。

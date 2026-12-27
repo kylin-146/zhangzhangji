@@ -35,7 +35,7 @@ export interface ApiCallMeta {
     /** 具体用途，如 '聊天回复' / '情绪评估' / '记忆提取'，可空 */
     purpose?: string;
     /**
-     * 这次调用是哪个自定义 App 的哪个写入入口连带引出来的（docs/custom-apps.md「写入记录与撤销」），比如角色接 App 发的哔哔动态。
+     * 这次调用是哪个自定义 App 的哪个写入入口连带引出来的（docs/custom-apps.md「写入记录与撤销」），比如角色接 App 发的微博动态。
      * 只是多标一行，appId / appName / purpose 照旧写实际发请求的 App。名字来自第三方包，只当文字显示。
      */
     initiatedBy?: { appName: string; purposeLabel: string };
@@ -981,7 +981,7 @@ export function formatApiRequestCaptureTxt(capture: ApiRequestCapture): string {
     });
 
     return [
-        'SullyOS·糯米机 · LLM 本次发送统计',
+        'SullyOS·蟑蟑机 · LLM 本次发送统计',
         '================================',
         `抓取时间：${time}`,
         `App：${capture.meta.appName || '—'}`,

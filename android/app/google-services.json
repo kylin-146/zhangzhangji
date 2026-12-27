@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "730407661087",
+    "project_id": "xiaoshouji-push",
+    "storage_bucket": "xiaoshouji-push.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:730407661087:android:fa95e71099048d3fb92f2a",
+        "android_client_info": {
+          "package_name": "com.xiaoshouji.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDTWBHJhunnQXnAlu7feZmt-hHjagTXBWk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

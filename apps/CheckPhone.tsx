@@ -2,7 +2,7 @@ import { loadCharacterContextMessages } from '../utils/chatContextRange';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useOS } from '../context/OSContext';
 import { DB } from '../utils/db';
-import { CharacterProfile, PhoneEvidence, PhoneCustomApp, PhoneContact, PhoneSimLog, ConvTopic, AiSession, AiServiceKind, TavernCard, APIConfig, DialogueApiConfig } from '../types';
+import { AppID, CharacterProfile, PhoneEvidence, PhoneCustomApp, PhoneContact, PhoneSimLog, ConvTopic, AiSession, AiServiceKind, TavernCard, APIConfig, DialogueApiConfig } from '../types';
 import { ContextBuilder } from '../utils/context';
 import Modal from '../components/os/Modal';
 import { useConfirmDialog } from '../hooks/useConfirmDialog';
@@ -31,8 +31,16 @@ import {
     Plus, SignOut, CaretLeft, CaretRight, Cloud, ImagesSquare, LockSimple, Package,
     Storefront, Heart, ArrowsClockwise, Tray, DotsThree, ClockCounterClockwise, Sparkle,
     UsersThree, UserPlus, Prohibit, LinkSimple, PaperPlaneTilt, PencilSimple, Trash,
-    Robot, Brain, MaskHappy, Question, PaintBrush
+    Robot, Brain, MaskHappy, Question, PaintBrush, BookOpenText, Notebook, X, Flashlight, Camera, MagnifyingGlass, MusicNotes,
+    Wallet, CalendarBlank, ForkKnife, Books, GlobeSimple
 } from '@phosphor-icons/react';
+import './checkPhone.css';
+import CheckPhoneWeChat from './CheckPhoneWeChat';
+import CheckPhoneLetCheck from './CheckPhoneLetCheck';
+import CheckPhonePickupLive from './CheckPhonePickupLive';
+import CheckPhoneBrowser from './CheckPhoneBrowser';
+import { isCheckPhoneRealChatRecord, loadCheckPhoneRealChats, mergeCheckPhoneRealChats } from '../utils/checkPhoneRealChats';
+import { resolveWeChatExperienceSettings } from '../utils/wechatExperienceSettings';
 
 type LayoutId = NonNullable<PhoneCustomApp['layout']>;
 
@@ -211,6 +219,50 @@ const SubAppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     </div>
 );
 
+const PhoneAppTile: React.FC<{
+    label: string; icon: React.ReactNode; onClick: () => void; onDelete?: () => void; deleteLabel?: string;
+}> = ({ label, icon, onClick, onDelete, deleteLabel }) => (
+    <div className="group relative min-w-0">
+        <button type="button" onClick={onClick} className="flex w-full flex-col items-center gap-1.5 active:scale-95 transition">
+            <span className="relative flex aspect-square w-full items-center justify-center rounded-[22px] bg-[#f7f7f7] text-zinc-900 shadow-[0_6px_18px_rgba(0,0,0,.28)]">
+                {icon}
+            </span>
+            <span className="max-w-full truncate text-[11px] font-medium text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,.65)]">{label}</span>
+        </button>
+        {onDelete && (
+            <button type="button" aria-label={deleteLabel || `删除 ${label}`} onClick={onDelete}
+                className="absolute -right-1 -top-1 z-10 grid h-5 w-5 place-items-center rounded-full bg-rose-500 text-[12px] leading-none text-white opacity-80 active:scale-90">
+                ×
+            </button>
+        )}
+    </div>
+);
+
+const phoneBattery = (id: string, name: string) => {
+    const seed = `${id}:${name}`.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0);
+    return 42 + (seed % 57);
+};
+
+/** 目标桌面的白色线框 App 图标：角色自定义 App 也按名称对齐成风格统一的黑线图标。 */
+const phoneAppIcon = (name: string, fallback?: string) => {
+    const line = 'text-zinc-800';
+    switch (name.trim()) {
+        case '设置': return <GearSix size={26} weight="regular" className={line} />;
+        case '钱包': return <Wallet size={26} weight="regular" className={line} />;
+        case '购物': return <ShoppingBag size={26} weight="regular" className={line} />;
+        case '相册': return <ImagesSquare size={26} weight="regular" className={line} />;
+        case '小红书': return <span className="text-[15px] font-black tracking-tight">RED</span>;
+        case '书卷': return <Books size={26} weight="regular" className={line} />;
+        case '日记': return <BookOpenText size={26} weight="regular" className={line} />;
+        case '日程': return <CalendarBlank size={26} weight="regular" className={line} />;
+        case '点餐': return <ForkKnife size={26} weight="regular" className={line} />;
+        case '备忘录': return <Notebook size={26} weight="regular" className={line} />;
+        case '音乐': return <MusicNotes size={26} weight="regular" className={line} />;
+        case '联系人': return <UsersThree size={26} weight="regular" className={line} />;
+        default: return <span className="text-[24px] leading-none">{fallback || '✨'}</span>;
+    }
+};
+
 const EmptyState: React.FC<{ text: string }> = ({ text }) => (
     <div className="flex flex-col items-center justify-center h-64 text-white/30 gap-3">
         <Tray size={44} weight="light" />
@@ -252,11 +304,23 @@ const HomeCard: React.FC<{
 );
 
 const CheckPhone: React.FC = () => {
-    const { closeApp, characters, activeCharacterId, updateCharacter, apiConfig, apiPresets, addToast, userProfile, characterGroups } = useOS();
+    const { closeApp, openApp, setActiveCharacterId, characters, activeCharacterId, updateCharacter, apiConfig, apiPresets, addToast, userProfile, characterGroups } = useOS();
     const [view, setView] = useState<'select' | 'phone'>('select');
     // activeAppId: 'home' | 'chat_detail' | 'app_id'
     const [activeAppId, setActiveAppId] = useState<string>('home');
     const [targetChar, setTargetChar] = useState<CharacterProfile | null>(null);
+    // 医院等应用更新健康档案后，正在查看的手机也使用最新角色状态。
+    useEffect(() => {
+        if (!targetChar) return;
+        const current = characters.find(character => character.id === targetChar.id);
+        if (current && current !== targetChar) setTargetChar(current);
+    }, [characters, targetChar]);
+    const [locked, setLocked] = useState(true);
+    const [selectMode, setSelectMode] = useState<'check' | 'letCheck' | 'pickup'>('check');
+    const [phoneMode, setPhoneMode] = useState<'check' | 'letCheck' | 'pickup'>('check');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [wholePhoneBusy, setWholePhoneBusy] = useState(false);
+    const [phoneGalleryPhotos, setPhoneGalleryPhotos] = useState<string[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [page, setPage] = useState(0); // 0 = home, 1 = custom apps
     const [selectPage, setSelectPage] = useState(0); // Target Device 选人界面的翻页（每页 6 人）
@@ -284,6 +348,8 @@ const CheckPhone: React.FC = () => {
     const evidenceSyncLock = useRef(false);
     const chatEndRef = useRef<HTMLDivElement>(null);
     const contactEndRef = useRef<HTMLDivElement>(null);
+    // 真实私聊镜像：玩家↔机主、以及机主参与的角色间私聊，不写进 phoneState，按需派生。
+    const [realChatRecords, setRealChatRecords] = useState<PhoneEvidence[]>([]);
 
     // 人际关系系统 State
     const [selectedContact, setSelectedContact] = useState<PhoneContact | null>(null);
@@ -321,7 +387,7 @@ const CheckPhone: React.FC = () => {
     const [newAppPrompt, setNewAppPrompt] = useState('');
     const [newAppLayout, setNewAppLayout] = useState<NonNullable<PhoneCustomApp['layout']>>('generic');
 
-    // 智能体 App State（「TA 的小手机」偷看）
+    // 智能体 App State（「TA 的蟑蟑机」偷看）
     const [aiService, setAiService] = useState<AiServiceKind>('assistant'); // 智能体首页当前选中的服务 tab
     const [selectedAiSessionId, setSelectedAiSessionId] = useState<string | null>(null);
     const [aiInput, setAiInput] = useState('');
@@ -372,9 +438,13 @@ const CheckPhone: React.FC = () => {
     const touchStartY = useRef<number | null>(null);
 
     // Derived state for evidence records
-    const records = (targetChar?.phoneState?.records || []).map(normalizePhoneEvidence);
-    const customApps = targetChar?.phoneState?.customApps || [];
     const contacts = targetChar?.phoneState?.contacts || [];
+    const records = mergeCheckPhoneRealChats(
+        (targetChar?.phoneState?.records || []).map(normalizePhoneEvidence),
+        realChatRecords,
+        contacts,
+    );
+    const customApps = targetChar?.phoneState?.customApps || [];
     const allowFictional = targetChar?.phoneState?.allowFictionalContacts !== false;
     // Keep the contact-chat scroll effect tied to this conversation's actual
     // content. `records` is normalized into a fresh array on every render, so
@@ -428,6 +498,26 @@ const CheckPhone: React.FC = () => {
         }
     }, [characters]);
 
+    // 读取真实私聊并镜像到机主手机。更新整部手机 / 更新微聊后 phoneState 会变化，
+    // 本效果会跟着重读，确保新消息和角色间私聊重新出现。
+    useEffect(() => {
+        let alive = true;
+        if (!targetChar) {
+            setRealChatRecords(previous => previous.length ? [] : previous);
+            return () => { alive = false; };
+        }
+        const targetId = targetChar.id;
+        const contactSnapshot = targetChar.phoneState?.contacts || [];
+        if (!resolveWeChatExperienceSettings(targetChar.wechatExperienceSettings).scene.phoneFollowsChat) {
+            setRealChatRecords(previous => previous.length ? [] : previous);
+            return () => { alive = false; };
+        }
+        void loadCheckPhoneRealChats(targetId, characters, userProfile?.name || '我', contactSnapshot)
+            .then(next => { if (alive) setRealChatRecords(next); })
+            .catch(() => { if (alive) setRealChatRecords(previous => previous.length ? [] : previous); });
+        return () => { alive = false; };
+    }, [targetChar?.id, targetChar?.wechatExperienceSettings, targetChar?.phoneState?.records, targetChar?.phoneState?.contacts, characters, userProfile?.name]);
+
     useEffect(() => {
         const sync = () => {
             setRawPhoneSlot(getRawCheckPhoneApiSlot());
@@ -472,9 +562,11 @@ const CheckPhone: React.FC = () => {
         }
     }, [selectedAiSession?.transcript, aiSending, activeAppId]);
 
-    const handleSelectChar = (c: CharacterProfile) => {
+    const handleSelectChar = (c: CharacterProfile, skipLock = false, mode: 'check' | 'letCheck' | 'pickup' = 'check') => {
         setTargetChar(c);
         setView('phone');
+        setPhoneMode(mode);
+        setLocked(!skipLock);
         setActiveAppId('home');
         setSelectedEvidenceRecord(null);
         setEvidenceBackAppId('home');
@@ -483,16 +575,33 @@ const CheckPhone: React.FC = () => {
     useAppShortcut(ShortcutAppID.CheckPhone, intent => {
         const target = characters.find(c => c.id === intent.characterId);
         if (!target) { setView('select'); return; }
-        handleSelectChar(target); setActiveAppId(intent.entryId || 'home');
+        handleSelectChar(target, !!intent.entryId, 'check'); setActiveAppId(intent.entryId || 'home');
     });
+
+    const openEffectApp = (app: 'chat' | 'moments' | 'xhs' | 'diary' | 'task' | 'spark') => {
+        if (!targetChar) return;
+        if (app === 'xhs' || app === 'chat') setActiveCharacterId(targetChar.id);
+        if (app === 'xhs') openApp(AppID.XhsFreeRoam);
+        else if (app === 'moments') openApp(AppID.WeChat);
+        else if (app === 'spark') openApp(AppID.Social);
+        else if (app === 'chat') openApp(AppID.Chat);
+        else if (app === 'diary') openApp(AppID.Journal);
+        else openApp(AppID.Schedule);
+    };
 
     const handleExitPhone = () => {
         setView('select');
         setTargetChar(null);
         setActiveAppId('home');
+        setLocked(true);
+        setPhoneMode('check');
         setSelectedEvidenceRecord(null);
         setEvidenceBackAppId('home');
         setPage(0);
+    };
+    const unlockPhone = () => {
+        setLocked(false);
+        setActiveAppId('home');
     };
 
     // 切换「查手机内容是否同步到私聊」（默认开）
@@ -540,6 +649,10 @@ const CheckPhone: React.FC = () => {
 
     const handleDeleteRecord = async (record: PhoneEvidence) => {
         if (!targetChar) return;
+        if (isCheckPhoneRealChatRecord(record)) {
+            addToast('真实私聊由聊天记录同步，请到聊天里管理', 'info');
+            return;
+        }
 
         const newRecords = (targetChar.phoneState?.records || []).filter(r => r.id !== record.id);
         updateCharacter(targetChar.id, {
@@ -698,7 +811,7 @@ const CheckPhone: React.FC = () => {
 
         if (!targetChar || !effectiveApiConfig.apiKey) {
             addToast('配置错误', 'error');
-            return;
+            return false;
         }
         setIsLoading(true);
         // 只上报内置 App 的固定类型；自定义 App 的 id 是用户造的，一律归成 custom
@@ -930,10 +1043,12 @@ ${realCharRule}
             } else {
                 addToast(`已刷新 ${newRecordsToAdd.length} 条数据`, 'success');
             }
+            return true;
 
         } catch (e: any) {
             console.error(e);
             addToast(e?.message || '生成或保存失败，请重试', 'error');
+            return false;
         } finally {
             setIsLoading(false);
         }
@@ -943,7 +1058,7 @@ ${realCharRule}
     // 新的来往一律走「人际关系」(真人双向对话 / NPC 脑补)。
 
     // ============================================================
-    //  智能体 App · Handlers（「TA 的小手机」）
+    //  智能体 App · Handlers（「TA 的蟑蟑机」）
     // ============================================================
 
     // 裸 LLM 调用（智能体生成 / 互动续写共用）
@@ -1944,6 +2059,18 @@ ${olderText}
     };
 
     const exitMsgSelect = () => { setMsgSelectMode(false); setSelectedMsgIdx([]); };
+    const openContactDetail = (c: PhoneContact) => {
+        setSelectedContact(c);
+        setIdentityDraft(c.identity || '');
+        setEditingIdentity(false);
+        setNoteDraft(c.note || '');
+        setEditingNote(false);
+        setConvExpanded(false);
+        setAffinityDraft(null);
+        setShowProfile(false);
+        exitMsgSelect();
+        setActiveAppId('contact_detail');
+    };
     // 删掉聊天里选中的几条气泡（按完整脚本的下标），重排回脚本落库
     const handleDeleteSelectedMessages = async () => {
         if (!targetChar || !selectedContact || !selectedMsgIdx.length) { exitMsgSelect(); return; }
@@ -2015,6 +2142,19 @@ ${olderText}
         });
     };
 
+    // 手机相册：优先展示角色相册里真实保存过的图片。
+    useEffect(() => {
+        if (!targetChar || activeAppId !== 'gallery') return;
+        let cancelled = false;
+        setPhoneGalleryPhotos([]);
+        DB.getGalleryImages(targetChar.id)
+            .then(images => {
+                if (!cancelled) setPhoneGalleryPhotos((images || []).map(image => image.url).filter(Boolean));
+            })
+            .catch(() => { if (!cancelled) setPhoneGalleryPhotos([]); });
+        return () => { cancelled = true; };
+    }, [targetChar?.id, activeAppId]);
+
     // 全局指示条点击后请求深链：直接进入对应角色的演出
     useEffect(() => {
         if (simDeepLink) {
@@ -2022,6 +2162,8 @@ ${olderText}
             if (c) {
                 setTargetChar(c);
                 setView('phone');
+                setPhoneMode('check');
+                setLocked(true);
                 setActiveAppId('persona');
             }
             personaSimStore.clearDeepLink();
@@ -2055,6 +2197,11 @@ ${olderText}
 
     const syncEvidenceRecordToChat = async (record: PhoneEvidence) => {
         if (!targetChar || evidenceSyncLock.current) return;
+        if (isCheckPhoneRealChatRecord(record)) {
+            setEvidenceMenu(null);
+            addToast('这条记录已经来自真实私聊，无需再次同步', 'info');
+            return;
+        }
         evidenceSyncLock.current = true;
         setEvidenceSyncBusy(true);
         try {
@@ -2098,7 +2245,7 @@ ${olderText}
     // 「联系人」主卡副标题：TA 通讯录里的人数（不含用户自己）
     const contactCount = contacts.filter(c => !isUserName(c.name)).length;
     const contactsSub = contactCount ? `${contactCount} 位联系人` : '轻触扫描通讯录';
-    const aiSub = aiSessions.length ? `${aiSessions.length} 段对话 · TA 的小手机` : '轻触偷看';
+    const aiSub = aiSessions.length ? `${aiSessions.length} 段对话 · TA 的蟑蟑机` : '轻触偷看';
 
     // pseudo screen-time + weather (decorative, deterministic per char)
     const seed = charName.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
@@ -2650,7 +2797,7 @@ ${olderText}
         const list = aiSessions.filter(s => s.service === aiService).sort((a, b) => b.updatedAt - a.updatedAt);
         return (
             <SubAppShell>
-                <TermHeader title="智能体" sub="TA 的小手机" accent={svc.accent} onBack={() => setActiveAppId('home')}
+                <TermHeader title="智能体" sub="TA 的蟑蟑机" accent={svc.accent} onBack={() => setActiveAppId('home')}
                     right={<Robot size={20} weight="fill" style={{ color: svc.accent }} />} />
                 {/* 服务 tab */}
                 <div className="px-4 pb-2 shrink-0 flex gap-2">
@@ -3406,7 +3553,7 @@ ${olderText}
                     onClick={() => { setActiveAppId('taobao'); trackEvent('打开查手机子应用', { subApp: 'taobao' }); }} />
             </div>
 
-            {/* 智能体：偷看「TA 的小手机」 —— 给个抢眼的横条入口 */}
+            {/* 智能体：偷看「TA 的蟑蟑机」 —— 给个抢眼的横条入口 */}
             <button onClick={() => { setActiveAppId('aiagent'); trackEvent('打开查手机子应用', { subApp: 'aiagent' }); }}
                 className="relative w-full rounded-[24px] p-4 mb-3.5 text-left overflow-hidden border border-white/[0.09] active:scale-[0.98] transition-transform flex items-center gap-3.5"
                 style={{ background: 'linear-gradient(115deg, rgba(52,211,153,0.20), rgba(16,185,129,0.06) 55%, rgba(12,20,18,0.4))' }}>
@@ -3609,98 +3756,652 @@ ${olderText}
     };
 
     // ============================================================
-    //  TARGET-SELECT SCREEN
+    //  CHECK-PHONE SHELL · reference-video first pass
     // ============================================================
-    if (view === 'select') {
+    const renderPhoneApiModal = () => (
+        <Modal isOpen={showApiSettings} title="查手机 · API 设置" onClose={() => setShowApiSettings(false)}>
+            <ApiSlotEditor
+                slotName="查手机"
+                value={rawPhoneSlot}
+                onCommit={(next) => {
+                    setCheckPhoneApi(next ?? null);
+                    setRawPhoneSlot(next ?? null);
+                    setPhoneApiOverride(getCheckPhoneApi());
+                }}
+                followButtonLabel="跟随聊天默认"
+                helperText="查手机与人格模拟共用此设置；未单独设置时跟随角色或全局聊天默认 API。"
+                meta={{ appId: 'check_phone', appName: '查手机' }}
+            />
+        </Modal>
+    );
+
+    const handleRefreshWholePhone = () => {
+        if (!targetChar || !effectiveApiConfig.apiKey) {
+            addToast('配置错误', 'error');
+            return;
+        }
+        if (wholePhoneBusy || isLoading) return;
+        askConfirm({
+            title: '更新整部手机？',
+            desc: '将用 AI 依次刷新聊天、联系人、通话、购物、外卖、朋友圈以及自定义 App；旧记录会保留，新增内容会追加，并可能同步到私聊。',
+            confirmLabel: '开始更新',
+            onConfirm: () => {
+                void (async () => {
+                    if (wholePhoneBusy) return;
+                    setWholePhoneBusy(true);
+                    let ok = 0;
+                    let failed = 0;
+                    try {
+                        const types = ['chat', 'contacts', 'call', 'order', 'delivery', 'social'];
+                        for (const type of types) {
+                            if (await handleGenerate(type)) ok++; else failed++;
+                        }
+                        for (const app of customApps) {
+                            if (await handleGenerate(app.id, app.prompt, app.layout)) ok++; else failed++;
+                        }
+                        addToast(failed ? `已更新 ${ok} 项，${failed} 项失败` : '整部手机已更新', failed ? 'info' : 'success');
+                    } finally {
+                        setWholePhoneBusy(false);
+                    }
+                })();
+            },
+        });
+    };
+
+    const phoneBaseApps = () => [
+        { key: 'diary', label: '日记', icon: <BookOpenText size={26} weight="regular" className="text-zinc-800" />, open: () => setActiveAppId('lifelog') },
+        { key: 'gallery', label: '相册', icon: <ImagesSquare size={26} weight="regular" className="text-zinc-800" />, open: () => setActiveAppId('gallery') },
+        { key: 'red', label: '小红书', icon: <span className="text-[15px] font-black tracking-tight">RED</span>, open: () => setActiveAppId('social') },
+        { key: 'browser', label: '浏览器', icon: <GlobeSimple size={26} weight="regular" className="text-zinc-800" />, open: () => setActiveAppId('browser') },
+    ];
+
+    const renderTargetHomePage = () => {
+        const customNames = new Set(customApps.map(app => app.name));
+        const baseApps = phoneBaseApps().filter(app => !customNames.has(app.label));
+        const customHomeApps = customApps.map(app => ({
+            key: app.id, label: app.name,
+            icon: phoneAppIcon(app.name, app.icon),
+            open: () => setActiveAppId(app.id),
+        }));
+        const fallbackMemo = customApps.length === 0
+            ? [{ key: 'memo', label: '备忘录', icon: <Notebook size={26} weight="regular" className="text-zinc-800" />, open: () => setActiveAppId('notes') }]
+            : [];
+        const homeApps = [...baseApps, ...customHomeApps, ...fallbackMemo];
+        const showClock = homeApps.length <= 4;
+        const weekday = `周${'日一二三四五六'[now.getDay()]}`;
+        const month = now.getMonth() + 1;
+        const day = now.getDate();
         return (
-            <div className="absolute inset-0 flex flex-col overflow-hidden text-white"
-                style={{ background: 'radial-gradient(120% 80% at 50% 0%, #161826 0%, #0a0b10 60%)' }}>
+            <div className="w-1/2 h-full overflow-y-auto no-scrollbar overscroll-none px-4 pt-1 pb-36">
+                {showClock && (
+                    <div className="mb-3 rounded-[28px] border border-white/10 bg-[#34363c]/70 px-4 py-4 text-center backdrop-blur-xl">
+                        <div className="text-[42px] leading-none font-light tracking-[0.06em] text-white tabular-nums">{clockNow}</div>
+                        <div className="mt-1.5 text-[11px] text-white/65">{month}月{day}日 {weekday}</div>
+                    </div>
+                )}
+                <div className="mb-5 w-[62%] rounded-[30px] bg-[#f5f5f5] px-5 py-4 text-zinc-900 shadow-[0_12px_28px_rgba(0,0,0,.35)]">
+                    <div className="text-[13px] font-semibold text-red-500">{weekday}</div>
+                    <div className="mt-1 text-[54px] leading-none font-light">{day}</div>
+                    <div className="mt-12 text-[11px] text-zinc-400">{month}月 · {charName}的一天</div>
+                </div>
+                <div className="grid grid-cols-4 gap-x-3 gap-y-4">
+                    {homeApps.map(app => (
+                        <PhoneAppTile key={app.key} label={app.label} icon={app.icon} onClick={app.open} />
+                    ))}
+                </div>
+            </div>
+        );
+    };
+
+    const renderTargetAllAppsPage = () => {
+        const baseApps = phoneBaseApps();
+        const systemApps = [
+            { key: 'contacts', label: '联系人', icon: <UsersThree size={26} weight="regular" className="text-zinc-800" />, open: () => setActiveAppId('contacts') },
+            { key: 'shopping', label: '购物', icon: <ShoppingBag size={26} weight="regular" className="text-zinc-800" />, open: () => setActiveAppId('taobao') },
+            { key: 'food', label: '点餐', icon: <Hamburger size={26} weight="regular" className="text-zinc-800" />, open: () => setActiveAppId('waimai') },
+            { key: 'aiagent', label: '智能体', icon: <Robot size={26} weight="regular" className="text-zinc-800" />, open: () => setActiveAppId('aiagent') },
+            { key: 'persona', label: '人格模拟', icon: <Brain size={26} weight="regular" className="text-zinc-800" />, open: () => setActiveAppId('persona') },
+            { key: 'inner', label: '此刻内心', icon: <Sparkle size={26} weight="regular" className="text-zinc-800" />, open: () => setShowInner(true) },
+            { key: 'settings', label: '设置', icon: <GearSix size={26} weight="regular" className="text-zinc-800" />, open: () => setActiveAppId('phone-settings') },
+        ];
+        return (
+            <div className="w-1/2 h-full overflow-y-auto no-scrollbar overscroll-none px-4 pt-2 pb-36">
+                <div className="mb-4 flex items-center justify-between">
+                    <span className="text-[13px] font-semibold text-white/85">全部 App</span>
+                    <span className="text-[10px] text-white/35">这台手机里的</span>
+                </div>
+                <div className="grid grid-cols-4 gap-x-3 gap-y-4">
+                    {baseApps.map(app => <PhoneAppTile key={app.key} label={app.label} icon={app.icon} onClick={app.open} />)}
+                    <PhoneAppTile key="notes" label="备忘录" icon={<Notebook size={26} weight="regular" className="text-zinc-800" />} onClick={() => setActiveAppId('notes')} />
+                    {systemApps.map(app => <PhoneAppTile key={app.key} label={app.label} icon={app.icon} onClick={app.open} />)}
+                    {customApps.map(app => (
+                        <PhoneAppTile
+                            key={app.id}
+                            label={app.name}
+                            icon={phoneAppIcon(app.name, app.icon)}
+                            onClick={() => setActiveAppId(app.id)}
+                            onDelete={() => handleDeleteApp(app.id)}
+                            deleteLabel={`删除 ${app.name}`}
+                        />
+                    ))}
+                    <PhoneAppTile key="add" label="添加 App" icon={<Plus size={26} weight="regular" className="text-zinc-800" />} onClick={openCustomAppEditor} />
+                </div>
+            </div>
+        );
+    };
+
+    const renderTargetDesktop = () => {
+        const onTouchStart = (event: React.TouchEvent) => {
+            touchStartX.current = event.touches[0].clientX;
+            touchStartY.current = event.touches[0].clientY;
+        };
+        const onTouchEnd = (event: React.TouchEvent) => {
+            if (touchStartX.current == null || touchStartY.current == null) return;
+            const dx = event.changedTouches[0].clientX - touchStartX.current;
+            const dy = event.changedTouches[0].clientY - touchStartY.current;
+            if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                if (dx < 0 && page < 1) setPage(1);
+                if (dx > 0 && page > 0) setPage(0);
+            }
+            touchStartX.current = null;
+            touchStartY.current = null;
+        };
+        const dockApps = [
+            { label: '消息', icon: <ChatCircleDots size={23} weight="regular" />, onClick: openChat },
+            { label: '电话', icon: <Phone size={23} weight="regular" />, onClick: () => setActiveAppId('call') },
+            { label: '相册', icon: <ImagesSquare size={23} weight="regular" />, onClick: () => setActiveAppId('gallery') },
+            { label: '音乐', icon: <MusicNotes size={23} weight="regular" />, onClick: () => setActiveAppId('music') },
+        ];
+        const updating = wholePhoneBusy || isLoading;
+        return (
+            <div className="cp-home-enter absolute inset-0 z-0 flex flex-col overflow-hidden bg-[#070809]" data-target-phone-home="true">
+                <div className="pointer-events-none absolute inset-0">
+                    {targetChar?.avatar
+                        ? <TokenImg value={targetChar.avatar} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-75 blur-[24px]" />
+                        : <div className="absolute inset-0" style={{ background: 'radial-gradient(120% 90% at 50% 0%, #3a3440 0%, #14141a 60%, #070809 100%)' }} />}
+                    <div className="absolute inset-0 bg-black/35" />
+                    <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/75" />
+                </div>
                 <StatusStrip />
-                <div className="h-14 flex items-center justify-between px-4 shrink-0">
-                    <button onClick={closeApp} className="w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-white/80 bg-white/[0.05] border border-white/[0.08] active:scale-90 transition">
-                        <CaretLeft size={18} weight="bold" />
+                <div className="relative z-20 flex shrink-0 items-center justify-between px-4 pb-2">
+                    <button type="button" onClick={handleExitPhone} className="flex items-center gap-1 rounded-full py-2 pr-3 text-[13px] font-medium text-white/90 active:opacity-70">
+                        <CaretLeft size={18} weight="bold" /> 放下手机
                     </button>
-                    <span className="font-semibold tracking-[0.25em] uppercase text-[13px] text-white/80">选择机主</span>
-                    <button onClick={() => setShowApiSettings(true)} aria-label="查手机 API 设置"
-                        className="relative w-9 h-9 rounded-full flex items-center justify-center text-white/75 bg-white/[0.05] border border-white/[0.08] active:scale-90 transition">
-                        <GearSix size={17} weight={phoneApiFollowsDefault ? 'regular' : 'fill'} />
-                        {!phoneApiFollowsDefault && <span className="absolute right-1.5 bottom-1.5 h-1.5 w-1.5 rounded-full bg-violet-400 shadow-[0_0_6px_#a78bfa]" />}
+                    <button type="button" disabled={updating} onClick={handleRefreshWholePhone}
+                        className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[13px] font-semibold text-zinc-900 shadow-[0_4px_16px_rgba(0,0,0,.25)] active:scale-95 disabled:opacity-70">
+                        {updating ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-zinc-400 border-t-zinc-800" /> : <Sparkle size={14} weight="fill" />}
+                        {updating ? '更新中…' : '更新整部手机'}
                     </button>
                 </div>
-                {(() => {
-                    const PER_PAGE = 6;
-                    const groupChars = filterCharactersByGroup(characters, characterGroups, selectGroupId);
-                    const pageCount = Math.max(1, Math.ceil(groupChars.length / PER_PAGE));
-                    const cur = Math.min(selectPage, pageCount - 1);
-                    const pageChars = groupChars.slice(cur * PER_PAGE, cur * PER_PAGE + PER_PAGE);
-                    return (
-                        <div className="flex-1 min-h-0 flex flex-col">
-                            <CharacterGroupFilterBar characters={characters} groups={characterGroups} dark
-                                value={selectGroupId} onChange={(id) => { setSelectGroupId(id); setSelectPage(0); }}
-                                className="px-5 pt-1 shrink-0" />
-                            <div className="flex-1 min-h-0 px-5 grid grid-cols-2 grid-rows-3 gap-4 content-center pb-4 pt-2">
-                                {pageChars.map(c => (
-                                    <div key={c.id} onClick={() => handleSelectChar(c)}
-                                        className="min-h-0 rounded-3xl border border-white/[0.07] bg-white/[0.03] backdrop-blur-xl p-4 flex flex-col items-center justify-center gap-3 cursor-pointer active:scale-95 transition group hover:border-violet-400/50 hover:shadow-[0_0_24px_rgba(157,124,255,0.25)] relative overflow-hidden">
-                                        <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full blur-3xl bg-violet-500/0 group-hover:bg-violet-500/20 transition" />
-                                        <div className="w-20 h-20 rounded-full p-[2px] border-2 border-white/15 group-hover:border-violet-400/70 transition-colors relative z-10 shrink-0">
-                                            <TokenImg value={c.avatar} className="w-full h-full rounded-full object-cover grayscale group-hover:grayscale-0 transition-all" />
+                <div className="relative z-10 min-h-0 flex-1 overflow-hidden" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+                    <div className="flex h-full w-[200%] transition-transform duration-500 ease-out" style={{ transform: `translateX(-${page * 50}%)` }}>
+                        {renderTargetHomePage()}
+                        {renderTargetAllAppsPage()}
+                    </div>
+                </div>
+                <div className="pointer-events-none absolute left-1/2 z-40 -translate-x-1/2" style={{ bottom: 'calc(var(--safe-bottom) + 92px)' }}>
+                    <div className="flex items-center gap-2">
+                        {[0, 1].map(index => (
+                            <button key={index} type="button" aria-label={`第 ${index + 1} 页`} onClick={() => setPage(index)}
+                                className="pointer-events-auto rounded-full transition-all"
+                                style={{ width: page === index ? 16 : 6, height: 6, background: page === index ? 'rgba(255,255,255,.9)' : 'rgba(255,255,255,.35)' }} />
+                        ))}
+                    </div>
+                </div>
+                <div className="absolute inset-x-4 z-40" style={{ bottom: 'calc(var(--safe-bottom) + 10px)' }}>
+                    <div className="flex items-center justify-around rounded-[28px] border border-white/10 bg-white/[0.16] px-3 py-2.5 shadow-[0_10px_32px_rgba(0,0,0,.35)] backdrop-blur-xl">
+                        {dockApps.map(app => (
+                            <button key={app.label} type="button" aria-label={app.label} onClick={app.onClick}
+                                className="grid h-[58px] w-[58px] place-items-center rounded-[18px] bg-[#f7f7f7] text-zinc-800 shadow-[0_4px_14px_rgba(0,0,0,.25)] active:scale-90">
+                                {app.icon}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+                {phoneMode === 'pickup' && targetChar && (
+                    <CheckPhonePickupLive
+                        targetChar={targetChar}
+                        records={records}
+                        socialRecords={socialRecords}
+                        contacts={contacts}
+                        lastInner={lastInner}
+                        userName={userProfile?.name}
+                        apiConfigured={!!effectiveApiConfig.apiKey}
+                        callLLM={callLLM}
+                        onOpenAction={openEffectApp}
+                    />
+                )}
+            </div>
+        );
+    };
+
+    const renderLockScreen = () => {
+        const lockNotices = allSorted.slice(0, 4);
+        const latestChat = allSorted.find(record => record.type === 'chat');
+        const showDreamBanner = !!latestChat && Date.now() - latestChat.timestamp < 90_000;
+        const notificationInfo = (record: PhoneEvidence) => {
+            if (record.type === 'chat') return { label: '消息', icon: <ChatCircle size={20} weight="regular" /> };
+            if (record.type === 'order') return { label: '购物', icon: <ShoppingBag size={20} weight="regular" /> };
+            if (record.type === 'social') return { label: '小红书', icon: <span className="text-[11px] font-black">RED</span> };
+            if (record.type === 'delivery') return { label: '点餐', icon: <Hamburger size={20} weight="regular" /> };
+            if (record.type === 'call') return { label: '通话', icon: <Phone size={20} weight="regular" /> };
+            const custom = customApps.find(app => app.id === record.type);
+            return { label: custom?.name || appLabel(record.type), icon: <span className="text-[18px] leading-none">{custom?.icon || '📱'}</span> };
+        };
+        const timeLabel = (timestamp: number) => {
+            const date = new Date(timestamp);
+            return date.toDateString() === now.toDateString()
+                ? `今天 ${fmtClock(timestamp)}`
+                : `${date.getMonth() + 1}月${date.getDate()}日`;
+        };
+        const onLockTouchStart = (event: React.TouchEvent) => {
+            touchStartX.current = event.touches[0].clientX;
+            touchStartY.current = event.touches[0].clientY;
+        };
+        const onLockTouchEnd = (event: React.TouchEvent) => {
+            if (touchStartX.current == null || touchStartY.current == null) return;
+            const dx = event.changedTouches[0].clientX - touchStartX.current;
+            const dy = event.changedTouches[0].clientY - touchStartY.current;
+            touchStartX.current = null;
+            touchStartY.current = null;
+            if (dy < -60 && Math.abs(dy) > Math.abs(dx)) unlockPhone();
+        };
+        return (
+            <div className="absolute inset-0 flex flex-col overflow-hidden text-white" data-target-phone-lock="true"
+                onClick={unlockPhone} onTouchStart={onLockTouchStart} onTouchEnd={onLockTouchEnd}>
+                {targetChar?.avatar
+                    ? <TokenImg value={targetChar.avatar} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    : <div className="absolute inset-0" style={{ background: 'radial-gradient(130% 80% at 50% 0%, #433b47 0%, #121116 65%, #060608 100%)' }} />}
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/75" />
+                <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+                    <StatusStrip />
+                    {showDreamBanner && latestChat && (
+                        <div className="mx-4 mb-2 shrink-0 rounded-[24px] border border-white/10 bg-white/10 px-4 py-3 backdrop-blur-xl animate-fade-in">
+                            <div className="flex items-center gap-2 text-[10px] text-white/65">
+                                <span className="grid h-5 w-5 place-items-center rounded-full bg-white/15"><ChatCircle size={12} weight="fill" /></span>
+                                DreamOS / 现在
+                            </div>
+                            <div className="mt-2 truncate text-[13px] font-semibold text-white/95">{latestChat.title}</div>
+                            <div className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-white/65">{(latestChat.detail || '').replace(/\s+/g, ' ')}</div>
+                        </div>
+                    )}
+                    <div className="relative flex shrink-0 items-center px-4">
+                        <button type="button" aria-label="离开手机" onClick={event => { event.stopPropagation(); handleExitPhone(); }}
+                            className="grid h-9 w-9 place-items-center rounded-full bg-black/25 text-white/90 backdrop-blur-sm active:scale-90">
+                            <X size={19} weight="bold" />
+                        </button>
+                        <div className="pointer-events-none absolute inset-x-0 flex justify-center">
+                            <div className="flex items-center gap-1.5 rounded-full bg-black/20 px-3 py-1 text-[11px] font-medium text-white/85 backdrop-blur-sm">
+                                <LockSimple size={12} weight="fill" /> {charName} 的手机
+                            </div>
+                        </div>
+                    </div>
+                    <div className="mt-4 shrink-0 text-center">
+                        <div className="text-[13px] font-medium tracking-wide text-white/85">{dateNow}</div>
+                        <div className="mt-1 text-[68px] font-light leading-none tracking-tight text-white tabular-nums drop-shadow-[0_3px_14px_rgba(0,0,0,.45)]">{clockNow}</div>
+                    </div>
+                    <div className="mt-auto min-h-0 space-y-2 px-4 pb-2">
+                        {lockNotices.length === 0 && (
+                            <div className="rounded-[22px] border border-white/10 bg-black/30 px-4 py-4 text-center text-[12px] text-white/60 backdrop-blur">这台手机还没有新通知</div>
+                        )}
+                        {lockNotices.map(record => {
+                            const info = notificationInfo(record);
+                            return (
+                                <div key={record.id} className="flex items-start gap-3 rounded-[22px] border border-white/10 bg-[#191b20]/65 px-3.5 py-3 backdrop-blur-xl">
+                                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-[#f7f7f7] text-zinc-800">{info.icon}</div>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-center justify-between gap-2 text-[10px] text-white/45">
+                                            <span>{info.label}</span>
+                                            <span className="shrink-0 tabular-nums">{timeLabel(record.timestamp)}</span>
                                         </div>
-                                        <div className="text-center relative z-10">
-                                            <div className="font-semibold text-white/90 text-sm group-hover:text-violet-300">{c.name}</div>
-                                            <div className="text-[10px] text-white/35 font-mono mt-1 tracking-widest">CONNECT &gt;</div>
+                                        <div className="mt-0.5 truncate text-[13px] font-semibold text-white/95">{record.title}</div>
+                                        <div className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-white/65">{(record.detail || '').replace(/\s+/g, ' ')}</div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                    <div className="flex shrink-0 items-center justify-between px-10 pb-3">
+                        <button type="button" aria-label="手电筒" onClick={event => { event.stopPropagation(); addToast('手电筒', 'info'); }}
+                            className="grid h-12 w-12 place-items-center rounded-full text-white/85 active:scale-90">
+                            <Flashlight size={23} weight="regular" />
+                        </button>
+                        <button type="button" aria-label="相机" onClick={event => { event.stopPropagation(); addToast('相机', 'info'); }}
+                            className="grid h-12 w-12 place-items-center rounded-full text-white/85 active:scale-90">
+                            <Camera size={23} weight="regular" />
+                        </button>
+                    </div>
+                    <div className="shrink-0 pb-5 text-center text-[11px] font-medium text-white/85">上滑或轻点解锁</div>
+                </div>
+            </div>
+        );
+    };
+
+    const renderGallery = () => {
+        const photos = phoneGalleryPhotos.length > 0
+            ? phoneGalleryPhotos
+            : targetChar?.avatar ? [targetChar.avatar] : [];
+        return (
+            <SubAppShell>
+                <TermHeader title="相册" sub={`${charName} 的相册`} accent="#f472b6" onBack={() => setActiveAppId('home')} />
+                <div className="flex-1 overflow-y-auto px-4 pt-2 pb-28 no-scrollbar overscroll-contain">
+                    {photos.length === 0 && <EmptyState text="这台手机还没有照片" />}
+                    {photos.length > 0 && (
+                        <div className="grid grid-cols-2 gap-3">
+                            {photos.map((photo, index) => (
+                                <div key={index} className="overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.04]">
+                                    <TokenImg value={photo} alt="" className="aspect-[4/5] w-full object-cover" />
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                    <p className="mt-4 text-center text-[11px] text-white/30">相册内容将在后续版本继续补充</p>
+                </div>
+            </SubAppShell>
+        );
+    };
+
+    const renderMusic = () => {
+        const music = targetChar?.musicProfile;
+        const current = music?.currentListening;
+        const playlists = music?.playlists || [];
+        const recentPlays = music?.recentPlays || [];
+        const hasMusic = !!current || playlists.length > 0 || recentPlays.length > 0;
+        return (
+            <SubAppShell>
+                <TermHeader title="音乐" sub="TA 的歌单" accent="#f472b6" onBack={() => setActiveAppId('home')} />
+                <div className="flex-1 overflow-y-auto px-4 pt-3 pb-28 no-scrollbar overscroll-contain space-y-3">
+                    {!hasMusic && (
+                        <div className="flex flex-col items-center pt-8 text-center">
+                            <div className="relative grid h-44 w-44 place-items-center overflow-hidden rounded-full border border-white/15 bg-white/[0.06] shadow-[0_18px_50px_rgba(0,0,0,.4)]">
+                                {targetChar?.avatar && <TokenImg value={targetChar.avatar} alt="" className="absolute inset-0 h-full w-full object-cover opacity-70" />}
+                                <MusicNotes size={44} weight="light" className="relative z-10 text-white drop-shadow" />
+                            </div>
+                            <div className="mt-6 text-[16px] font-semibold text-white/90">{charName} 的歌单</div>
+                            <p className="mt-2 text-[12px] text-white/35">这台手机还没有播放记录</p>
+                        </div>
+                    )}
+                    {current && (
+                        <div className="rounded-[26px] border border-white/10 bg-gradient-to-br from-[#3b2b3f] via-[#1e1b27] to-[#111116] p-4">
+                            <div className="text-[10px] tracking-[0.18em] text-pink-200/60">此刻在听</div>
+                            <div className="mt-3 flex items-center gap-4">
+                                <div className="relative grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-[20px] bg-white/10">
+                                    {current.albumPic
+                                        ? <TokenImg value={current.albumPic} alt="" className="h-full w-full object-cover" />
+                                        : <MusicNotes size={28} className="text-pink-200/80" />}
+                                </div>
+                                <div className="min-w-0">
+                                    <div className="truncate text-[16px] font-semibold text-white/95">{current.songName}</div>
+                                    <div className="mt-1 truncate text-[12px] text-white/50">{current.artists}</div>
+                                    {current.vibe && <div className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-pink-100/50">{current.vibe}</div>}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    {music?.bio && <p className="px-1 text-[11px] leading-relaxed text-white/40">{music.bio}</p>}
+                    {playlists.map(playlist => (
+                        <div key={playlist.id} className="rounded-[24px] border border-white/[0.08] bg-white/[0.04] p-4">
+                            <div className="flex items-start gap-3">
+                                <div className="grid h-16 w-16 shrink-0 place-items-center rounded-[18px] text-white/80"
+                                    style={{ background: playlist.coverStyle || 'linear-gradient(135deg,#f472b6,#6d28d9)' }}>
+                                    <MusicNotes size={24} weight="light" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                    <div className="truncate text-[14px] font-semibold text-white/90">{playlist.title}</div>
+                                    <div className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-white/40">{playlist.description}</div>
+                                    <div className="mt-1 text-[10px] text-white/25">{playlist.songs.length} 首歌</div>
+                                </div>
+                            </div>
+                            {playlist.songs.slice(0, 3).map(song => (
+                                <div key={song.id} className="mt-3 flex items-center gap-3 border-t border-white/[0.055] pt-2.5">
+                                    <div className="min-w-0 flex-1">
+                                        <div className="truncate text-[12px] text-white/80">{song.name}</div>
+                                        <div className="mt-0.5 truncate text-[10px] text-white/35">{song.artists}</div>
+                                    </div>
+                                    <span className="text-[10px] text-white/20">{Math.floor((song.duration || 0) / 60000)}:{(Math.floor((song.duration || 0) / 1000) % 60).toString().padStart(2, '0')}</span>
+                                </div>
+                            ))}
+                        </div>
+                    ))}
+                    {recentPlays.length > 0 && (
+                        <div className="px-1">
+                            <div className="mb-2 text-[10px] tracking-[0.18em] text-white/30">最近听过</div>
+                            <div className="space-y-2">
+                                {recentPlays.slice(0, 4).map((play, index) => (
+                                    <div key={index} className="flex items-center gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+                                        <MusicNotes size={16} className="text-pink-200/50" />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="truncate text-[12px] text-white/75">{play.song?.name}</div>
+                                            <div className="mt-0.5 truncate text-[10px] text-white/30">{play.song?.artists}{play.context ? ` · ${play.context}` : ''}</div>
                                         </div>
                                     </div>
                                 ))}
                             </div>
-                            {pageCount > 1 && (
-                                <div className="shrink-0 flex items-center justify-center gap-4 pb-6 pt-3">
-                                    <button onClick={() => setSelectPage(Math.max(0, cur - 1))} disabled={cur === 0}
-                                        className="w-9 h-9 rounded-full flex items-center justify-center text-white/80 bg-white/[0.05] border border-white/[0.08] active:scale-90 transition disabled:opacity-30 disabled:active:scale-100">
-                                        <CaretLeft size={16} weight="bold" />
-                                    </button>
-                                    <div className="flex items-center gap-2">
-                                        {Array.from({ length: pageCount }, (_, pi) => (
-                                            <button key={pi} onClick={() => setSelectPage(pi)} aria-label={`第 ${pi + 1} 页`}
-                                                className={`h-2 rounded-full transition-all active:scale-90 ${pi === cur ? 'w-5 bg-violet-400' : 'w-2 bg-white/25'}`} />
-                                        ))}
-                                    </div>
-                                    <button onClick={() => setSelectPage(Math.min(pageCount - 1, cur + 1))} disabled={cur === pageCount - 1}
-                                        className="w-9 h-9 rounded-full flex items-center justify-center text-white/80 bg-white/[0.05] border border-white/[0.08] active:scale-90 transition disabled:opacity-30 disabled:active:scale-100">
-                                        <CaretLeft size={16} weight="bold" className="rotate-180" />
-                                    </button>
-                                </div>
-                            )}
                         </div>
-                    );
-                })()}
-                <Modal isOpen={showApiSettings} title="查手机 · API 设置" onClose={() => setShowApiSettings(false)}>
-                    <ApiSlotEditor
-                        slotName="查手机"
-                        value={rawPhoneSlot}
-                        onCommit={(next) => {
-                            setCheckPhoneApi(next ?? null);
-                            setRawPhoneSlot(next ?? null);
-                            setPhoneApiOverride(getCheckPhoneApi());
-                        }}
-                        followButtonLabel="跟随聊天默认"
-                        helperText="查手机与人格模拟共用此设置；未单独设置时跟随角色或全局聊天默认 API。"
-                        meta={{ appId: 'check_phone', appName: '查手机' }}
-                    />
-                </Modal>
+                    )}
+                </div>
+            </SubAppShell>
+        );
+    };
+
+    const renderNotes = () => {
+        const memoItems = [
+            ...(lastInner.trim() ? [{ title: '没发出去的话', body: lastInner.trim() }] : []),
+            ...contacts.filter(contact => !isUserName(contact.name) && contact.note).map(contact => ({
+                title: contactDisplayName(contact),
+                body: contact.note || '',
+            })),
+        ];
+        return (
+            <SubAppShell>
+                <TermHeader title="备忘录" sub="随手记下的" accent="#fbbf24" onBack={() => setActiveAppId('home')} />
+                <div className="flex-1 overflow-y-auto px-4 pt-2 pb-28 no-scrollbar overscroll-contain space-y-3">
+                    {memoItems.length === 0 && <EmptyState text="还没有备忘录" />}
+                    {memoItems.map((item, index) => (
+                        <div key={index} className="rounded-[22px] border border-white/10 bg-white/[0.05] px-4 py-3.5">
+                            <div className="text-[11px] font-semibold text-amber-200/80">{item.title}</div>
+                            <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-white/80">{item.body}</p>
+                        </div>
+                    ))}
+                </div>
+            </SubAppShell>
+        );
+    };
+
+    const renderPhoneSettings = () => (
+        <SubAppShell>
+            <TermHeader title="设置" sub="查手机" accent="#c4b5fd" onBack={() => setActiveAppId('home')} />
+            <div className="flex-1 overflow-y-auto px-4 pt-2 pb-28 no-scrollbar overscroll-contain space-y-3">
+                <button type="button" onClick={toggleSendToChat} className="flex w-full items-center justify-between gap-3 rounded-[22px] border border-white/10 bg-white/[0.05] px-4 py-4 text-left active:scale-[0.99]">
+                    <span>
+                        <span className="block text-[13px] font-semibold text-white/90">同步查手机内容到私聊</span>
+                        <span className="mt-1 block text-[11px] text-white/40">查到的新记录会同步成一份消息卡片</span>
+                    </span>
+                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${sendToChat ? 'bg-emerald-400/15 text-emerald-300' : 'bg-white/10 text-white/40'}`}>
+                        {sendToChat ? '已开启' : '已关闭'}
+                    </span>
+                </button>
+                <button type="button" onClick={() => setShowApiSettings(true)} className="flex w-full items-center justify-between gap-3 rounded-[22px] border border-white/10 bg-white/[0.05] px-4 py-4 text-left active:scale-[0.99]">
+                    <span>
+                        <span className="block text-[13px] font-semibold text-white/90">查手机 API 设置</span>
+                        <span className="mt-1 block text-[11px] text-white/40">{phoneApiFollowsDefault ? '当前跟随聊天默认 API' : '已设置独立 API'}</span>
+                    </span>
+                    <GearSix size={18} className="text-white/50" />
+                </button>
+                <div className="rounded-[22px] border border-white/[0.07] px-4 py-3 text-[11px] text-white/35">这是 {charName} 的手机 · {records.length} 条记录</div>
+            </div>
+        </SubAppShell>
+    );
+
+    // 查手机内部的返回层级：浮层 → 子应用详情 → 子应用首页 → 机主桌面 → 角色选择。
+    // 微聊、捡手机偷看层和通用 Modal 各自在更高层处理自己的返回，这里只兜住查手机外壳。
+    useLocalBackHandler(() => {
+        if (showInner) { setShowInner(false); return true; }
+        if (showTavernStyle) { setShowTavernStyle(false); return true; }
+        if (evidenceMenu) { setEvidenceMenu(null); return true; }
+        if (aiMenu) { setAiMenu(null); return true; }
+        if (aiTurnMenu !== null) { setAiTurnMenu(null); return true; }
+        if (showContactModal) { setShowContactModal(false); return true; }
+        if (showProfile) {
+            setShowProfile(false);
+            setEditingIdentity(false);
+            setEditingNote(false);
+            return true;
+        }
+        if (msgSelectMode) {
+            setMsgSelectMode(false);
+            setSelectedMsgIdx([]);
+            return true;
+        }
+        if (contactSelectMode) {
+            setContactSelectMode(false);
+            setSelectedContactIds([]);
+            return true;
+        }
+        if (showFictionHelp) { setShowFictionHelp(false); return true; }
+        if (phoneMode === 'letCheck') { handleExitPhone(); return true; }
+        if (activeAppId === 'evidence_detail') {
+            setSelectedEvidenceRecord(null);
+            setActiveAppId(evidenceBackAppId);
+            return true;
+        }
+        if (activeAppId === 'chat_detail') { setActiveAppId('chat'); return true; }
+        if (activeAppId === 'contact_detail') { setActiveAppId('contacts'); return true; }
+        if (activeAppId === 'ai_session') {
+            setSelectedAiSessionId(null);
+            setActiveAppId('aiagent');
+            return true;
+        }
+        if (activeAppId !== 'home') { setActiveAppId('home'); return true; }
+        if (!locked && page === 1) { setPage(0); return true; }
+        handleExitPhone();
+        return true;
+    }, 30, view === 'phone');
+
+    // ============================================================
+    //  TARGET-SELECT SCREEN
+    // ============================================================
+    if (view === 'select') {
+        const modes = [
+            { id: 'check' as const, label: '查TA的手机', title: '要看谁的手机？', subtitle: `桌上放着${characters.length}部手机，拿起一部看看。` },
+            { id: 'letCheck' as const, label: '让TA查我', title: '把手机交给谁？', subtitle: 'TA 会自己挑想看的；看的时候你只能在旁边干着急。' },
+            { id: 'pickup' as const, label: '捡手机', title: '捡起谁的手机？', subtitle: 'TA 不知道你在看：看 TA 用自己的手机聊天、发帖、写日记，还能看到 TA 心里在想什么。' },
+        ];
+        const currentMode = modes.find(mode => mode.id === selectMode) || modes[0];
+        const query = searchQuery.trim().toLowerCase();
+        const visibleChars = characters.filter(c => !query || c.name.toLowerCase().includes(query));
+        return (
+            <div className="absolute inset-0 flex flex-col overflow-hidden text-white"
+                data-pet-scene="在挑选手机" data-checkphone-mode={selectMode}
+                style={{ background: 'radial-gradient(120% 80% at 50% 0%, #171924 0%, #0a0b10 60%)' }}>
+                <StatusStrip />
+                <div className="flex h-12 shrink-0 items-center justify-between px-4">
+                    <button type="button" aria-label="返回桌面" onClick={closeApp}
+                        className="grid h-9 w-9 -ml-1 place-items-center rounded-full text-white/85 active:opacity-60">
+                        <CaretLeft size={21} weight="bold" />
+                    </button>
+                    <button type="button" aria-label="查手机 API 设置" onClick={() => setShowApiSettings(true)}
+                        className="relative grid h-9 w-9 place-items-center rounded-full bg-white/[0.05] text-white/65 active:scale-90">
+                        <GearSix size={17} weight={phoneApiFollowsDefault ? 'regular' : 'fill'} />
+                        {!phoneApiFollowsDefault && <span className="absolute bottom-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-violet-400 shadow-[0_0_6px_#a78bfa]" />}
+                    </button>
+                </div>
+                <div className="shrink-0 px-5 pb-2 pt-1">
+                    <h1 className="text-[29px] font-bold tracking-wide text-white">{currentMode.title}</h1>
+                    <p className="mt-1.5 max-w-[92%] text-[12px] leading-relaxed text-white/55">{currentMode.subtitle}</p>
+                </div>
+                <div className="mx-5 mt-3 flex shrink-0 rounded-[22px] bg-white/[0.055] p-1">
+                    {modes.map(mode => {
+                        const active = selectMode === mode.id;
+                        return (
+                            <button key={mode.id} type="button" aria-pressed={active} onClick={() => setSelectMode(mode.id)}
+                                className={`flex-1 rounded-[18px] py-2.5 text-[12px] font-semibold transition ${active ? 'bg-white text-zinc-900 shadow-sm' : 'text-white/55 active:text-white'}`}>
+                                {mode.label}
+                            </button>
+                        );
+                    })}
+                </div>
+                <div className="mx-5 mt-3 flex shrink-0 items-center gap-2 rounded-[18px] border border-white/[0.06] bg-white/[0.06] px-3 py-2.5">
+                    <MagnifyingGlass size={18} className="shrink-0 text-white/40" />
+                    <input value={searchQuery} onChange={event => setSearchQuery(event.target.value)} aria-label="搜索角色" placeholder="搜索角色"
+                        className="min-w-0 flex-1 bg-transparent text-[13px] text-white outline-none placeholder:text-white/35" />
+                    {searchQuery && <button type="button" aria-label="清空搜索" onClick={() => setSearchQuery('')} className="text-white/40"><X size={16} /></button>}
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pt-4 pb-6">
+                    {visibleChars.length === 0 && <div className="py-24 text-center text-[13px] text-white/35">没有找到这个角色</div>}
+                    <div className="grid grid-cols-2 gap-3">
+                        {visibleChars.map(c => (
+                            <button key={c.id} type="button" aria-label={`查看${c.name}的手机`} onClick={() => handleSelectChar(c, false, selectMode)}
+                                className="relative aspect-[9/17.5] w-full overflow-hidden rounded-[30px] border-[3px] border-white/15 bg-black p-[3px] text-left shadow-[0_14px_34px_rgba(0,0,0,.35)] active:scale-[0.97] transition">
+                                <div className="relative h-full w-full overflow-hidden rounded-[25px] bg-[#14151a]">
+                                    {c.avatar
+                                        ? <TokenImg value={c.avatar} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                                        : <div className="absolute inset-0" style={{ background: 'radial-gradient(120% 90% at 30% 10%, #6f6a7d 0%, #262733 55%, #101116 100%)' }} />}
+                                    <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/85" />
+                                    <div className="absolute inset-x-0 top-0 flex items-center justify-between px-3 pt-3 text-[10px] font-medium text-white/85 tabular-nums drop-shadow">
+                                        <span>{clockNow}</span><span>{phoneBattery(c.id, c.name)}%</span>
+                                    </div>
+                                    <div className="absolute inset-x-0 bottom-0 px-3 pb-3">
+                                        <div className="flex items-center gap-1.5 text-white">
+                                            <LockSimple size={12} weight="fill" />
+                                            <span className="max-w-full truncate text-[15px] font-semibold">{c.name}</span>
+                                        </div>
+                                        <div className="mt-0.5 text-[10px] text-white/55">{(c.phoneState?.records || []).length} 条手机记录</div>
+                                    </div>
+                                </div>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+                {renderPhoneApiModal()}
             </div>
         );
     }
-
     // ============================================================
     //  PHONE VIEW
     // ============================================================
     const customActive = customApps.find(a => a.id === activeAppId);
     return (
-        <div data-pet-scene={targetChar ? `在查看${targetChar.name}的手机` : '在挑选手机'} className="absolute inset-0 bg-[#070809] overflow-hidden font-sans overscroll-none">
-            {activeAppId === 'home' ? renderDesktop() : (
-                <>
-                    {activeAppId === 'chat' && renderChatList()}
+        <div data-pet-scene={targetChar ? `在查看${targetChar.name}的手机` : '在挑选手机'} className="cp-phone-enter absolute inset-0 bg-[#0a0b10] overflow-hidden font-sans overscroll-none">
+            <div className="relative h-full w-full overflow-hidden bg-[#070809]" data-role-phone-shell="true">
+                {phoneMode === 'letCheck' && targetChar ? (
+                    <CheckPhoneLetCheck
+                        targetChar={targetChar}
+                        characters={characters}
+                        userProfile={userProfile}
+                        callLLM={callLLM}
+                        apiConfigured={!!effectiveApiConfig.apiKey}
+                        onOpenApiSettings={() => setShowApiSettings(true)}
+                        onBack={handleExitPhone}
+                        onOpenAction={openEffectApp}
+                    />
+                ) : activeAppId === 'home' ? (locked ? renderLockScreen() : renderTargetDesktop()) : (
+                    <>
+                    {activeAppId === 'chat' && targetChar && (
+                        <CheckPhoneWeChat
+                            targetChar={targetChar}
+                            records={records}
+                            contacts={contacts}
+                            socialRecords={[...socialRecords].sort((a, b) => b.timestamp - a.timestamp)}
+                            userName={userProfile?.name}
+                            refreshing={isLoading}
+                            sendToChat={sendToChat}
+                            onBack={() => setActiveAppId('home')}
+                            onRefresh={() => { void handleGenerate('chat'); }}
+                            onOpenContact={openContactDetail}
+                            onChatLongPress={record => setEvidenceMenu({ record, backAppId: 'chat' })}
+                            onBindRecord={record => { void handleBindRecordToRelationship(record); }}
+                            onClearChats={() => askConfirm({
+                                title: '清空全部聊天记录？',
+                                desc: `将删除这台手机里归档的全部 ${chatRecords.length} 段聊天记录，且无法恢复。`,
+                                confirmLabel: '清空', danger: true, onConfirm: handleClearAllChats,
+                            })}
+                            onOpenApiSettings={() => setShowApiSettings(true)}
+                            onToggleSendToChat={toggleSendToChat}
+                            contactLabel={contactDisplayName}
+                            contactAvatar={contactAvatar}
+                        />
+                    )}
                     {activeAppId === 'chat_detail' && renderChatDetail()}
                     {activeAppId === 'evidence_detail' && renderEvidenceDetail()}
                     {activeAppId === 'contacts' && renderContactsList()}
@@ -3711,6 +4412,13 @@ ${olderText}
                     {activeAppId === 'social' && renderMoments()}
                     {activeAppId === 'aiagent' && renderAiAgent()}
                     {activeAppId === 'ai_session' && renderAiSession()}
+                    {activeAppId === 'browser' && targetChar && (
+                        <CheckPhoneBrowser targetChar={targetChar} apiConfig={effectiveApiConfig} onBack={() => setActiveAppId('home')} />
+                    )}
+                    {activeAppId === 'gallery' && renderGallery()}
+                    {activeAppId === 'music' && renderMusic()}
+                    {activeAppId === 'notes' && renderNotes()}
+                    {activeAppId === 'phone-settings' && renderPhoneSettings()}
                     {activeAppId === 'persona' && targetChar && (
                         <PersonaSim key={targetChar.id} targetChar={targetChar} onExit={() => setActiveAppId('home')} openLifeLog={() => setActiveAppId('lifelog')}
                             sim={sim} onStart={runSim} onConsumed={() => personaSimStore.consume(sim)} />
@@ -3726,8 +4434,11 @@ ${olderText}
                             }} />
                     )}
                     {customActive && renderCustomApp(customActive)}
-                </>
-            )}
+                    </>
+                )}
+            </div>
+
+            {renderPhoneApiModal()}
 
             {/* InnerState 全文 —— 「此刻内心」专属卡片 */}
             {showInner && (

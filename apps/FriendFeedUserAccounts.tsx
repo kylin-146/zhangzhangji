@@ -6,8 +6,8 @@ export default function FriendFeedUserAccounts({value,onChange,disabled}:{value:
     const accounts=value.userAccounts||[];
     const [confirmingRemoveId,setConfirmingRemoveId]=useState<string|null>(null);
     return <section className="ff-preferences-section" aria-label="我的账号与小号">
-        <p className="friend-feed-settings-hint">在哔哔里使用不同的网上身份。公开简介只随相关哔哔内容提供，不修改你的档案或常驻私聊人设。</p>
-        <label className="ff-setting-field">哔哔网名<input aria-label="我的哔哔网名" value={value.userNickname||''} maxLength={40} disabled={disabled} placeholder="留空使用档案里的名字" onChange={e=>onChange({...value,userNickname:e.target.value})}/></label>
+        <p className="friend-feed-settings-hint">在微博里使用不同的网上身份。公开简介只随相关微博内容提供，不修改你的档案或常驻私聊人设。</p>
+        <label className="ff-setting-field">微博网名<input aria-label="我的微博网名" value={value.userNickname||''} maxLength={40} disabled={disabled} placeholder="留空使用档案里的名字" onChange={e=>onChange({...value,userNickname:e.target.value})}/></label>
         <label className="ff-setting-field">主号网上人设 / 公开简介<textarea aria-label="我的主号公开简介" value={value.userBio||''} maxLength={1000} rows={3} disabled={disabled} placeholder="例如：记录两个人生活的情侣博主。只填写希望网友知道的内容。" onChange={e=>onChange({...value,userBio:e.target.value})}/></label>
         {accounts.map((account,index)=><fieldset className="ff-account-editor" key={account.id} disabled={disabled}>
             <legend>我的小号 {index+1}</legend>

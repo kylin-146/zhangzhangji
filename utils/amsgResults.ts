@@ -124,6 +124,10 @@ const dispatchOne = async (payload: unknown, context?: AmsgResultContext): Promi
         const { applyPlateConsolidateResult } = await import('./memoryPalace/roomPlateCloud');
         return await applyPlateConsolidateResult(payload, context);
       }
+      case 'a10_activity': {
+        const {applyA10ActivityResult} = await import('./a10Activity');
+        return await applyA10ActivityResult(payload);
+      }
       case CLOUD_GEN_RESULT_KIND: {
         // 代跑（本机拼、云端代跑）的结果：各功能的落地函数自己锁自己的数据，底账挡重放。
         const { applyCloudGenResult } = await import('./cloudGen/results');

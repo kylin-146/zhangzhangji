@@ -32,7 +32,7 @@ Geoapify 同样先检查设备定位与隐藏地点；命中隐私圈或边界�
 
 前台对话的位置准备总共最多等待 **5 秒**（iOS 安装包 **12 秒**：原生定位插件不理会 timeout，高精度单次取坐标常超过 5 秒，5 秒会让每轮都落空），从调用开始计时，设备取坐标、普通精度重试和地图查地址共用这份预算（高德、Geoapify、免费地区均适用）。到时直接省略本轮位置段，让模型请求继续；取消设备等待与地图请求，迟到结果不查询地图、不写地址缓存，也不用旧地址兜底。同一用途的并发请求共用截止时间，后加入的请求不延长等待。设置页主动点击预览独立使用下面的完整设备重试预算，地图查询仍最多 5 秒，慢预览不会拖住对话。此上限仅限制定位准备，不包含其它实时感知或模型生成耗时。
 
-浏览器安装到桌面的 PWA 仍走浏览器 `navigator.geolocation`，不能套用 Capacitor APK 的权限／GMS 插件兜底。检查系统对浏览器的定位权限以及当前网站的位置信息权限，见 [Chrome 官方指引](https://support.google.com/chrome/answer/142065?hl=zh-Hans&co=GENIE.Platform%3DAndroid)。Android 定位精度服务可利用 Wi-Fi／蓝牙扫描改善室内结果，蓝牙不是糯米机的必需权限，见 [系统定位说明](https://support.google.com/accounts/answer/3467281?hl=zh-Hans)。未知机型不能直接判断是系统服务、网络还是权限问题。
+浏览器安装到桌面的 PWA 仍走浏览器 `navigator.geolocation`，不能套用 Capacitor APK 的权限／GMS 插件兜底。检查系统对浏览器的定位权限以及当前网站的位置信息权限，见 [Chrome 官方指引](https://support.google.com/chrome/answer/142065?hl=zh-Hans&co=GENIE.Platform%3DAndroid)。Android 定位精度服务可利用 Wi-Fi／蓝牙扫描改善室内结果，蓝牙不是蟑蟑机的必需权限，见 [系统定位说明](https://support.google.com/accounts/answer/3467281?hl=zh-Hans)。未知机型不能直接判断是系统服务、网络还是权限问题。
 
 真实定位与记录隐藏地点使用 `getCurrentPositionSmart({ quiet: true, retry: true })`：首次高精度请求 15 秒，只有设备不可用／超时（错误 2／3）才重试一次普通精度 8 秒，两次均 `maximumAge: 0`。每次另设超时后一秒的应用等待上限，浏览器不回调时也释放等待并忽略迟到结果；约 25 秒内结束设备等待。权限拒绝、安全连接或页面策略禁止不重试。其它定位调用保留默认单次 8 秒。普通精度仍由浏览器／系统取得当前位置，应用不新增 IP 查询或接受旧坐标。
 

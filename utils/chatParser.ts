@@ -8,6 +8,9 @@ import { IS_IOS_PACKAGE } from './iosPackage';
 import { CharacterProfile, CharPlaylistSong, type Task } from '../types';
 import { sanitizeForBubble } from './sanitize';
 import { extractTransferCommands } from './transferFormat';
+import { extractSecondhandCommands } from './secondhandCommands';
+import { executeCharacterSecondhandAction } from './xiaoshoujiMarketplace';
+import { executeHousingIntents } from './housingIntent';
 import { executeLifeDirectives } from './lifeRecords';
 import { contractTimestamp, deviceContractMinute, deviceContractTimeZone } from './contractAppointments';
 import { getLocalDateKey, parseLocalDateKey } from './localDate';
@@ -16,6 +19,7 @@ import { trackDiaryEvent } from './analytics';
 import { notifyTimeContractChanged } from './timeContract';
 import { createLocalId } from './localId';
 import { wallClockToTimestamp } from './timezone';
+import { readWeChatAutonomyPermission } from './wechatAutonomy';
 import { CollaborationStore } from '../features/collaboration/store';
 import {
     collaborationFileMessageMetadata,
@@ -194,6 +198,7 @@ export const ChatParser = {
             const [kind, title, spec, ...body] = directive.fields.split('|').map(s => s.trim());
             const pactKind = ({ 目标:'goal', 打卡:'habit', 胶囊:'capsule', 日程:'appointment' } as const)[kind as '目标'|'打卡'|'胶囊'|'日程'];
             if (!pactKind || !title || !spec) continue;
+            if (pactKind === 'appointment' && !await replyStep(() => readWeChatAutonomyPermission(charId, 'userSchedule'))) continue;
             const delivery = inheritMeta?.activeMsg2?.messageId;
             const task: Task = { id: delivery ? 'pact-' + charId + '-' + delivery + '-' + directive.index : createLocalId(),
                 title, supervisorId: charId, tone: 'gentle', isCompleted: false, createdBy: 'char', pactKind, createdAt: messageTimestamp ?? Date.now() };
@@ -347,6 +352,44 @@ export const ChatParser = {
             }
         }
 
+        // SECONDHAND_* — 角色看到二手商品卡后自主下单/打包/发货/确认收货。
+        // 钱包、买卖双方身份和防重复结算都在 marketplace 里校验；失败只提示，不伪造订单。
+        const secondhand = extractSecondhandCommands(content);
+        if (secondhand.commands.length > 0) content = secondhand.text;
+        for (const command of secondhand.commands) {
+            try {
+                await replyStep(async () => executeCharacterSecondhandAction({
+                    listingId: command.listingId,
+                    characterId: charId,
+                    action: command.action,
+                    tracking: command.tracking,
+                }));
+            } catch (error) {
+                const message = error instanceof Error ? error.message : '二手商品操作失败';
+                addToast(`${charName}的二手商品操作未完成：${message}`, 'info');
+            }
+        }
+
+        // HOUSING_BUY — only a deliberate, exact-ID model action may purchase.
+        // The cloud delivery ID anchors replay; local text remains stable across retries.
+        if (content.includes('[[HOUSING_BUY')) {
+            try {
+                const housing = await replyStep(() => executeHousingIntents({
+                    text: content, characterId: charId, source: 'private_chat',
+                    eventKey: `${inheritMeta?.activeMsg2?.messageId || ''}:${aiContent}`,
+                    at: messageTimestamp ?? Date.now(),
+                }));
+                content = housing.text;
+                for (const outcome of housing.outcomes) {
+                    if (outcome.decision.status === 'insufficient-funds') addToast(`${charName}看中的房源余额不足，决定已保存，可在58同城补足后重试`, 'info');
+                    else if (outcome.decision.status === 'failed') addToast(`${charName}的购房未成交：${outcome.error?.message || '房源不可购买'}`, 'info');
+                }
+            } catch (error) {
+                replyRun?.check();
+                addToast(`${charName}的购房决定未处理：${error instanceof Error ? error.message : '请稍后重试'}`, 'error');
+            }
+        }
+
         // MUSIC_ACTION — char 对 user 正在听的歌表态（只处理第一次出现，每条消息最多一次插卡）
         // 支持的格式（后两种是为了让 char 自己挑歌单 / 新建歌单）：
         //   [[MUSIC_ACTION:join]]
@@ -359,7 +402,7 @@ export const ChatParser = {
         const MUSIC_TAG_RE = /\[\[MUSIC_ACTION:(join|add|add_new|join_and_add|join_and_add_new)(?:\|([^\]]*))?\]\]/;
         const MUSIC_TAG_GLOBAL_RE = /\[\[MUSIC_ACTION:(?:join|add|add_new|join_and_add|join_and_add_new)(?:\|[^\]]*)?\]\]/g;
         const musicMatch = content.match(MUSIC_TAG_RE);
-        if (musicMatch && musicHooks) {
+        if (musicMatch && musicHooks && await replyStep(() => readWeChatAutonomyPermission(charId, 'musicShare'))) {
             const verb = musicMatch[1] as 'join' | 'add' | 'add_new' | 'join_and_add' | 'join_and_add_new';
             const argsRaw = (musicMatch[2] || '').trim();
             const args = argsRaw ? argsRaw.split('|').map(s => s.trim()).filter(Boolean) : [];
@@ -530,6 +573,7 @@ export const ChatParser = {
             const when = /^(\d{4}-\d{2}-\d{2})(?:[ T|]+(\d{2}:\d{2}))?$/.exec(raw);
             content = content.replace(match[0], '').trim();
             if (!title || !when || !parseLocalDateKey(when[1])) continue;
+            if (!await replyStep(() => readWeChatAutonomyPermission(charId, 'userSchedule'))) continue;
             let date = when[1];
             let proposedAppointment;
             if (when[2]) {

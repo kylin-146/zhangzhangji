@@ -13,21 +13,21 @@ import BackButton from '../../components/os/BackButton';
 
 /* ══════════ 色板 — 水滴 × 星空 ══════════ */
 export const C = {
-  bg:       '#fbfbff',       // 几乎纯白 (一抹紫灰)
-  bgDeep:   '#f3f1fa',       // 轻雾紫
-  bgTint:   '#ebe9f5',       // 最深层也只是浅紫雾
-  primary:  '#807c9d',       // 淡紫调灰 — 比深紫更柔，饱和度更低
-  accent:   '#b3a8ce',       // 淡紫
-  soft:     '#e0d9f0',       // secondary container — 紫雾
-  glow:     '#cdc6e9',       // 发光淡紫
-  sakura:   '#f4c2cf',       // 樱花粉 (装饰)
-  lavender: '#cfc3e8',       // 薰衣草 (装饰)
-  surface:  'rgba(255,255,255,0.65)',
-  glass:    'rgba(255,255,255,0.35)',
-  text:     '#22232a',       // 正文
-  muted:    '#7c779a',       // 弱文字 (紫调)
-  faint:    '#bcb8cc',       // 超弱
-  vip:      '#d4a06a',       // VIP
+  bg:       '#f7f7f7',       // 网易云白底
+  bgDeep:   '#eeeeee',
+  bgTint:   '#e7e7e7',
+  primary:  '#c20c0c',       // 网易云红
+  accent:   '#d33a31',
+  soft:     '#f5d8d6',
+  glow:     '#f0b3ae',
+  sakura:   '#f0c8c5',
+  lavender: '#e7cccc',
+  surface:  'rgba(255,255,255,0.88)',
+  glass:    'rgba(255,255,255,0.72)',
+  text:     '#1f1f1f',
+  muted:    '#7d7d7d',
+  faint:    '#b5b5b5',
+  vip:      '#d4a06a',
   danger:   '#ba1a1a',
 } as const;
 
@@ -97,28 +97,21 @@ export const MizuHeader: React.FC<{
   onClose?: () => void;
   right?: React.ReactNode;
 }> = ({ title, onBack, onClose, right }) => (
-  <div className="flex items-center justify-between px-4 h-12 shrink-0 shizuku-glass-strong relative z-20"
-    style={{ borderBottom: `1px solid rgba(255,255,255,0.3)`, paddingTop: 'var(--chrome-top)', boxSizing: 'content-box' }}>
+  <div className="flex h-12 shrink-0 items-center justify-between bg-[#c20c0c] px-3 text-white relative z-20"
+    style={{ borderBottom: '1px solid rgba(255,255,255,0.16)', paddingTop: 'var(--chrome-top)', boxSizing: 'content-box' }}>
     {onBack ? (
-      <div style={{ color: C.primary }}><BackButton onClick={onBack} /></div>
+      <BackButton onClick={onBack} className="text-white" />
     ) : (
       <button
-        className="w-8 h-8 flex items-center justify-center rounded-full transition-all"
-        style={{ color: C.primary }}
+        className="grid h-8 w-8 place-items-center rounded-full text-white transition-all"
         onClick={onClose}
         aria-label="关闭"
       >
         <X size={16} weight="bold" />
       </button>
     )}
-    <div className="flex items-center gap-2">
-      <Sparkle size={7} delay={0} />
-      <WaterDrop size={5} />
-      <span className="text-xs tracking-[0.2em] font-light" style={{ color: C.primary, fontFamily: `'Georgia', serif`, letterSpacing: '0.2em' }}>{title}</span>
-      <WaterDrop size={5} />
-      <Sparkle size={7} delay={1.2} />
-    </div>
-    <div className="w-8 flex justify-end">{right}</div>
+    <span className="text-[15px] font-bold tracking-wide text-white">{title}</span>
+    <div className="flex min-w-8 justify-end text-white [&_button]:!text-white [&_svg]:!text-white">{right}</div>
   </div>
 );
 

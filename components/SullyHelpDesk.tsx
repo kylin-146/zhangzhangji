@@ -219,7 +219,7 @@ export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buil
         ? (helpTopicLabel(page.title) + ' ' + page.areas.map(a => a.label).join(' ')).toLowerCase().includes(filter.trim().toLowerCase())
         : page.category === category);
     const welcome = <div className={'s11-welcome' + (topic ? ' s11-topic' : '') + (thread.length ? ' s11-compact' : '')} aria-label="当前咨询">
-        <div><span>{topic ? 'Sully-11 · 当前正在咨询' : thread.length ? 'Sully-11 · 当前咨询' : '糯米机答疑'}</span>
+        <div><span>{topic ? 'Sully-11 · 当前正在咨询' : thread.length ? 'Sully-11 · 当前咨询' : '蟑蟑机答疑'}</span>
             <h2>{topic ? helpTopicLabel(topic.title) : thread.length ? '自动找入口' : 'Sully-11'}</h2>
             {!thread.length && <p>{topic ? '想问「' + topic.areas.slice(0, 2).map(a => a.label).join('」或「') + '」？也可以直接说你卡在哪一步。' : <>卡在哪一步啦？<br />你说，我去翻手册。</>}</p>}
         </div><img src={SULLY_HELP_DESK_AVATAR} alt="戴墨镜的 11 号黑猫" />
@@ -302,7 +302,7 @@ export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buil
                         <button type="button" disabled={busy || !ready} aria-expanded={stickers} onClick={() => setStickers(s => !s)}><Smiley />表情包</button></div>
                 </div>
                 <div className="s11-inputline">
-                    <textarea aria-label="你的糯米机问题" placeholder="描述你遇到的问题…" rows={1} maxLength={HELP_QUESTION_LIMIT} value={draft} onChange={e => setDraft(e.target.value)} disabled={busy || !ready}
+                    <textarea aria-label="你的蟑蟑机问题" placeholder="描述你遇到的问题…" rows={1} maxLength={HELP_QUESTION_LIMIT} value={draft} onChange={e => setDraft(e.target.value)} disabled={busy || !ready}
                         onKeyDown={e => {
                             if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
                             e.preventDefault();

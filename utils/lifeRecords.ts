@@ -317,7 +317,7 @@ const buildMedSummary = (
     const reminder = '未打卡不代表漏服。只能提醒核对记录，不要建议补服或调整剂量。';
     if (absolute) {
         const taken = groupRecentByDate(
-            effective(records).filter(r => r.module === 'med'), r => r.date, today, 3,
+            effective(records).filter(r => r.module === 'med' && r.kind !== 'hospital'), r => r.date, today, 3,
         );
         const enabled = entries.filter(entry => entry.nextDate);
         if (enabled.length === 0 && taken.length === 0) return '- 用药：暂无长期用药计划与记录。';
@@ -349,7 +349,7 @@ const buildMedSummary = (
         lines.push('- 今日待服：无（按频率今天轮空或计划都停用）。');
     }
     if (otherRecords.length > 0) {
-        lines.push(`- 其他用药记录：${otherRecords.map(r => r.payload.name).join('、')}。`);
+        lines.push(`- 其他健康与用药记录：${otherRecords.map(r => r.payload.name).join('、')}。`);
     }
     return lines.join('\n');
 };

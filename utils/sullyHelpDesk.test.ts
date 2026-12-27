@@ -47,8 +47,8 @@ it('grants the handoff prompt only to the builtin private chat, including existi
     expect(builtin).toContain('Sully-08 在 Discord（DC）陪大家玩');
     expect(builtin).toContain('Sully-09 负责维护社区');
     expect(builtin).toContain('Sully-10 是看大门的社区答题猫');
-    expect(builtin).toContain('手抓糯米机');
-    expect(builtin).toContain('可能需要糯米机答疑');
+    expect(builtin).toContain('手抓蟑蟑机');
+    expect(builtin).toContain('可能需要蟑蟑机答疑');
     expect(builtin).toContain('[[find11]]');
     expect(builtin).not.toContain('[[find]]');
     const namesake = (await build('user-created', 'Sully')).stable;
@@ -62,7 +62,7 @@ it.each([
     '[[find11', '[[ f i\nn d 1\n1 ]]', 'FIND11', 'find 11]]',
 ])('accepts %s in local chat, cloud delivery and notification previews', async command => {
     const text = '我叫 11 号来。\n' + command;
-    const preview = '[糯米机答疑 · Sully-11]';
+    const preview = '[蟑蟑机答疑 · Sully-11]';
     expect(sanitizeForNotification(text)).toContain(preview);
     expect(sanitizeIntoSegments(text + '\n[[find11]]')).toEqual([
         { raw: '我叫 11 号来。', sanitized: '我叫 11 号来。' },
@@ -84,8 +84,8 @@ it.each(['11 号在吗？', 'I can find 11 things.', '说明里写了 find11 这
     try {
         expect(await ChatParser.parseAndExecuteActions(text, BUILTIN_SULLY_ID, 'Sully', vi.fn())).toBe(text);
         expect(save).not.toHaveBeenCalled();
-        expect(sanitizeForNotification(text)).not.toContain('糯米机答疑');
-        expect(sanitizeIntoSegments(text).some(segment => segment.sanitized.includes('糯米机答疑'))).toBe(false);
+        expect(sanitizeForNotification(text)).not.toContain('蟑蟑机答疑');
+        expect(sanitizeIntoSegments(text).some(segment => segment.sanitized.includes('蟑蟑机答疑'))).toBe(false);
     } finally { save.mockRestore(); }
 });
 
@@ -136,7 +136,7 @@ it.each([
     ['为什么群员按顺序发言，后面的人知道前面说了啥吗', '群聊', '成员同时各写一份草稿'],
     ['怎么换房间中央小人的立绘', '小小窝', '透明立绘'],
     ['用 TA 的手机活一次，怎么继续上次的进度', '查手机', '生成即归档'],
-    ['怎么把微博关注流刷到更早的帖子', '哔哔', '加载更多'],
+    ['怎么把微博关注流刷到更早的帖子', '微博', '加载更多'],
     ['我临时走开了，怎么回到约会现场', '见面', '见面中'],
     ['只想在一个角色面前换头像和身份', '档案', '在 TA 面前的我'],
     ['去年的流水也能一起导出 CSV 吗', '存钱罐', '「导出全部 CSV」'],
@@ -245,7 +245,7 @@ it('gives the selected memory system current storage, reading and recall rules e
 
 it('keeps the requested operation through consecutive short navigation questions', () => {
     const lookup = buildHelpDeskKnowledge([], []);
-    const questions = ['小手机上美化分享码在哪里输？', '这个在哪开？', '然后呢？', '下一步点哪？'];
+    const questions = ['蟑蟑机上美化分享码在哪里输？', '这个在哪开？', '然后呢？', '下一步点哪？'];
     for (let count = 2; count <= questions.length; count++) {
         const result = lookup(questions.slice(0, count).map(content => ({ role: 'user', content })));
         expect(result.split(/^【/m)[2]).toMatch(/^外观】[\s\S]*领取并载入预设/);

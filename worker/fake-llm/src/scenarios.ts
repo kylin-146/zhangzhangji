@@ -134,7 +134,7 @@ interface Ctx {
     now: number;
 }
 
-/** 真实的哔哔待办 requestId 只在提示词里有，抄过来才能真落地；没有就用占位，App 只记一条警告。 */
+/** 真实的微博待办 requestId 只在提示词里有，抄过来才能真落地；没有就用占位，App 只记一条警告。 */
 function friendFeedTag(ctx: Ctx): string {
     const example = ctx.requestText.match(/\[\[FRIEND_FEED_REPLY:(\{.*?\})\]\]/);
     let action: Record<string, unknown> = { requestId: 'fake-request', kind: 'comment', postId: 'fake-post', comment: '' };
@@ -174,7 +174,7 @@ export const SIDE_EFFECT_TAGS: Record<string, { describe: string; line: (ctx: Ct
     // utils/applyAssistantPostProcessing.ts QUOTE：行首，引用用户原话
     quote: { describe: '引用用户的话', line: ctx => `[[QUOTE: ${userWords(ctx.lastUser) || '你好'}]]\n我在回你这句。` },
     // utils/friendFeedReplyFormat.ts extractFriendFeedReplyTags
-    'friend-feed': { describe: '哔哔（好友圈）评论', line: friendFeedTag },
+    'friend-feed': { describe: '微博（好友圈）评论', line: friendFeedTag },
 };
 
 /** 回连标签：会让 App 再请求一轮模型，下一轮由 isFollowUpRound 认出来给收尾正文。 */

@@ -71,7 +71,7 @@ it('iOS 包里不发任何微博请求，刷新也不尝试同步已开启的绑
     expect(status).not.toHaveBeenCalled();expect(fetcher).not.toHaveBeenCalled();
 });
 
-it('iOS 包里打开哔哔不会把挂在微博帖子上的接话任务标记结束，回到网页版任务还在',async()=>{
+it('iOS 包里打开微博不会把挂在微博帖子上的接话任务标记结束，回到网页版任务还在',async()=>{
     // 网页版：用户在微博帖子下评论，留下一条待接话的任务。
     const postId=(await readFriendFeed()).posts[0].id;
     await commentOnFriendPost(postId,'小明','好喝吗',undefined,()=>0);

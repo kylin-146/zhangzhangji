@@ -19,7 +19,7 @@ export default function FriendFeedShareCard({share}:{share:FriendFeedShareSnapsh
     const local=share.images?.[0]?.thumbnail || share.imageRefs?.[0];
     const localCover=typeof local==='string'&&(isBlobRef(local)||local.startsWith('data:image/'))?local:undefined;
     const coverValue=failed===0&&localCover?localCover:failed===0?safeCover:failed===1&&safeCover&&packageHas('weibo')?getProxyWorkerUrl().replace(/\/+$/,'')+'/weibo-image?url='+encodeURIComponent(safeCover):undefined;
-    const source=share.source?.platform==='weibo'?'微博':'哔哔';
+    const source=share.source?.platform==='weibo'?'微博':'微博';
     return <details className="sully-chat-card-face friend-feed-share-card">
         <summary><div className="ff-share-card-copy"><small>{source} · {share.authorName}</small><p>{share.text||share.imageCards?.[0]?.caption||'配图'}</p>
             <span><ChatCircle size={13}/>{share.comments.length} 条讨论{share.originalComments.length>0&&` · ${share.originalComments.length} 条原评论`}<ArrowUpRight size={14}/></span></div>

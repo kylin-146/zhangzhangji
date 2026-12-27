@@ -194,7 +194,7 @@ const StorageUsagePanel: React.FC<{ onManageFonts?: () => void }> = ({ onManageF
             await refreshOverview();
         } catch (error) {
             if (!aliveRef.current) return;
-            const retry = IS_IOS_PACKAGE ? '请重新打开 App 后重试。' : '请关闭其他糯米机页面后重试。';
+            const retry = IS_IOS_PACKAGE ? '请重新打开 App 后重试。' : '请关闭其他蟑蟑机页面后重试。';
             setOptimizeError(isLargeValueReadError(error)
                 ? `部分本机数据读不出来，优化已停止。${retry}如果仍然失败，请先到「备份与恢复」尝试导出，暂时不要清理本机数据。`
                 : optimizeReadMessage(error));
@@ -325,8 +325,8 @@ const StorageUsagePanel: React.FC<{ onManageFonts?: () => void }> = ({ onManageF
                         {persisted === true
                             ? '系统清理存储空间时不会动你的数据。'
                             : attempt === 'denied'
-                                ? (IS_IOS_PACKAGE ? '系统这次没批准，可以稍后再试。' : '浏览器这次没批准。把 SullyOS·糯米机 装到主屏、或者允许通知之后再点一次，通过的概率会明显变高。')
-                                : (IS_IOS_PACKAGE ? '存储吃紧时系统可能把你的数据一起清掉。' : '存储吃紧时系统可能把你的数据一起清掉。把 SullyOS·糯米机 装到主屏、或者允许通知，能提高申请成功率。')}
+                                ? (IS_IOS_PACKAGE ? '系统这次没批准，可以稍后再试。' : '浏览器这次没批准。把 SullyOS·蟑蟑机 装到主屏、或者允许通知之后再点一次，通过的概率会明显变高。')
+                                : (IS_IOS_PACKAGE ? '存储吃紧时系统可能把你的数据一起清掉。' : '存储吃紧时系统可能把你的数据一起清掉。把 SullyOS·蟑蟑机 装到主屏、或者允许通知，能提高申请成功率。')}
                     </p>
                 </div>
             )}

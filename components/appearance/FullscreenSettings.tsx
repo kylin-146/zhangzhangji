@@ -39,7 +39,7 @@ export default function FullscreenSettings() {
         <section className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
             <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4">浏览器全屏</h2>
             <p className="text-xs leading-relaxed text-slate-500 mb-3">
-                隐藏浏览器工具栏，让小手机占满屏幕。退出后不会自动重新开启。
+                隐藏浏览器工具栏，让蟑蟑机占满屏幕。退出后不会自动重新开启。
             </p>
             <button type="button" disabled={pending || (!available && !active)} aria-pressed={active}
                 onClick={() => { void toggle(); }}

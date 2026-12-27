@@ -1,5 +1,8 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {PetObservationSettings} from './PetObservationSettings';
+import {ExternalPetControl} from './ExternalPetControl';
+import {PetNotificationControl} from './PetNotificationControl';
+import {PetScreenCaptureControl} from './PetScreenCaptureControl';
 import {useOS} from '../../context/OSContext';
 import {INSTALLED_APPS} from '../../constants';
 import {AppID} from '../../types';
@@ -46,6 +49,9 @@ export function PetSettings({state, change}: {state: PetState; change: (update: 
     return (
         <section className="pet-settings">
             <PetObservationSettings state={state} apps={allApps} change={change}/>
+            <ExternalPetControl/>
+            <PetNotificationControl/>
+            <PetScreenCaptureControl/>
             <div className="pet-card pet-local">
                 <label className="pet-setting">
                     <span>

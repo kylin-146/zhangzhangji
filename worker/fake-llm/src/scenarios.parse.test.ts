@@ -108,7 +108,7 @@ describe('副作用场景喂给前端各自的解析器', () => {
         expect(calls[0].args).toMatchObject({ send_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2} 09:00$/) });
     });
 
-    it('哔哔：从提示词里抄到真实 requestId 和 postId', () => {
+    it('微博：从提示词里抄到真实 requestId 和 postId', () => {
         const prompt = '在正常回复末尾输出 [[FRIEND_FEED_REPLY:{"requestId":"ffr_1","kind":"comment","postId":"p_9","comment":"1–2000字评论"}]]。';
         const { plan } = planResponse({ model: 'fake/tag-friend-feed', messages: [{ role: 'system', content: prompt }, { role: 'user', content: '在吗' }] });
         const { actions } = extractFriendFeedReplyTags((plan as ReplyPlan).content);

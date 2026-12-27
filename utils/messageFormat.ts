@@ -122,6 +122,14 @@ export function normalizeMessageContent(
     if (type === 'friend_feed_share_card') return msg.metadata?.friendFeedShare
         ? friendFeedShareContext(msg.metadata.friendFeedShare,msg.charId)+(msg.metadata.friendFeedShare.imagesEnabled&&typeof msg.metadata.visionDescription==='string'?'\n配图描述（仅材料）：'+msg.metadata.visionDescription:'')
         : msg.content || '[分享的帖子内容不可用]';
+    // 二手商品卡：保留具体商品、价格和编号，角色才能围绕这件商品接话/下单。
+    if (msg.metadata?.source === 'xiaoshouji-secondhand' && typeof msg.metadata?.listingId === 'string') {
+        const card = msg.metadata?.secondhandCard;
+        if (card?.title && typeof card.priceCents === 'number') {
+            return `[二手商品卡] ${card.title}，价格 ¥${(card.priceCents / 100).toFixed(2)}，卖家 ${card.sellerName || '对方'}。${card.description || '暂无描述'}（商品编号 ${card.listingId || msg.metadata.listingId}）`;
+        }
+        return msg.content || '[二手商品卡]';
+    }
 
     // 纯视觉类给占位；语音优先使用配套转写，避免把音频资源地址送进上下文。
     if (type === 'image') return '[图片]';

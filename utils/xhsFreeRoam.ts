@@ -22,6 +22,8 @@ import {
     normalizeXhsLiteDetail,
 } from './xhsMcpClient';
 import { DB } from './db';
+import { executeHousingIntents } from './housingIntent';
+import { listProperties } from './xiaoshoujiProperties';
 import { safeResponseJson, extractContent, formatApiErrorPayload } from './safeApi';
 import { formatUnknownError } from './errorSelfCheck';
 import { injectMemoryPalace } from './memoryPalace/pipeline';
@@ -43,7 +45,9 @@ export interface FreeRoamCallbacks {
 }
 
 interface LlmDecision {
-    action: 'post' | 'browse' | 'search' | 'idle' | 'check_profile';
+    action: 'post' | 'browse' | 'search' | 'idle' | 'check_profile' | 'housing_buy';
+    propertyId?: string;
+    paymentChannel?: 'wechat' | 'alipay' | 'bank';
     thinking: string;
     // For post
     title?: string;
@@ -174,13 +178,17 @@ ${pastStr}
 - 你可以选择保存一些有趣的帖子内容作为话题，下次和用户聊天时可以提起。` };
 };
 
-const buildDecisionPrompt = (): string => {
-    return `现在是你的自由活动时间。你想在小红书上做什么？
+const buildDecisionPrompt = (properties: Awaited<ReturnType<typeof listProperties>>): string => {
+    return `现在是你的自由活动时间。你想在小红书上做什么？也可以自主决定去同城看房；只有确实想用自己的虚拟钱包购买具体房源，才选 housing_buy。纯粹好奇、只想看看或余额不明时可继续其他活动；系统会核实价格和余额，余额不足时留存决定供补足后重试，不能提前声称成交。
+
+当前可看的房源：${properties.filter(row => !row.ownership).map(row => `${row.property.name}（编号 ${row.property.id}，${row.property.city}${row.property.area}，虚拟价格 ${(row.property.priceCents / 100).toFixed(2)} 元）`).join('；') || '暂无未售房源'}
 
 请用以下JSON格式回答（只返回JSON，不要其他内容）:
 \`\`\`json
 {
-    "action": "post" | "browse" | "search" | "check_profile" | "idle",
+    "action": "post" | "browse" | "search" | "check_profile" | "idle" | "housing_buy",
+    "propertyId": "只在 housing_buy 时填写上方真实房源编号",
+    "paymentChannel": "只在 housing_buy 时填 wechat、alipay 或 bank",
     "thinking": "你的内心想法（用第一人称，符合你的性格）",
     "title": "帖子标题（仅 action=post 时）",
     "content": "帖子正文（仅 action=post 时）",
@@ -473,6 +481,9 @@ export const XhsFreeRoamEngine = {
         callbacks: FreeRoamCallbacks,
     ): Promise<XhsFreeRoamSession> => {
 
+        if ((char.medical?.conditions || []).some(condition => condition.hospitalized)) {
+            throw new Error(`${char.name}正在住院，暂时不能自由活动`);
+        }
         const mcpUrl = realtimeConfig.xhsMcpConfig?.serverUrl;
         if (!mcpUrl) throw new Error('MCP Server URL 未配置');
         XhsMcpClient.setCookie(realtimeConfig.xhsMcpConfig?.cookie); // lite Worker auth (no-op for local backends)
@@ -504,7 +515,7 @@ export const XhsFreeRoamEngine = {
 
             // 4. Character decides
             callbacks.onStatus(`${char.name}在决定做什么...`);
-            const decisionRaw = await callLlm(apiConfig, systemPrompt, buildDecisionPrompt());
+            const decisionRaw = await callLlm(apiConfig, systemPrompt, buildDecisionPrompt(await listProperties()));
             const decision = parseJson<LlmDecision>(decisionRaw);
 
             if (!decision) {
@@ -514,7 +525,25 @@ export const XhsFreeRoamEngine = {
             callbacks.onThinking(decision.thinking);
 
             // 5. Execute based on decision
-            if (decision.action === 'idle') {
+            if (decision.action === 'housing_buy') {
+                const propertyId = typeof decision.propertyId === 'string' ? decision.propertyId.trim() : '';
+                const channel = decision.paymentChannel;
+                const tag = propertyId && ['wechat', 'alipay', 'bank'].includes(channel || '')
+                    ? `[[HOUSING_BUY: ${propertyId} | ${channel}]]` : '';
+                const housing = tag ? await executeHousingIntents({ text: tag, characterId: char.id,
+                    source: 'free_roam', eventKey: session.id, at: session.startedAt }) : { outcomes: [] };
+                const outcome = housing.outcomes[0];
+                const activity: XhsActivityRecord = { id: `${session.id}-housing`, characterId: char.id,
+                    timestamp: Date.now(), actionType: 'idle', content: {}, thinking: decision.thinking,
+                    result: outcome?.decision.status === 'purchased' ? 'success' : 'failed',
+                    resultMessage: outcome?.decision.status === 'purchased'
+                        ? `看房并购买了${outcome.result?.propertyName || propertyId}`
+                        : outcome?.decision.status === 'insufficient-funds'
+                            ? `看中了房源 ${propertyId}，余额不足，购房决定已保存` : `看房未成交：${outcome?.error?.message || '房源或付款方式无效'}` };
+                session.activities.push(activity);
+                callbacks.onActivity(activity);
+            }
+            else if (decision.action === 'idle') {
                 const idleRecord: XhsActivityRecord = {
                     id: `xa_${Date.now()}`,
                     characterId: char.id,

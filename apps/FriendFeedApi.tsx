@@ -34,16 +34,16 @@ export default function FriendFeedApi(_props: { onSaved?: () => void; onBack?: (
   }, []);
 
   return (
-    <div className="friend-feed-form ff-settings-page pb-8" aria-label="哔哔 API 配置">
+    <div className="friend-feed-form ff-settings-page pb-8" aria-label="微博 API 配置">
       <header className="ff-settings-intro">
-        <h2>哔哔用哪个 API？</h2>
+        <h2>微博用哪个 API？</h2>
         <p>用于首页刷新、刷新评论区和用户评论后的即时接话。</p>
       </header>
       {loaded && (
         // ff-system-ui：让好友圈的按钮/输入框重置跳过这块，统一 API 组件保持全站样式（friendFeed.css）
         <div className="ff-system-ui rounded-2xl bg-white p-4 shadow-sm border border-slate-200/80 text-slate-800">
           <ApiSlotEditor
-            slotName="哔哔"
+            slotName="微博"
             value={savedSlot}
             onCommit={async (next) => {
               setError('');
@@ -56,7 +56,7 @@ export default function FriendFeedApi(_props: { onSaved?: () => void; onBack?: (
             }}
             followButtonLabel="恢复跟随角色与全局设置"
             helperText="开启独立 API 时优先使用此处配置；恢复跟随则按『本次互动角色独立 API → 全局主对话 API』自动选择。"
-            meta={{ appId: 'friend_feed', appName: '哔哔' }}
+            meta={{ appId: 'friend_feed', appName: '微博' }}
           />
         </div>
       )}

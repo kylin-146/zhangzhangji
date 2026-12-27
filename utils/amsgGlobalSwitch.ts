@@ -61,6 +61,14 @@ export async function flushAmsg2AfterReenable(scope?: AmsgGlobalSwitchScope): Pr
   await refreshPushSubscriptionIfMarked();
   await catchUpMissedPushes('startup');
 
+  // Worker 已就绪/重新开启：补放 A10 后台活动的待同步设置（失败仍保留本机底账）。
+  void import('./a10Activity')
+    .then(({ resumePendingA10ActivitySync }) => resumePendingA10ActivitySync({
+      characters: scope?.characters,
+      apiConfig: scope?.apiConfig,
+    }))
+    .catch(() => {});
+
   if (scope?.characters && scope.userProfile && scope.groups) {
     resumePendingAmsgStateSync({
       characters: scope.characters,

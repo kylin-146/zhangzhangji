@@ -98,7 +98,7 @@ React 之外的接入点（记忆宫殿管线）用 `readStoredDecisionApi()` �
 - **预览不发请求**：`inspectWorldbooks`（角色统计用）不抽签、不召回，也不能发决策请求，语义词条在预览里标成待判断。
 - **云端定时类**：Worker 没有决策模型的凭据，语义判断只能在客户端打包时做完、像关键词命中一样烤进模板。
 - **题目里放什么**：拿词条正文去问太贵（常见每条 300–1500 token，30 条就是上万）。更省的做法是给词条加一个短的「语义触发描述」字段，每条 20–50 token。
-- **新字段波及的地方**：`types.ts` 的 `WorldbookEntryConfig`；`toMountedWorldbook` 的逐字段白名单复制和开关校准；糯米机格式的导入导出（`serializeSullyWorldbook` / `parseStandardWorldbook`）；`apps/WorldbookApp.tsx` 和 `apps/Character.tsx` 的编辑界面；协同工作制作器（`features/collaboration/makers.ts` 的提示词示例、校验、预览、安装）；救援导回 `utils/amsgRescueImport.ts`；`utils/characterStats.ts` 和冷启动快照；`docs/worldbook-management.md` 以及本地与 Worker 逐字一致的那几条测试。
+- **新字段波及的地方**：`types.ts` 的 `WorldbookEntryConfig`；`toMountedWorldbook` 的逐字段白名单复制和开关校准；蟑蟑机格式的导入导出（`serializeSullyWorldbook` / `parseStandardWorldbook`）；`apps/WorldbookApp.tsx` 和 `apps/Character.tsx` 的编辑界面；协同工作制作器（`features/collaboration/makers.ts` 的提示词示例、校验、预览、安装）；救援导回 `utils/amsgRescueImport.ts`；`utils/characterStats.ts` 和冷启动快照；`docs/worldbook-management.md` 以及本地与 Worker 逐字一致的那几条测试。
 - **没定的**：语义命中和关键词命中是任一触发，还是开了语义就不看关键词；按词条开还是按整本开；各词条 `scanDepth` 不同、而一次请求只有一份共享输入，范围怎么取；能不能并进聊天智能语境那一次请求（非聊天入口仍要单独处理）。
 
 ### 群聊轮流模式的接话判断

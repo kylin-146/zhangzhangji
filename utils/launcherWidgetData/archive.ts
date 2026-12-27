@@ -1,5 +1,5 @@
 /**
- * 桌面组件「档案」一组（记忆便利贴、哔哔新动态、学习进度、冒险进度、攻略进度、API 用量）的纯计算和静态预览示例数据。
+ * 桌面组件「档案」一组（记忆便利贴、微博新动态、学习进度、冒险进度、攻略进度、API 用量）的纯计算和静态预览示例数据。
  * 不碰数据库；读法在 utils/launcherWidgetReads/archive.ts，取数 Hook 在 components/launcher/widgetData/archive.ts。
  */
 import type { GuidebookSession } from '../../types';
@@ -49,7 +49,7 @@ export function memoryNoteView(node: MemoryNode, now: number): MemoryNoteView {
     };
 }
 
-// ─── 哔哔新动态 ──────────────────────────────────────────
+// ─── 微博新动态 ──────────────────────────────────────────
 
 export interface FriendFeedWidgetPost {
     author: string;
@@ -59,19 +59,19 @@ export interface FriendFeedWidgetPost {
     createdAt: number;
 }
 /**
- * 跟哔哔整份数据存在同一行（assets 的 friend_feed_v1 的 widgetDigest 字段），写哔哔的事务里顺手算。
+ * 跟微博整份数据存在同一行（assets 的 friend_feed_v1 的 widgetDigest 字段），写微博的事务里顺手算。
  * 桌面只读这一份，省掉整份 JSON 的解析校验和读全部角色。改字段时把 v 加一，旧摘要会被当成缺失重算。
  */
 export interface FriendFeedWidgetDigest {
     v: 1;
-    /** 给你的回复里还没看的条数，与哔哔收件箱同一口径 */
+    /** 给你的回复里还没看的条数，与微博收件箱同一口径 */
     unread: number;
     /** 最新的至多 4 条，新的在前 */
     posts: FriendFeedWidgetPost[];
 }
 export const FRIEND_FEED_WIDGET_POSTS = 4;
 
-/** 与哔哔主页同一套可见规则：停用的同步来源不显示，开了「隐藏真实动态」时不显示同步和外部的帖子。 */
+/** 与微博主页同一套可见规则：停用的同步来源不显示，开了「隐藏真实动态」时不显示同步和外部的帖子。 */
 export function friendFeedWidgetDigest(feed: FriendFeedState): FriendFeedWidgetDigest {
     const hideReal = resolveFriendFeedSettings(feed.settings).hideRealPosts;
     const posts = feed.posts

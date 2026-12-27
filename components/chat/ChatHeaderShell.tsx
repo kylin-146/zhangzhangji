@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CaretLeft, Lightning, Stop } from '@phosphor-icons/react';
+import { ArrowsOutSimple, CaretLeft, Lightning, Stop } from '@phosphor-icons/react';
 import { CharacterBuff, CharacterProfile } from '../../types';
 import TokenImg from '../os/TokenImg';
 import { chatCharacterDisplayName } from '../../utils/characterRemark';
 import { useReducedBlur } from '../../utils/blurPolicy';
 import { probeElementTone, type StatusBarTone } from '../../utils/statusBarToneProbe';
+import type { WeChatInteractionBadge } from '../../utils/wechatInteraction';
 
 /** header 实际只用到这些字段——放宽类型让群聊传合成对象（群名/群头像）复用本组件 */
 type HeaderCharacter = Pick<CharacterProfile, 'id' | 'name' | 'avatar'> & Partial<Pick<CharacterProfile, 'description' | 'chatShowRemark'>> & { activeBuffs?: CharacterBuff[] };
@@ -27,6 +28,8 @@ interface ChatHeaderShellProps {
     isSummarizing: boolean;
     /** 覆盖状态区的「在线」文案（群聊传 "N 成员"）。不传 = 原行为 */
     statusText?: string;
+    /** 微信互动标识，由私聊调用方计算后传入；群聊和未启用互动的角色不传。 */
+    interactionBadges?: readonly WeChatInteractionBadge[];
     /** 可选的附加操作，群聊用来放置“记忆规则”帮助入口。 */
     extraAction?: { label: string; icon: React.ReactNode; onClick: () => void };
     /** 触发按钮图标：生成中想显示"停止"时传 'stop'。不传 = 原行为（闪电） */
@@ -39,6 +42,8 @@ interface ChatHeaderShellProps {
     lastTokenUsage: number | null;
     tokenBreakdown?: TokenBreakdown | null;
     onClose: () => void;
+    /** 私聊可选：把当前会话缩成手机内的悬浮小窗。 */
+    onFloat?: () => void;
     onTriggerAI: () => void;
     onShowCharsPanel: () => void;
     onDeleteBuff?: (buffId: string) => void;
@@ -83,10 +88,12 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
     lastTokenUsage,
     tokenBreakdown,
     onClose,
+    onFloat,
     onTriggerAI,
     onShowCharsPanel,
     onDeleteBuff,
     statusText,
+    interactionBadges,
     extraAction,
     triggerIcon = 'lightning',
     hideTrigger = false,
@@ -367,12 +374,19 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
         </div>
     ) : null;
 
+    const interactionNode = interactionBadges?.length ? <span className="flex max-w-full items-center gap-1 overflow-x-auto" aria-label={`互动标识：${interactionBadges.map(item => item.label).join('、')}`}>
+        {interactionBadges.map(item => <span key={item.id} className="inline-flex shrink-0 items-center gap-0.5 rounded bg-orange-500/15 px-1 text-[10px] text-orange-700" title={item.label}>
+            {item.image ? <TokenImg value={item.image} alt="" className="h-3.5 w-3.5 object-contain" /> : '✦'}{item.label}
+        </span>)}
+    </span> : null;
+
     const renderCenteredInfo = () => (
         <div className="flex w-full min-w-0 max-w-full flex-col items-center text-center">
             <TokenImg value={activeCharacter.avatar} className={`sully-chat-avatar w-10 h-10 object-cover shadow-sm ${avatarRadiusClass}`} alt="avatar" />
             <div className={`sully-chat-name mt-1 font-bold ${primaryTextClass}`}>{chatCharacterDisplayName(activeCharacter)}</div>
             <div className="sully-chat-status flex items-center justify-center gap-2 flex-wrap">
                 {onlineStatusNode}
+                {interactionNode}
             </div>
             {buffs.length > 0 && (
                 <div className="mt-1 min-h-[18px] w-full">
@@ -389,6 +403,7 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
                 <div className={`sully-chat-name font-bold ${primaryTextClass}`}>{chatCharacterDisplayName(activeCharacter)}</div>
                 <div className="sully-chat-status flex items-center gap-2 flex-wrap">
                     {onlineStatusNode}
+                    {interactionNode}
                     {lastTokenUsage && (
                         <div className={`sully-chat-token text-[9px] px-1.5 py-0.5 rounded-md font-mono border ${isDarkHeader ? 'bg-slate-800 text-slate-300 border-white/10' : isPixelHeader ? 'bg-[#fff7ed] text-[#8f674a] border-[#8f674a]/20' : 'bg-slate-100 text-slate-400 border-slate-200'}`} title={tokenBreakdown ? `prompt: ${tokenBreakdown.prompt} | completion: ${tokenBreakdown.completion} | msgs: ${tokenBreakdown.msgCount} | pass: ${tokenBreakdown.pass}` : ''}>
                             {lastTokenUsage} tok
@@ -445,6 +460,11 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
                     {!hideTrigger && <button data-guide="generate" data-icon={triggerIcon} onClick={onTriggerAI} className={`sully-chat-trigger absolute right-0 bottom-2 p-2 ${actionButtonClass}`} title={triggerIcon === 'stop' ? '停止生成' : '触发 AI'}>
                         {triggerIconNode}
                     </button>}
+                    {onFloat && (
+                        <button onClick={onFloat} className={`sully-chat-float absolute ${extraAction ? 'right-20' : 'right-10'} bottom-2 p-2 ${iconButtonClass}`} title="微信悬浮窗" aria-label="微信悬浮窗">
+                            <ArrowsOutSimple className="w-5 h-5" weight="bold" />
+                        </button>
+                    )}
                     {extraAction && (
                         <button onClick={extraAction.onClick} className={`sully-chat-extra-action absolute right-10 bottom-2 p-2 ${iconButtonClass}`} title={extraAction.label} aria-label={extraAction.label}>
                             {extraAction.icon}
@@ -465,6 +485,11 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
                     {extraAction && (
                         <button onClick={extraAction.onClick} className={`sully-chat-extra-action p-2 ml-auto ${iconButtonClass}`} title={extraAction.label} aria-label={extraAction.label}>
                             {extraAction.icon}
+                        </button>
+                    )}
+                    {onFloat && (
+                        <button onClick={onFloat} className={`sully-chat-float p-2 ${extraAction ? '' : 'ml-auto'} ${iconButtonClass}`} title="微信悬浮窗" aria-label="微信悬浮窗">
+                            <ArrowsOutSimple className="w-5 h-5" weight="bold" />
                         </button>
                     )}
                     {!hideTrigger && <button data-guide="generate" data-icon={triggerIcon} onClick={onTriggerAI} className={`sully-chat-trigger p-2 ${extraAction ? '' : 'ml-auto'} ${actionButtonClass}`} title={triggerIcon === 'stop' ? '停止生成' : '触发 AI'}>

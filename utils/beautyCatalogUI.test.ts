@@ -11,7 +11,7 @@ vi.mock('../components/share/BeautyPresetPreview',()=>({default:()=>{mocks.paint
 import BeautyCatalog from '../components/appearance/BeautyCatalog';
 import BeautyTermsEditor from '../components/share/BeautyTermsEditor';
 import { handleLocalBack } from './localBackHandlers';
-const metadata={name:'月光',credit:'作者',platforms:['糯米机美化群'],contact:'',allowRemix:false,allowRedistribute:false,exportVersion:'test',bugFeedback:'welcome' as const,message:'',allowPublicListing:true};
+const metadata={name:'月光',credit:'作者',platforms:['蟑蟑机美化群'],contact:'',allowRemix:false,allowRedistribute:false,exportVersion:'test',bugFeedback:'welcome' as const,message:'',allowPublicListing:true};
 const entries=Array.from({length:13},(_,i)=>({code:'S-'+i.toString(16).padStart(12,'0').toUpperCase(),revision:'a'.repeat(32),sha256:'b'.repeat(64),bytes:100,kind:'chat-decoration' as const,metadata:{...metadata,name:'月光 '+i},categories:['chat','whitebox'],file:'unused.json',cover:'unused.webp'}));
 let root:Root|undefined;
 afterEach(async()=>{await act(async()=>root?.unmount());document.body.innerHTML='';vi.clearAllMocks();});

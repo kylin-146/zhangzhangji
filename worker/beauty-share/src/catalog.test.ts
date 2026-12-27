@@ -11,7 +11,7 @@ import type {Env,Statement} from './types';
 import {parseBeautyCatalog} from '../../../utils/beautyCatalogContract';
 
 const cover='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==';
-const metadata={name:'月光',credit:'作者',platforms:['糯米机美化群'],contact:'',allowRemix:false,allowRedistribute:false,exportVersion:'test',bugFeedback:'welcome',message:'',allowPublicListing:true};
+const metadata={name:'月光',credit:'作者',platforms:['蟑蟑机美化群'],contact:'',allowRemix:false,allowRedistribute:false,exportVersion:'test',bugFeedback:'welcome',message:'',allowPublicListing:true};
 const pack={format:'sullyos-chat-decoration',version:1,name:'月光',parts:{css:'.sully-chat-root{color:red}'}};
 const databases:SQLiteDatabase[]=[];
 afterEach(()=>{databases.splice(0).forEach(db=>db.close());vi.restoreAllMocks();});

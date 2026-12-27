@@ -3,6 +3,7 @@ import type { Message } from '../../types';
 import HtmlCard from './HtmlCard';
 import { type GroupPacketMeta, type PacketReceiptMeta, effectivePacketStatus } from '../../utils/groupChat/redpacket';
 import { isWalletGroupPacket } from '../../utils/groupChat/walletPacket';
+import redPacketIcon from '../../assets/art/icon-redpacket.png';
 
 // 群聊特有的消息内容。群消息经共用的 MessageItem 渲染，这两种内容通过它的 renderCustomBody 插槽套进同一个消息外壳。
 
@@ -19,7 +20,7 @@ export const GroupPacketCard = ({ msg, nameOf, onOpen }: {
         const claimed = meta.packetReceipt === 'claimed';
         return (
             <div className={`sully-chat-card-face px-3 py-2 rounded-xl border text-[11px] flex items-center gap-2 ${claimed ? 'bg-emerald-50 border-emerald-100 text-emerald-600' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
-                <span>🧧</span>
+                <img src={redPacketIcon} alt="" className="h-4 w-4 shrink-0 object-contain" />
                 <span>{meta.claimantName} {claimed ? '领取了' : '退回了'} {meta.senderName} 的红包{claimed && meta.amount != null ? ` ¥${meta.amount}` : ''}</span>
             </div>
         );
@@ -29,10 +30,10 @@ export const GroupPacketCard = ({ msg, nameOf, onOpen }: {
     if (!meta?.packet) {
         return (
             <div className="sully-chat-packet sully-chat-card-face w-60 bg-[#fb923c] text-white p-3 rounded-xl flex items-center gap-3 shadow-md relative overflow-hidden">
-                <div className="text-2xl">🧧</div>
+                <img src={redPacketIcon} alt="" className="h-8 w-8 shrink-0 object-contain" />
                 <div className="z-10">
                     <div className="font-bold text-sm tracking-wide">红包 / 转账</div>
-                    <div className="text-[10px] opacity-90">Sully Pay</div>
+                    <div className="text-[10px] opacity-90">{meta?.packetReceipt ? 'Sully Pay' : ((meta as { amount?: number | string } | undefined)?.amount != null ? `¥${(meta as { amount?: number | string }).amount}` : 'Sully Pay')}</div>
                 </div>
             </div>
         );
@@ -51,7 +52,7 @@ export const GroupPacketCard = ({ msg, nameOf, onOpen }: {
             onClick={() => onOpen?.(msg)}
             className={`sully-chat-packet sully-chat-card-face w-60 p-3 rounded-xl flex items-center gap-3 shadow-md relative overflow-hidden active:scale-95 transition-transform cursor-pointer text-white ${opened ? 'bg-[#f0b48c]' : 'bg-gradient-to-br from-[#fb923c] to-[#f43f5e]'}`}
         >
-            <div className="text-3xl drop-shadow-sm">🧧</div>
+            <img src={redPacketIcon} alt="" className="h-10 w-10 shrink-0 object-contain drop-shadow-sm" />
             <div className="z-10 min-w-0 flex-1 pb-3">
                 <div className="font-bold text-sm tracking-wide truncate">{m.note}</div>
                 <div className="text-[10px] opacity-90">{m.packetType === 'lucky' ? `拼手气红包 · ${m.shares} 份` : `专属红包 · 给 ${nameOf(m.targetId || '')}`}</div>

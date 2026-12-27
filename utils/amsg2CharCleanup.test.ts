@@ -180,6 +180,33 @@ describe('purgeCharCloudState', () => {
       .resolves.toEqual({ status: 'cleared', keys: [] });
   });
 
+  it('删角色时连 A10 云端配置、本机设置条目和待同步底账一起清掉', async () => {
+    const { A10_SETTINGS_KEY, defaultA10Settings, getA10SyncPending, readA10Settings, saveA10Settings } = await import('./a10Activity');
+    const { DB } = await import('./db');
+    const target = charWith({ enabled: true });
+    await DB.saveCharacter(target);
+    const settings = defaultA10Settings(target);
+    settings.roles.forum_post = { enabled: true, intervalMinutes: 240 };
+    await saveA10Settings(target, settings);
+    expect(await getA10SyncPending('char-1')).not.toBeNull();
+
+    const result = await purgeCharCloudState(target);
+
+    expect(ActiveMsgClient.clearClientStateValue).toHaveBeenCalledWith('a10_activity', 'char-1');
+    expect(JSON.parse((await DB.getAsset(A10_SETTINGS_KEY)) || '{}')).not.toHaveProperty('char-1');
+    expect(await getA10SyncPending('char-1')).toBeNull();
+    expect((await readA10Settings(target)).roles.forum_post.enabled).toBe(false);
+    expect(result.status).toBe('cleared');
+  });
+
+  it('A10 云端配置清不掉时返回失败，调用方不得报成已清理', async () => {
+    vi.mocked(ActiveMsgClient.clearClientStateValue).mockRejectedValueOnce(new Error('worker down'));
+
+    const result = await purgeCharCloudState(charWith({ enabled: true }));
+
+    expect(result.status).toBe('failed');
+  });
+
   it('默认走全量清单：每种用途的凭据全删（含云端生成那三行）、在飞的门牌整理也撤', async () => {
     inFlight.current = { jobId: 'job-1', at: Date.now(), snapshotAt: Date.now(), uuid: 'u-plate' };
     await purgeCharCloudState(charWith({ enabled: true }));

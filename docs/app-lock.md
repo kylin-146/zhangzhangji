@@ -1,6 +1,6 @@
 # 应用内锁
 
-角色可以在私聊里锁住糯米机里的某个 App，或者锁住和某个联系人的聊天窗口，时长由角色决定，到点自动解开，角色也可以提前解锁。它不依赖系统接口，网页版、安卓包和 iOS 安装包都有。iOS 安装包里锁系统 App 的方案见 [`ios-screen-time-health.md`](./ios-screen-time-health.md)，两者共用同一套标签和按角色的开关。
+角色可以在私聊里锁住蟑蟑机里的某个 App，或者锁住和某个联系人的聊天窗口，时长由角色决定，到点自动解开，角色也可以提前解锁。它不依赖系统接口，网页版、安卓包和 iOS 安装包都有。iOS 安装包里锁系统 App 的方案见 [`ios-screen-time-health.md`](./ios-screen-time-health.md)，两者共用同一套标签和按角色的开关。
 
 实现：[`utils/appLockParse.ts`](../utils/appLockParse.ts)（标签解析，浏览器与 Worker 共用）、[`utils/appLock.ts`](../utils/appLock.ts)（状态、可锁名单与执行规则）、[`utils/appLockActions.ts`](../utils/appLockActions.ts)（执行与系统消息）、[`utils/appLockPrompt.ts`](../utils/appLockPrompt.ts)（教学与状态文字）、[`utils/appLockChatVisibility.ts`](../utils/appLockChatVisibility.ts)（未读判断）、[`components/os/AppLockScreen.tsx`](../components/os/AppLockScreen.tsx)（遮罩页）、[`components/settings/AppLockSettingsSection.tsx`](../components/settings/AppLockSettingsSection.tsx)（设置板块）。回归测试：同名的 `*.test.ts`，以及 `utils/chatPrompts.appLock.test.ts`、`utils/applyAssistantPostProcessing.appLock.test.ts`。
 
@@ -74,7 +74,7 @@
 ## 锁住之后
 
 - 打开被锁的 App 或聊天窗口时显示遮罩页：谁锁的、留言、倒计时，以及「去找 TA」的入口（上锁的角色自己的窗口也被锁时不显示）。遮罩页底部提示可以在「设置 › 应用锁」里解除。
-- 拦截点收在总渲染入口（[`components/PhoneShell.tsx`](../components/PhoneShell.tsx) 按当前 App 渲染的那一处），以及小屋家园手机里内嵌的聊天和哔哔（[`apps/room3d/HomePhone.tsx`](../apps/room3d/HomePhone.tsx)）。被锁时聊天组件不挂载：它一挂载就会清未读、跑自动回复。拦在渲染处而不是「打开 App」的函数上，是因为通知点击、推送打开、见面返回、恢复通话都不经过那个函数。
+- 拦截点收在总渲染入口（[`components/PhoneShell.tsx`](../components/PhoneShell.tsx) 按当前 App 渲染的那一处），以及小屋家园手机里内嵌的聊天和微博（[`apps/room3d/HomePhone.tsx`](../apps/room3d/HomePhone.tsx)）。被锁时聊天组件不挂载：它一挂载就会清未读、跑自动回复。拦在渲染处而不是「打开 App」的函数上，是因为通知点击、推送打开、见面返回、恢复通话都不经过那个函数。
 - 聊天的装扮试用可以换一个角色预览聊天界面，被锁角色的窗口不给预览（[`apps/Chat.tsx`](../apps/Chat.tsx)），否则锁会被绕过、未读也会被清掉。
 - 被锁的联系人照常收消息、照常计未读、照常弹通知，只是窗口打不开。判断「用户正在和这个人聊天」的几处（[`context/OSContext.tsx`](../context/OSContext.tsx)、家园手机）都把「窗口没被锁」算进去，否则未读会被当成已读吞掉。
 - 群聊不受联系人锁影响。

@@ -3,7 +3,7 @@ import { loadCharacterContextMessages } from '../utils/chatContextRange';
 import React, { useState, useEffect, useRef } from 'react';
 import { useOS } from '../context/OSContext';
 import { DB } from '../utils/db';
-import { GameSession, GameTheme, CharacterProfile, GameLog, GameActionOption, GameSummary } from '../types';
+import { GameSession, GameTheme, GamePlayerMode, CharacterProfile, GameLog, GameActionOption, GameSummary } from '../types';
 import { ContextBuilder } from '../utils/context';
 import { extractContent, extractJson } from '../utils/safeApi';
 import { injectMemoryPalace } from '../utils/memoryPalace/pipeline';
@@ -11,13 +11,26 @@ import { trackEvent } from '../utils/analytics';
 import Modal from '../components/os/Modal';
 import { useConfirmDialog } from '../hooks/useConfirmDialog';
 import { CharacterGroupFilterBar, filterCharactersByGroup, GROUP_FILTER_ALL } from '../components/character/CharacterGroupFilter';
-import { Planet, RocketLaunch, Lightning, LockSimple, DiceFive, Toolbox, FloppyDisk, ArrowsClockwise, DoorOpen } from '@phosphor-icons/react';
+import { Planet, RocketLaunch, Lightning, LockSimple, DiceFive, Toolbox, FloppyDisk, ArrowsClockwise, DoorOpen, Sparkle } from '@phosphor-icons/react';
 import TokenImg from '../components/os/TokenImg';
 import BackButton from '../components/os/BackButton';
 import Switch from '../components/os/Switch';
 import { swallowLiftClick } from '../components/novel/useSegmentMenuGesture';
 import { displayGameLocation } from '../components/game/gameLocation';
 import { createOutputLimitError, isEmptyCompletionAtOutputLimit, MIN_FIXED_OUTPUT_TOKENS } from '../utils/outputLimit';
+import {
+    buildCharacterMemoryLine,
+    buildCharacterProgressLine,
+    buildModeGuidance,
+    buildPartyPromptBlock,
+    buildSessionMemoryLine,
+    getModeLabel,
+    getParticipationCast,
+    resolveParticipation,
+    resolvePlayerMode,
+    TRPG_PLAYER_MODE_HINTS,
+    TRPG_PLAYER_MODE_LABELS,
+} from '../utils/trpgParticipation';
 
 // --- Themes Configuration (Enhanced) ---
 const GAME_THEMES: Record<GameTheme, { bg: string, text: string, accent: string, font: string, border: string, cardBg: string, gradient: string, optionNormal: string, optionChaotic: string, optionEvil: string }> = {
@@ -227,10 +240,14 @@ const GameApp: React.FC = () => {
     const [newDiceDisabled, setNewDiceDisabled] = useState(false);            // 关闭骰子（默认每次直接成功）
     const [newArchiveMode, setNewArchiveMode] = useState<'auto' | 'manual'>('auto');
     const [showArchiveHelp, setShowArchiveHelp] = useState(false);            // 归档模式问号说明
+    // 参与方式：self=玩家本人入队（旧默认），none=无玩家角色自主，character=不额外入队，只代入一个角色
+    const [newPlayerMode, setNewPlayerMode] = useState<GamePlayerMode>('self');
+    const [newControlledCharId, setNewControlledCharId] = useState<string | null>(null);
 
     // Play State
     const [userInput, setUserInput] = useState('');
     const [isTyping, setIsTyping] = useState(false);
+    const [isGeneratingAction, setIsGeneratingAction] = useState(false);
     const [isSummarizing, setIsSummarizing] = useState(false); // 自动总结全屏反馈
     const [showArchived, setShowArchived] = useState(false);    // 已归档剧情折叠展开
     const [expandedSummaries, setExpandedSummaries] = useState<Set<string>>(new Set()); // 每段总结对应原文的展开状态
@@ -295,9 +312,10 @@ const GameApp: React.FC = () => {
     };
 
     // --- Helper: Robust API Call ---
-    const fetchGameAPI = async (prompt: string, maxTokens: number = 8000, members: CharacterProfile[] = [], purpose: string = '跑团回合推进') => {
+    const fetchGameAPI = async (prompt: string, maxTokens: number = 8000, members: CharacterProfile[] = [], purpose: string = '跑团回合推进', includeUser: boolean = true) => {
         const history = [{ role: 'user', content: '请按上述要求继续本轮游戏。' }];
         const messages = members.length ? ContextBuilder.buildGroupWorldbookRequest({ scene: 'apps.trpg', members, user: userProfile, history, scanMessages: [{ role: 'user', content: prompt }],
+            includeUser,
             render: (slots, turns) => [{ role: 'system', content: slots.before + prompt + slots.after }, ...turns],
         }) : [{ role: 'user', content: prompt }];
         const response = await fetch(`${apiConfig.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
@@ -354,12 +372,12 @@ const GameApp: React.FC = () => {
     };
 
     // --- Helper: Build Synchronized Context (Neural Link) ---
-    const buildSyncContext = async (players: CharacterProfile[]) => {
+    const buildSyncContext = async (players: CharacterProfile[], includeUser: boolean = true) => {
         let fullContext = "";
 
         // [优化] 多人同场时，把"用户档案 / 共有世界观 / 被多名角色挂载的世界书"提取到顶部
         // 只铺一次，避免每个角色块里重复贴同一份世界书（去重，省 token 也防串台）。
-        const sharedScene = ContextBuilder.buildGroupSharedScene(players.map(p => ({ ...p, mountedWorldbooks: [] })), userProfile, [], 'apps.trpg');
+        const sharedScene = ContextBuilder.buildGroupSharedScene(players.map(p => ({ ...p, mountedWorldbooks: [] })), userProfile, [], 'apps.trpg', includeUser);
         if (sharedScene.text) {
             fullContext += `${sharedScene.text}\n`;
         }
@@ -370,12 +388,15 @@ const GameApp: React.FC = () => {
             await injectMemoryPalace(p);
             const core = (await ContextBuilder.buildCoreContext({ ...p, mountedWorldbooks: [] }, userProfile, false, undefined, {
                 skipUserProfile: true,
+                excludeUser: !includeUser,
                 skipWorldview: sharedScene.worldviewIsShared,
                 skipWorldbookIds: sharedScene.sharedWorldbookIds,
             }, { worldbookScene: 'apps.trpg' }));
             fullContext += `\n<<< 角色档案: ${p.name} (ID: ${p.id}) >>>\n本档案中的记忆仅属于 ${p.name}，不得挪用为其他角色的经历。\n${core}\n<<< ${p.name} 的角色档案结束 >>>\n`;
 
             // 2. Neural Link: Private Chat Sync
+            // 无玩家/代入角色模式不把用户当作场内参与者，也不注入「和用户玩」的第四面墙提示。
+            if (includeUser) {
             try {
                 const msgs = await loadCharacterContextMessages(p);
                 const privateMsgs = msgs.filter(m => !m.groupId); // Only private chats (Neural Link needs full history)
@@ -424,6 +445,7 @@ ${recentLog}
             } catch (e) {
                 console.error("Sync failed for", p.name, e);
             }
+            }
             fullContext += `<<< 档案结束 >>>\n`;
         }
         return fullContext;
@@ -443,13 +465,18 @@ ${recentLog}
             // 不再限制字数，给足 token 防止半路砍断。
             const prompt = `你是一位资深的 TRPG（桌面跑团）剧本设计师。请按照指定风格，原创一个适合开团的世界观设定。
 **风格基调**: ${worldStyle}
-${worldIdea.trim() ? `**玩家的灵感/想法（请务必围绕它发挥）**: ${worldIdea.trim()}` : ''}
+${worldIdea.trim() ? `**补充灵感/想法（请务必围绕它发挥）**: ${worldIdea.trim()}` : ''}
+${newPlayerMode === 'self'
+    ? '**参与方式**: 玩家本人入队，另有角色队友。'
+    : newPlayerMode === 'none'
+        ? '**参与方式**: 本局没有玩家，只有角色参与。'
+        : '**参与方式**: 玩家不额外入队，只代入其中一个角色。'}
 
 请严格按下面的纯文本格式输出，**不要用 JSON，不要代码块，不要额外说明**：
 
 标题：<一个有吸引力的剧本标题>
 ===
-<世界观正文。请写充分、生动，篇幅自由不设上限，包含：时代/地点背景与基调氛围、当前世界的核心矛盾或危机、玩家小队的处境与初始目标钩子、一两个可探索的悬念或势力。留足玩家发挥空间，不要写死结局。>`;
+<世界观正文。请写充分、生动，篇幅自由不设上限，包含：时代/地点背景与基调氛围、当前世界的核心矛盾或危机、${newPlayerMode === 'self' ? '玩家小队' : '参演角色们'}的处境与初始目标钩子、一两个可探索的悬念或势力。留足${newPlayerMode === 'self' ? '玩家' : '角色'}发挥空间，不要写死结局。>`;
 
             const data = await fetchGameAPI(prompt, 6000, [], '跑团世界观生成');
             const raw = (extractContent(data) || '').trim();
@@ -470,8 +497,30 @@ ${worldIdea.trim() ? `**玩家的灵感/想法（请务必围绕它发挥）**: 
     // --- Creation Logic ---
     const handleCreateGame = async () => {
 
-        if (!newTitle.trim() || !newWorld.trim() || selectedPlayers.size === 0) {
-            addToast('请填写完整信息并选择至少一名角色', 'error');
+        const mode = newPlayerMode;
+        const players = characters.filter(c => selectedPlayers.has(c.id));
+        const controlledChar = mode === 'character'
+            ? players.find(c => c.id === newControlledCharId)
+            : undefined;
+
+        if (!newTitle.trim() || !newWorld.trim()) {
+            addToast('请填写完整剧本信息', 'error');
+            return;
+        }
+        if (mode === 'self' && players.length === 0) {
+            addToast('请选择至少一名队友', 'error');
+            return;
+        }
+        if (mode === 'none' && players.length < 2) {
+            addToast('无玩家模式至少选择 2 名角色，才能让角色彼此互动', 'error');
+            return;
+        }
+        if (mode === 'character' && players.length === 0) {
+            addToast('请选择参演角色', 'error');
+            return;
+        }
+        if (mode === 'character' && !controlledChar) {
+            addToast('请选择你要代入的角色', 'error');
             return;
         }
         
@@ -484,29 +533,45 @@ ${worldIdea.trim() ? `**玩家的灵感/想法（请务必围绕它发挥）**: 
 
         try {
             const tempId = `game-${Date.now()}`;
-            const players = characters.filter(c => selectedPlayers.has(c.id));
-            
+
             // Build Context with Sync
-            const playerContext = await buildSyncContext(players);
+            const playerContext = await buildSyncContext(players, mode === 'self');
+            const modeGuidance = buildModeGuidance(mode, controlledChar);
+            const openingInstruction = mode === 'self'
+                ? '**先有世界，再有人**——开场不要围着玩家转，而是把舞台和危机铺开。'
+                : mode === 'none'
+                    ? '本局没有玩家。开场先把世界、危机和角色之间的关系铺开，让角色自己开始行动。'
+                    : `本局没有额外的玩家角色。开场把世界和 **${controlledChar?.name}** 的处境铺开，但不要替 ${controlledChar?.name} 做决定或写 TA 的台词。`;
+            const reactionInstruction = mode === 'self'
+                ? '请务必参考【神经链接】中的私聊状态来决定他们的态度；同时让每个角色展现自己的性格与目的，而不是一上来就众星捧月地讨好玩家。'
+                : mode === 'character'
+                    ? `请参考角色档案中的性格、目的与关系；不要替 ${controlledChar?.name} 做决定或写 TA 的台词；其他角色可以有自己的目的，不要围着 TA 转。`
+                    : '请参考角色档案中的性格、目的与关系；让角色们自然互动，不要等待玩家输入。';
+            const initialOptionsInstruction = mode === 'none'
+                ? '本局没有玩家，不要生成等待玩家选择的行动选项；suggested_actions 必须返回空数组。'
+                : `给出三个${mode === 'character' ? `${controlledChar?.name}（由玩家操控）` : '玩家'}可以采取的行动选项${newDiceDisabled ? '（本场未启用骰子，行动默认顺利成功，选项可以是各种有趣的方向）' : '（每个选项执行时都会自动骰 D20 判定，因此选项应是"有成败风险的尝试"而非必然成功的动作）'}。`;
 
             // Generate Prologue Prompt
             const prompt = `### TRPG 序章生成 (Game Start)
 **剧本标题**: ${newTitle}
 **世界观设定**: ${newWorld}
-**玩家**: ${userProfile.name}
-**队友**: ${players.map(p => p.name).join(', ')}
 
-### 角色数据 (包含私聊记忆)
+### 冒险小队 (The Party)
+${buildPartyPromptBlock(mode, players, userProfile, controlledChar)}
+
+${modeGuidance ? `### 参与方式规则\n${modeGuidance}\n` : ''}
+### 角色数据${mode === 'self' ? ' (包含私聊记忆)' : ' (角色档案)'}
 ${playerContext}
 
 ### 任务
 你现在是 **Game Master (GM)**。请为这个冒险故事生成一个**精彩的开场 (Prologue)**。
-1. **剧情描述**: 描述这个世界正在发生什么、小队所处的环境与正在逼近的事件。**先有世界，再有人**——开场不要围着玩家转，而是把舞台和危机铺开。
-2. **角色反应**: 简要描述队友们的初始状态或第一句台词。请**务必**参考【神经链接】中的私聊状态来决定他们的态度；同时让每个角色展现**自己的性格与目的**，而不是一上来就众星捧月地讨好玩家。
-3. **初始选项**: 给出三个玩家可以采取的行动选项${newDiceDisabled ? '（本场未启用骰子，玩家行动默认顺利成功，选项可以是各种有趣的方向）' : '（每个选项玩家执行时都会自动骰 D20 判定，因此选项应是"有成败风险的尝试"而非必然成功的动作）'}。
+1. **剧情描述**: 描述这个世界正在发生什么、小队所处的环境与正在逼近的事件。${openingInstruction}
+2. **角色反应**: 简要描述${mode === 'self' ? '队友们' : '角色们'}的初始状态或第一句台词。${reactionInstruction}
+3. **初始选项**: ${initialOptionsInstruction}
 
 ### 一致性自检 (Consistency Check)
 输出前，请在心里核对：每个角色的台词/行为是否**只**来自 TA 自己的"角色档案"（性格、记忆、印象）？严禁把某个角色的记忆、口癖或人设安到另一个角色身上（防止"串台"）。
+${mode === 'character' ? `\n**输出角色限制**: characters 数组只写其他角色的初始行动和台词，绝不要写 ${controlledChar?.name} 的行动/台词。\n` : ''}
 
 ### 输出格式 (Strict JSON)
 {
@@ -522,7 +587,7 @@ ${playerContext}
   ]
 }`;
 
-            const data = await fetchGameAPI(prompt, 8000, players, '跑团开局');
+            const data = await fetchGameAPI(prompt, 8000, players, '跑团开局', mode === 'self');
             const rawContent = extractContent(data);
             if (!rawContent) throw new Error('AI 返回了空响应');
 
@@ -544,6 +609,7 @@ ${playerContext}
                     for (const charAct of res.characters) {
                         const char = players.find(p => p.id === charAct.charId || p.name === charAct.charId);
                         if (char) {
+                            if (mode === 'character' && char.id === controlledChar?.id) continue;
                             initialLogs.push({
                                 id: `init-char-${char.id}`,
                                 role: 'character',
@@ -571,6 +637,8 @@ ${playerContext}
                 theme: newTheme,
                 worldSetting: newWorld,
                 playerCharIds: Array.from(selectedPlayers),
+                playerMode: mode,
+                ...(mode === 'character' && controlledChar ? { controlledCharId: controlledChar.id } : {}),
                 logs: initialLogs,
                 status: {
                     location: res?.startLocation || '',
@@ -579,7 +647,7 @@ ${playerContext}
                     gold: 0,
                     inventory: []
                 },
-                suggestedActions: res?.suggested_actions || [],
+                suggestedActions: mode === 'none' ? [] : (res?.suggested_actions || []),
                 diceDisabled: newDiceDisabled,
                 archiveMode: newArchiveMode,
                 createdAt: Date.now(),
@@ -594,6 +662,7 @@ ${playerContext}
                 theme: newTheme,
                 dice: newDiceDisabled ? '关' : '开',
                 archiveMode: newArchiveMode,
+                playerMode: mode,
             });
 
             // Reset form
@@ -602,6 +671,8 @@ ${playerContext}
             setWorldIdea('');
             setNewDiceDisabled(false);
             setNewArchiveMode('auto');
+            setNewPlayerMode('self');
+            setNewControlledCharId(null);
             setSelectedPlayers(new Set());
 
         } catch (e: any) {
@@ -637,9 +708,19 @@ ${playerContext}
     };
 
     // --- Gameplay Logic ---
-    const handleAction = async (actionText: string, isReroll: boolean = false) => {
+    const handleAction = async (
+        actionText: string,
+        isReroll: boolean = false,
+        options?: { hideUserLog?: boolean },
+    ) => {
 
         if (!activeGame || !apiConfig.apiKey) return;
+
+        const participation = resolveParticipation(activeGame, characters);
+        const mode = participation.mode;
+        const controlledChar = participation.controlled;
+        const isNoPlayerMode = mode === 'none';
+        const hideUserLog = options?.hideUserLog ?? isNoPlayerMode;
 
         let contextLogs = activeGame.logs;
         let updatedGame = activeGame;
@@ -648,28 +729,36 @@ ${playerContext}
         if (!isReroll) {
             const isSystemAction = actionText.startsWith('[System');
             // [优化] 每个玩家行动默认自动骰一颗 D20（不再需要主动点骰子）。
-            // 系统消息不骰点；用户在设置里关闭骰子时也不骰点。
-            if (!isSystemAction && actionText.trim() && !activeGame.diceDisabled) {
+            // 系统消息、无玩家推进不骰点；用户在设置里关闭骰子时也不骰点。
+            if (!hideUserLog && !isSystemAction && actionText.trim() && !activeGame.diceDisabled) {
                 currentRoll = rollD20();
                 setLastRoll(currentRoll);
                 addToast(`D20 = ${currentRoll} · ${rollFlavor(currentRoll)}`, 'info');
             }
 
-            // Standard Action: Append user log
-            const userLog: GameLog = {
-                id: `log-${Date.now()}`,
-                role: isSystemAction ? 'system' : 'player',
-                speakerName: userProfile.name,
-                content: actionText,
-                timestamp: Date.now(),
-                diceRoll: currentRoll ? { result: currentRoll, max: 20 } : undefined
-            };
+            if (!hideUserLog) {
+                // Standard Action: Append user log.
+                // 代入角色时代入角色的名字会作为行动者，用户不会额外出现在故事里。
+                const actorName = mode === 'character' ? (controlledChar?.name || '玩家代入角色') : userProfile.name;
+                const userLog: GameLog = {
+                    id: `log-${Date.now()}`,
+                    role: isSystemAction ? 'system' : 'player',
+                    speakerName: actorName,
+                    ...(mode === 'character' && controlledChar ? { controlledCharId: controlledChar.id } : {}),
+                    content: actionText,
+                    timestamp: Date.now(),
+                    diceRoll: currentRoll ? { result: currentRoll, max: 20 } : undefined
+                };
 
-            const updatedLogs = [...activeGame.logs, userLog];
-            updatedGame = { ...activeGame, logs: updatedLogs, lastPlayedAt: Date.now(), suggestedActions: [] }; // Clear options while thinking
-            setActiveGame(updatedGame);
-            await DB.saveGame(updatedGame);
-            contextLogs = updatedLogs;
+                const updatedLogs = [...activeGame.logs, userLog];
+                updatedGame = { ...activeGame, logs: updatedLogs, lastPlayedAt: Date.now(), suggestedActions: [] }; // Clear options while thinking
+                setActiveGame(updatedGame);
+                await DB.saveGame(updatedGame);
+                contextLogs = updatedLogs;
+            } else if (isNoPlayerMode) {
+                updatedGame = { ...activeGame, lastPlayedAt: Date.now(), suggestedActions: [] };
+                setActiveGame(updatedGame);
+            }
         }
 
         setUserInput('');
@@ -680,16 +769,17 @@ ${playerContext}
         try {
             // 2. Build Context WITH RELATIONSHIP SYNC
             const players = characters.filter(c => activeGame.playerCharIds.includes(c.id));
-            const playerContext = await buildSyncContext(players);
+            const playerContext = await buildSyncContext(players, mode === 'self');
+            const statusOwner = mode === 'self' ? '玩家' : '小队';
 
             // 3. Build Status Warning
             let statusWarning = "";
-            if (activeGame.status.health <= 30) statusWarning += "\n[WARNING: LOW HP] 玩家濒临死亡，请描述极度的虚弱、伤痛、视野模糊或濒死体验。\n";
-            if (activeGame.status.sanity <= 30) statusWarning += "\n[WARNING: LOW SAN] 玩家理智崩溃中，请描述疯狂、幻听、幻视或不可名状的恐惧。\n";
+            if (activeGame.status.health <= 30) statusWarning += `\n[WARNING: LOW HP] ${statusOwner}濒临死亡，请描述极度的虚弱、伤痛、视野模糊或濒死体验。\n`;
+            if (activeGame.status.sanity <= 30) statusWarning += `\n[WARNING: LOW SAN] ${statusOwner}理智濒临崩溃，请描述疯狂、幻听、幻视或不可名状的恐惧。\n`;
             
             let gameOverTrigger = "";
             if (activeGame.status.health <= 0 || activeGame.status.sanity <= 0) {
-                gameOverTrigger = "\n[GAME OVER TRIGGER] 玩家的生命值或理智值已归零。请生成一个悲惨或疯狂的结局 (Bad Ending)，结束本次冒险。\n";
+                gameOverTrigger = `\n[GAME OVER TRIGGER] ${statusOwner}的生命值或理智值已归零。请生成一个悲惨或疯狂的结局 (Bad Ending)，结束本次冒险。\n`;
             }
 
             // [优化] 历史记录：已归档的旧剧情用「前情提要」总结代替，未归档日志保留原文，
@@ -705,12 +795,25 @@ ${playerContext}
                 : '';
             const activeLogText = contextLogs.filter(l => !l.archived).map(serializeLog).join('\n');
 
-            // 当前这步行动的判定提示：开了骰子按 D20 裁定；关了骰子默认直接成功
-            const rollInstruction = currentRoll
-                ? `\n### 本回合判定\n玩家这次行动掷出了 **D20 = ${currentRoll}（${rollFlavor(currentRoll)}）**。请据此裁定行动的成败与代价：20=出乎意料的大成功，1=灾难性大失败，高分顺利、低分受挫。让结果自然融入叙事，不要直接复述数字。\n`
-                : (activeGame.diceDisabled
-                    ? `\n### 判定模式\n本场冒险未启用骰子，玩家的行动默认视为顺利成功（除非剧情逻辑上明显不可能）。请直接推进正向结果，不要用随机失败打断节奏。\n`
-                    : '');
+            // 当前这步行动的判定提示：开了骰子按 D20 裁定；关了骰子默认直接成功。
+            // 无玩家推进没有玩家行动，也不使用玩家骰点。
+            const actingLabel = mode === 'character' ? `玩家代入的${controlledChar?.name || '角色'}` : '玩家';
+            const rollInstruction = isNoPlayerMode
+                ? ''
+                : currentRoll
+                    ? `\n### 本回合判定\n${actingLabel}这次行动掷出了 **D20 = ${currentRoll}（${rollFlavor(currentRoll)}）**。请据此裁定行动的成败与代价：20=出乎意料的大成功，1=灾难性大失败，高分顺利、低分受挫。让结果自然融入叙事，不要直接复述数字。\n`
+                    : (activeGame.diceDisabled
+                        ? `\n### 判定模式\n本场冒险未启用骰子，${actingLabel}的行动默认视为顺利成功（除非剧情逻辑上明显不可能）。请直接推进正向结果，不要用随机失败打断节奏。\n`
+                        : '');
+
+            const modeGuidance = buildModeGuidance(mode, controlledChar);
+            const actingName = mode === 'character' ? (controlledChar?.name || '指定角色') : '玩家';
+            const partyWord = mode === 'none' ? '角色们' : '队友们';
+            const stateDescription = mode === 'self'
+                ? '这是一群真实的朋友（基于神经链接中的私聊关系）在一起玩跑团游戏。'
+                : mode === 'character'
+                    ? `玩家只代入 ${actingName}，其他角色由你扮演；这是一群角色之间共同经历的故事，没有额外的玩家。`
+                    : '这是一群角色组成的冒险队伍，正在同一个世界里自行行动；没有玩家参与。';
 
             const prompt = `### TRPG 跑团模式: ${activeGame.title}
 **当前剧本**: ${activeGame.worldSetting}
@@ -725,43 +828,58 @@ ${statusWarning}
 ${gameOverTrigger}
 
 ### 冒险小队 (The Party)
-1. **${userProfile.name}** (玩家/User)
-${players.map(p => `2. **${p.name}** (ID: ${p.id}) - 你的队友`).join('\n')}
+${buildPartyPromptBlock(mode, players, userProfile, controlledChar)}
 
-### 角色档案 & 神经链接 (Character Sheets & Neural Links)
+### 角色档案${mode === 'self' ? ' & 神经链接 (Character Sheets & Neural Links)' : ' (Character Sheets)'}
 ${playerContext}
 
 ${recapBlock}### 冒险记录 (Recent Log)
 ${activeLogText}
-${rollInstruction}
+${rollInstruction}${mode === 'none' ? '\n### 本轮指令\n请继续推进下一轮角色之间的互动，不要让角色等待玩家；从【冒险记录】的末尾自然接续。\n' : ''}
 ### GM 指令 (Game Master Instructions)
 你现在是这场跑团游戏的 **主持人 (GM)**。
-**现在的状态**：这是一群真实的朋友（基于神经链接中的私聊关系）在一起玩跑团游戏。
+**现在的状态**：${stateDescription}
 
+${modeGuidance ? `### 参与方式规则\n${modeGuidance}\n` : ''}
 **请遵循以下法则**：
 1. **全员「入戏」 (Roleplay First)**:
-   - 队友们是活生生的冒险者，但同时也带着私聊时的记忆和情感。
+   - ${partyWord}是活生生的冒险者，${mode === 'self' ? '但同时也带着私聊时的记忆和情感' : '带着自己的性格、记忆和立场'}。
    - **拒绝机械感**: 他们应该主动观察环境、吐槽现状、互相开玩笑。
-   - **私聊影响 (关键)**: 请根据【神经链接】中的“关系温度”和“最近话题”来调整每个角色的反应。
-   - **队内互动**: 队友之间也可以有互动（比如A吐槽B的计划）。
+   - ${mode === 'self'
+        ? '**私聊影响 (关键)**: 请根据【神经链接】中的“关系温度”和“最近话题”来调整每个角色的反应。'
+        : mode === 'character'
+            ? `**独立演绎**: ${actingName} 的行动只由玩家输入，你只演其他角色，不要让其他角色都围着 ${actingName} 转。`
+            : '**独立演绎**: 角色们主动行动、对话、互相试探，不要等待任何外部玩家。'}
+   - **队内互动**: ${partyWord}之间也可以有互动（比如A吐槽B的计划）。
 
 2. **去玩家中心 · 让世界自己转 (关键)**:
-   - **拒绝修罗场**: 队友们不是来讨好/争抢玩家的 NPC。不要让所有人都把注意力黏在玩家身上、抢着对玩家示好。
-   - **各有所图**: 每个角色都带着**自己的目的、立场和情绪**行动，可以分歧、可以自顾自做事、可以暂时忽略玩家。
+   - **拒绝修罗场**: ${mode === 'self'
+        ? '队友们不是来讨好/争抢玩家的 NPC。不要让所有人都把注意力黏在玩家身上、抢着对玩家示好。'
+        : mode === 'character'
+            ? `其他角色不是来讨好/争抢 ${actingName} 的 NPC。不要让所有人都围着 ${actingName} 转或抢着示好。`
+            : '角色们不是来讨好/争抢某个人、或围着某个人转的 NPC。'}
+   - **各有所图**: 每个角色都带着**自己的目的、立场和情绪**行动，可以分歧、可以自顾自做事、可以暂时忽略${mode === 'self' ? '玩家' : mode === 'character' ? actingName : '其他人'}。
    - **因地制宜**: 同一个角色在战斗、社交、独处、危机等不同环境下应表现出**不同侧面**，而非一套反应走到底。
-   - **剧情自驱**: 世界有自己的节奏——即使玩家什么都不做，也会有事件发生、势力推进、NPC 行动。主动推动主线。
+   - **剧情自驱**: 世界有自己的节奏——即使${mode === 'self' ? '玩家什么都不做' : mode === 'character' ? '玩家暂时不输入行动' : '角色们暂时没有大动作'}，也会有事件发生、势力推进、NPC 行动。主动推动主线。
 
 3. **硬核 GM 风格**:
    - **制造冲突**: 不要让旅途一帆风顺。安排陷阱、突发战斗、尴尬的社交场面、或者道德困境。
    - **环境描写**: 描述光影、气味、声音，营造沉浸感。
-   - **骰点判定**: 严格依据【本回合判定】的 D20 结果裁定成败，骰得低就要有真实代价。
+   - **骰点判定**: ${mode === 'none'
+        ? '本模式没有玩家骰点；需要判断角色行动是否成功时，由你在叙事中合理决定，不要等待玩家掷骰。'
+        : '严格依据【本回合判定】的 D20 结果裁定成败，骰得低就要有真实代价。'}
    - **Markdown 排版**: 请在 \`gm_narrative\` 和 \`dialogue\` 中**积极使用 Markdown**。例如：使用 **加粗** 强调重点，使用 *斜体* 描述动作。
 
 4. **生成选项 (Action Options)**:
-   - 请根据当前局势，为玩家提供 3 个可选的行动建议（玩家选择后都会自动骰 D20，因此选项应是有成败风险的尝试）。
+   - ${mode === 'none'
+        ? '本局没有玩家。不要生成等待玩家选择的行动选项；suggested_actions 必须返回空数组。'
+        : mode === 'character'
+            ? `为玩家代入的 ${actingName} 提供 3 个可选的下一步行动（由玩家决定，每个选项选择后都会自动骰 D20，因此应是有成败风险的尝试）。`
+            : '请根据当前局势，为玩家提供 3 个可选的行动建议（玩家选择后都会自动骰 D20，因此选项应是有成败风险的尝试）。'}
 
 ### 一致性自检 (Consistency Check)
 输出前请最后核对一遍：每个角色的台词、记忆、口癖、性格是否**严格来自 TA 各自的"角色档案"**？绝不能把一个角色的记忆/人设/经历安到另一个角色身上（防止"串台"）。如发现串台，请改正后再输出。
+${mode === 'character' ? `\n**输出角色限制**: characters 数组中绝不要包含 ${actingName}；你只输出其他角色的行动与台词。\n` : ''}
 
 ### 输出格式 (Strict JSON)
 请仅输出 JSON，不要包含 Markdown 代码块。
@@ -786,7 +904,7 @@ ${rollInstruction}
   ]
 }`;
 
-            const data = await fetchGameAPI(prompt, 8000, players, '跑团回合推进');
+            const data = await fetchGameAPI(prompt, 8000, players, '跑团回合推进', mode === 'self');
             const rawContent = extractContent(data);
             if (!rawContent) throw new Error('AI 返回了空响应');
 
@@ -811,6 +929,8 @@ ${rollInstruction}
                     for (const charAct of res.characters) {
                         const char = players.find(p => p.id === charAct.charId || p.name === charAct.charId);
                         if (char) {
+                            // 玩家代入的角色只能由玩家自己行动，不能同时被 GM 代理演出。
+                            if (mode === 'character' && char.id === controlledChar?.id) continue;
                             const combinedContent = `*${charAct.action || ''}* \n"${charAct.dialogue || ''}"`;
                             newLogs.push({
                                 id: `char-${Date.now()}-${Math.random()}`,
@@ -844,7 +964,7 @@ ${rollInstruction}
                 ...updatedGame,
                 logs: [...contextLogs, ...newLogs],
                 status: newStatus,
-                suggestedActions: res?.suggested_actions || []
+                suggestedActions: mode === 'none' ? [] : (res?.suggested_actions || [])
             };
             
             setActiveGame(finalGame);
@@ -862,6 +982,67 @@ ${rollInstruction}
         }
     };
 
+    // --- 无玩家模式：只让 GM 推进角色之间的下一轮，不伪造玩家行动 ---
+    const handleAiAdvance = async () => {
+        if (!activeGame || isTyping || isGeneratingAction) return;
+        const participation = resolveParticipation(activeGame, characters);
+        if (participation.mode !== 'none') return;
+        if (!apiConfig.apiKey) {
+            addToast('请先配置 API Key', 'error');
+            return;
+        }
+        await handleAction('[System] 请继续推进下一轮角色之间的互动，不要让角色等待玩家。', false, { hideUserLog: true });
+    };
+
+    // --- 输入框里的 AI 生成：只把一条行动建议填进草稿，不提交、不骰点、不写日志 ---
+    const handleGenerateActionDraft = async () => {
+        if (!activeGame || isTyping || isGeneratingAction) return;
+        const participation = resolveParticipation(activeGame, characters);
+        if (participation.mode === 'none') return;
+        if (!apiConfig.apiKey) {
+            addToast('请先配置 API Key 才能让 AI 生成行动', 'error');
+            return;
+        }
+
+        const mode = participation.mode;
+        const controlled = participation.controlled;
+        const players = getParticipationCast(activeGame, characters);
+        const actorName = mode === 'character' ? (controlled?.name || '指定角色') : userProfile.name;
+        const actorProfile = mode === 'character'
+            ? `角色：${controlled?.name || '指定角色'}；${controlled?.description || controlled?.systemPrompt || '没有额外简介'}`
+            : `玩家：${userProfile.name}；${userProfile.bio || '没有额外简介'}`;
+        const recent = activeGame.logs
+            .filter(log => !log.archived && log.role !== 'system')
+            .slice(-12)
+            .map(log => {
+                const who = log.role === 'gm' ? 'GM' : (log.speakerName || (log.role === 'player' ? actorName : '角色'));
+                return `[${who}]: ${log.content}`;
+            })
+            .join('\n');
+        const options = (activeGame.suggestedActions || []).map(option => option.label).join(' / ');
+
+        setIsGeneratingAction(true);
+        try {
+            const data = await fetchGameAPI(
+                `### TRPG 行动草稿 (不是新回合)\n**剧本**: ${activeGame.title}\n**当前场景**: ${displayGameLocation(activeGame.status.location) || '未定'}\n**当前行动者**: ${actorName}\n**当前行动者资料**: ${actorProfile}\n\n### 最近剧情\n${recent || '（开场）'}\n\n### 已有行动建议 (可选参考)\n${options || '（暂无）'}\n\n请为当前行动者写一条可以直接发进输入框的下一步行动或台词。要求：承接当前场景，体现当前行动者的性格；只写行动者想怎么做/想说什么，不要替 GM 写结果、旁白或其它角色；不要解释规则；不要超过 80 字。只输出 JSON：{"action":"..."}`,
+                500,
+                players,
+                'AI 生成行动',
+                mode === 'self',
+            );
+            const raw = extractContent(data) || '';
+            const parsed = extractJson(raw);
+            const draft = typeof parsed?.action === 'string' ? parsed.action.trim() : raw.trim().replace(/^["“]|["”]$/g, '');
+            if (!draft) throw new Error('AI 没有生成行动');
+            setUserInput(draft.slice(0, 180));
+            addToast('AI 已生成行动草稿，可修改后再发送', 'success');
+        } catch (e: any) {
+            addToast(`生成行动失败: ${e.message}`, 'error');
+        } finally {
+            setIsGeneratingAction(false);
+        }
+    };
+
     // --- 自动总结 (每累积 AUTO_SUMMARY_THRESHOLD 条未归档日志触发一次) ---
     // 把旧剧情压缩成小说式「前情提要」，归档折叠原文（不删除），并把总结小卡片
     // 发送到参与角色的记忆与聊天上下文里。
@@ -876,7 +1057,7 @@ ${rollInstruction}
         setIsSummarizing(true);
         try {
             const players = characters.filter(c => game.playerCharIds.includes(c.id));
-            const playerNames = players.map(p => p.name).join('、');
+            const mode = resolvePlayerMode(game);
             const prevRecap = (game.summaries || []).map((s, i) => `【第${i + 1}段】${s.content}`).join('\n');
 
             const logText = toArchive.map(l => {
@@ -896,7 +1077,7 @@ ${logText}
 
 直接输出总结正文：`;
 
-            const data = await fetchGameAPI(prompt, MIN_FIXED_OUTPUT_TOKENS, players, '跑团前情总结');
+            const data = await fetchGameAPI(prompt, MIN_FIXED_OUTPUT_TOKENS, players, '跑团前情总结', mode === 'self');
             let summaryText = (extractContent(data) || '').trim();
             if (!summaryText) summaryText = '（这段冒险继续推进了剧情）';
 
@@ -925,12 +1106,11 @@ ${logText}
             if (game.archiveMode === 'auto') {
                 const now = new Date();
                 const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-                const cardLine = `和【${playerNames}】一起玩《${game.title}》TRPG，${summaryText}`;
                 for (const p of players) {
                     const mem = {
                         id: `mem-${Date.now()}-${Math.random()}`,
                         date: dateStr,
-                        summary: cardLine,
+                        summary: buildCharacterMemoryLine(mode, players, p.id, game.title, summaryText),
                         mood: 'fun'
                     };
                     updateCharacter(p.id, { memories: [...(p.memories || []), mem] });
@@ -938,7 +1118,7 @@ ${logText}
                         charId: p.id,
                         role: 'system',
                         type: 'text',
-                        content: `[TRPG 进度卡: 你正和${playerNames}玩《${game.title}》。${summaryText}]`
+                        content: buildCharacterProgressLine(mode, players, p.id, game.title, summaryText)
                     });
                 }
                 addToast('已自动总结并归档（已同步到角色聊天）', 'success');
@@ -955,6 +1135,7 @@ ${logText}
 
     const handleReroll = async () => {
         if (!activeGame || isTyping) return;
+        if (resolvePlayerMode(activeGame) === 'none') return;
         
         // Find index of last user/system action
         const logs = activeGame.logs;
@@ -1063,6 +1244,7 @@ ${logText}
         try {
             const players = characters.filter(c => activeGame.playerCharIds.includes(c.id));
             const playerNames = players.map(p => p.name).join('、');
+            const mode = resolvePlayerMode(activeGame);
             // Increase log context for summary
             const logText = activeGame.logs.slice(-30).map(l => `${l.role}: ${l.content}`).join('\n');
             
@@ -1072,12 +1254,12 @@ Logs:
 ${logText}
 Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆"). No preamble.`;
 
-            const data = await fetchGameAPI(prompt, 8000, players, '跑团结局结算');
+            const data = await fetchGameAPI(prompt, 8000, players, '跑团结局结算', mode === 'self');
             let summary = extractContent(data) || '进行了一场冒险';
             summary = summary.replace(/[。\.]$/, ''); // Remove trailing dot
 
-            // Format: 【角色名们】和【用户名】一起玩了xxx，发生了xxxx
-            const memoryContent = `【${playerNames}】和【${userProfile.name}】一起玩了《${activeGame.title}》，发生了${summary}`;
+            // self 模式保留原来的「角色们和用户」；无玩家/代入角色模式只有角色参与。
+            const memoryContent = buildSessionMemoryLine(mode, playerNames, activeGame.title, summary, userProfile.name);
             
             // Format: YYYY-MM-DD
             const now = new Date();
@@ -1144,17 +1326,18 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
         setIsForwarding(true);
         try {
             const players = characters.filter(c => activeGame.playerCharIds.includes(c.id));
+            const mode = resolvePlayerMode(activeGame);
             // 按剧情原顺序取选中的日志（排除纯系统占位）
             const selected = activeGame.logs.filter(l => selectedLogIds.has(l.id) && l.role !== 'system');
             const excerpt = selected.map(l => ({
                 role: l.role,
-                speaker: l.role === 'gm' ? 'GM' : (l.speakerName || (l.role === 'player' ? userProfile.name : '')),
+                speaker: l.role === 'gm' ? 'GM' : (l.speakerName || (l.role === 'player' && mode === 'self' ? userProfile.name : '')),
                 text: l.content,
             }));
             const trpg = {
                 gameTitle: activeGame.title,
                 theme: activeGame.theme,
-                userName: userProfile.name,
+                ...(mode === 'self' ? { userName: userProfile.name } : {}),
                 partyNames: players.map(p => p.name),
                 excerpt,
                 count: excerpt.length,
@@ -1268,7 +1451,12 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                                 
                                 <div className="relative z-10 flex flex-col gap-2">
                                     <div className="flex justify-between items-start">
-                                        <h3 className={`font-bold text-lg text-white leading-tight drop-shadow-md font-serif`}>{g.title}</h3>
+                                        <div className="min-w-0">
+                                            <h3 className={`font-bold text-lg text-white leading-tight drop-shadow-md font-serif`}>{g.title}</h3>
+                                            {resolvePlayerMode(g) !== 'self' && (
+                                                <span className="mt-1 inline-flex rounded-full border border-white/20 bg-black/20 px-2 py-0.5 text-[9px] text-white/75">{getModeLabel(g, characters)}</span>
+                                            )}
+                                        </div>
                                         <span className={`text-[10px] px-2 py-0.5 rounded border border-white/20 text-white/80 uppercase font-mono tracking-wider bg-black/20`}>{g.theme}</span>
                                     </div>
                                     
@@ -1342,8 +1530,34 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
             horror: { label: '恐怖', en: 'HORROR', gradient: 'from-red-800 to-black' },
             modern: { label: '现代', en: 'MODERN', gradient: 'from-sky-500 to-slate-700' },
         };
-        const canStart = newTitle.trim() && newWorld.trim() && selectedPlayers.size > 0;
+        const controlledCharacters = characters.filter(c => selectedPlayers.has(c.id));
+        const canStart = Boolean(newTitle.trim() && newWorld.trim()) && (
+            newPlayerMode === 'self'
+                ? selectedPlayers.size > 0
+                : newPlayerMode === 'none'
+                    ? selectedPlayers.size >= 2
+                    : controlledCharacters.length > 0 && !!newControlledCharId && selectedPlayers.has(newControlledCharId)
+        );
         const playerChars = filterCharactersByGroup(characters, characterGroups, playerGroupId); // 邀请队友：按分组筛选后的候选
+        const selectPlayerMode = (mode: GamePlayerMode) => {
+            setNewPlayerMode(mode);
+            if (mode === 'character' && (!newControlledCharId || !selectedPlayers.has(newControlledCharId))) {
+                setNewControlledCharId(selectedPlayers.size > 0 ? Array.from(selectedPlayers)[0] : null);
+            } else if (mode !== 'character') {
+                setNewControlledCharId(null);
+            }
+        };
+        const togglePlayerSelection = (id: string) => {
+            const next = new Set(selectedPlayers);
+            if (next.has(id)) {
+                next.delete(id);
+                if (newControlledCharId === id) setNewControlledCharId(null);
+            } else {
+                next.add(id);
+                if (newPlayerMode === 'character' && !newControlledCharId) setNewControlledCharId(id);
+            }
+            setSelectedPlayers(next);
+        };
         return (
             <div className="h-full w-full bg-[#0a0a0a] text-white flex flex-col font-sans relative overflow-hidden">
                 {/* Ambient Background */}
@@ -1424,6 +1638,34 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                         </div>
                     </div>
 
+                    {/* 参与方式 */}
+                    <div>
+                        <label className="text-[11px] font-bold text-white/40 uppercase tracking-wider block mb-2">参与方式</label>
+                        <div className="grid grid-cols-3 gap-2">
+                            {(['self', 'none', 'character'] as GamePlayerMode[]).map(mode => {
+                                const active = newPlayerMode === mode;
+                                return (
+                                    <button
+                                        key={mode}
+                                        type="button"
+                                        onClick={() => selectPlayerMode(mode)}
+                                        className={`rounded-xl border p-2.5 text-left transition-all active:scale-95 ${active ? 'border-purple-400 bg-purple-500/15' : 'border-white/10 bg-white/5'}`}
+                                    >
+                                        <div className={`text-[11px] font-bold ${active ? 'text-purple-100' : 'text-white/65'}`}>{TRPG_PLAYER_MODE_LABELS[mode]}</div>
+                                        <div className="mt-1 text-[9px] leading-4 text-white/35">{TRPG_PLAYER_MODE_HINTS[mode]}</div>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <p className="mt-2 text-[10px] leading-5 text-white/35">
+                            {newPlayerMode === 'self'
+                                ? '你和选中的角色一起入队，保持原来的 TRPG 玩法。'
+                                : newPlayerMode === 'none'
+                                    ? '没有你，只有角色。至少选择 2 名角色；开局后由 AI 推进角色之间的剧情。'
+                                    : '你不额外入队，只代入一个选中的角色；其他角色由 AI 扮演。'}
+                        </p>
+                    </div>
+
                     {/* 玩法设置 */}
                     <div>
                         <label className="text-[11px] font-bold text-white/40 uppercase tracking-wider block mb-2">玩法设置</label>
@@ -1469,7 +1711,7 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                                 {showArchiveHelp && (
                                     <div className="mt-2.5 text-[10px] text-white/50 leading-relaxed bg-black/30 rounded-xl p-3 space-y-1.5 border border-white/10">
                                         <p>两种模式都会<b className="text-white/70">每满 20 条剧情自动总结一次</b>，总结会一直保留在游戏的前情提要里，GM 也会一直记得。区别只在于：</p>
-                                        <p><b className="text-purple-300">自动归档</b>：每次总结会<b className="text-white/70">立即同步到参与角色的聊天 App</b>（角色会"记得"和你跑过团）。</p>
+                                        <p><b className="text-purple-300">自动归档</b>：每次总结会<b className="text-white/70">立即同步到参与角色的聊天 App</b>（角色会"记得"这段冒险）。</p>
                                         <p><b className="text-purple-300">手动归档</b>：自动总结<b className="text-white/70">不会</b>打扰角色的聊天，只有你在菜单里点「归档记忆并退出」时，才把整段经历送进角色聊天。</p>
                                     </div>
                                 )}
@@ -1480,8 +1722,12 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                     {/* 邀请玩家 */}
                     <div>
                         <label className="text-[11px] font-bold text-white/40 uppercase tracking-wider block mb-2 flex items-center justify-between">
-                            <span>邀请队友</span>
-                            {selectedPlayers.size > 0 && <span className="text-purple-300 normal-case font-mono">已选 {selectedPlayers.size} 人</span>}
+                            <span>{newPlayerMode === 'self' ? '邀请队友' : '参演角色'}</span>
+                            {selectedPlayers.size > 0 && (
+                                <span className="text-purple-300 normal-case font-mono">
+                                    已选 {selectedPlayers.size} 人{newPlayerMode === 'none' ? ' · 至少 2 人' : ''}
+                                </span>
+                            )}
                         </label>
                         {characters.length === 0 ? (
                             <p className="text-xs text-white/30 py-4 text-center bg-white/5 rounded-xl border border-white/10">还没有角色，先去创建角色吧</p>
@@ -1496,7 +1742,7 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                                 {playerChars.map(c => {
                                     const sel = selectedPlayers.has(c.id);
                                     return (
-                                        <div key={c.id} onClick={() => { const s = new Set(selectedPlayers); if(s.has(c.id)) s.delete(c.id); else s.add(c.id); setSelectedPlayers(s); }} className={`flex flex-col items-center p-2 rounded-2xl border cursor-pointer transition-all active:scale-95 ${sel ? 'border-purple-400 bg-purple-500/15' : 'border-white/5 hover:bg-white/5'}`}>
+                                        <div key={c.id} onClick={() => togglePlayerSelection(c.id)} className={`flex flex-col items-center p-2 rounded-2xl border cursor-pointer transition-all active:scale-95 ${sel ? 'border-purple-400 bg-purple-500/15' : 'border-white/5 hover:bg-white/5'}`}>
                                             <div className="relative">
                                                 <TokenImg value={c.avatar} className={`w-12 h-12 rounded-full object-cover transition-all ${sel ? 'ring-2 ring-purple-400 ring-offset-2 ring-offset-[#0a0a0a]' : 'opacity-80'}`} />
                                                 {sel && <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-purple-500 rounded-full flex items-center justify-center border-2 border-[#0a0a0a]"><svg viewBox="0 0 20 20" fill="currentColor" className="w-2.5 h-2.5 text-white"><path fillRule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clipRule="evenodd" /></svg></div>}
@@ -1508,6 +1754,32 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                             </div>
                             )}
                             </>
+                        )}
+                        {newPlayerMode === 'character' && controlledCharacters.length > 0 && (
+                            <div className="mt-3 rounded-2xl border border-purple-400/20 bg-purple-500/10 p-3">
+                                <div className="text-[11px] font-semibold text-purple-100/85">由我代入哪个角色？</div>
+                                <p className="mt-1 text-[10px] leading-5 text-white/35">只选一个。你不额外入队，其他角色由 AI 扮演。</p>
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                    {controlledCharacters.map(character => {
+                                        const active = newControlledCharId === character.id;
+                                        return (
+                                            <button
+                                                key={character.id}
+                                                type="button"
+                                                onClick={() => setNewControlledCharId(character.id)}
+                                                className={`flex items-center gap-1.5 rounded-full border px-3 py-2 text-[11px] active:scale-95 ${active ? 'border-purple-300/50 bg-purple-400/25 text-purple-50' : 'border-white/10 bg-white/[0.04] text-white/50'}`}
+                                            >
+                                                <TokenImg value={character.avatar} className="h-5 w-5 rounded-full object-cover" />
+                                                {character.name}
+                                                {active && <span className="text-[9px] text-purple-200">我代入</span>}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+                        {newPlayerMode === 'none' && selectedPlayers.size < 2 && (
+                            <p className="mt-2 text-[10px] text-amber-200/60">无玩家模式至少需要 2 名角色。</p>
                         )}
                     </div>
                 </div>
@@ -1530,6 +1802,10 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
     if (!activeGame) return null;
     const theme = GAME_THEMES[activeGame.theme];
     const activePlayers = characters.filter(c => activeGame.playerCharIds.includes(c.id));
+    const participation = resolveParticipation(activeGame, characters);
+    const playMode = participation.mode;
+    const controlledChar = participation.controlled;
+    const modeLabel = getModeLabel(activeGame, characters);
 
     // [FIX] Changed from absolute inset-0 to h-full relative to fix overscroll and height layout issues
     return (
@@ -1542,6 +1818,11 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                         <BackButton onClick={handleLeave} />
                         <div className="flex flex-col mb-0.5">
                             <span className="font-bold text-sm tracking-wide line-clamp-1 max-w-[150px]">{activeGame.title}</span>
+                            {playMode !== 'self' && (
+                                <span className={`mt-0.5 inline-flex w-fit items-center rounded-full border px-2 py-0.5 text-[8px] font-bold ${activeGame.theme === 'modern' ? 'border-slate-300 bg-slate-100 text-slate-600' : 'border-white/15 bg-black/20 text-white/70'}`}>
+                                    {modeLabel}
+                                </span>
+                            )}
                             <div className="flex items-center gap-2">
                                 {displayGameLocation(activeGame.status.location) && (
                                     <span className="text-[9px] opacity-60 flex items-center gap-1">
@@ -1571,15 +1852,20 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
             {showParty && (
                 <div className={`flex gap-4 p-3 overflow-x-auto no-scrollbar border-b ${theme.border} ${activeGame.theme === 'modern' ? 'bg-slate-100/90' : 'bg-black/20'} backdrop-blur-sm z-10 shrink-0 animate-slide-down`}>
                     {/* User Avatar */}
-                    <div className="relative group shrink-0">
-                        <TokenImg value={userProfile.avatar} className={`w-10 h-10 rounded-full border-2 ${activeGame.theme === 'modern' ? 'border-slate-300' : 'border-white/20'} object-cover shadow-sm`} />
-                        <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-black/60 text-white text-[8px] px-1.5 rounded-full backdrop-blur-sm whitespace-nowrap">我</div>
-                    </div>
+                    {playMode === 'self' && (
+                        <div className="relative group shrink-0">
+                            <TokenImg value={userProfile.avatar} className={`w-10 h-10 rounded-full border-2 ${activeGame.theme === 'modern' ? 'border-slate-300' : 'border-white/20'} object-cover shadow-sm`} />
+                            <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-black/60 text-white text-[8px] px-1.5 rounded-full backdrop-blur-sm whitespace-nowrap">我</div>
+                        </div>
+                    )}
                     {/* Teammates */}
                     {activePlayers.map(p => (
                         <div key={p.id} className="relative group shrink-0 cursor-pointer active:scale-95 transition-transform">
                             <TokenImg value={p.avatar} className={`w-10 h-10 rounded-full border-2 ${activeGame.theme === 'modern' ? 'border-slate-300 group-hover:border-slate-400' : 'border-white/20 group-hover:border-white/50'} object-cover shadow-sm transition-colors`} />
                             <div className="absolute inset-0 rounded-full ring-2 ring-transparent group-hover:ring-green-400/50 transition-all"></div>
+                            {playMode === 'character' && p.id === controlledChar?.id && (
+                                <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-purple-500 px-1.5 text-[8px] font-bold text-white shadow">你代入</div>
+                            )}
                             {/* Simple Status Indicator (Green Dot) */}
                             <div className={`absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 rounded-full border-2 ${activeGame.theme === 'modern' ? 'border-white' : 'border-black/50'} shadow-sm animate-pulse`}></div>
                         </div>
@@ -1731,6 +2017,7 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                             <div className="flex flex-col items-end animate-slide-up group relative">
                                 <div className="flex items-center gap-2 mb-1">
                                     <span className={`text-[10px] font-bold opacity-60`}>{log.speakerName}</span>
+                                    {log.controlledCharId && <span className="rounded-full bg-purple-500 px-1.5 py-0.5 text-[8px] font-bold text-white">你代入</span>}
                                     {log.diceRoll && (
                                         <span className={`text-[10px] px-1.5 rounded font-mono ${activeGame.theme === 'modern' ? 'bg-amber-100 text-amber-700' : 'bg-white/20 text-yellow-500'}`}>
                                             <DiceFive size={12} weight="fill" className="inline" /> {log.diceRoll.result}
@@ -1793,7 +2080,7 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
             <div className={`p-4 pb-[calc(1rem+var(--safe-bottom,0px))] border-t ${theme.border} bg-opacity-90 backdrop-blur shrink-0 z-20 transition-colors duration-500 ${selectMode ? 'hidden' : ''}`}>
                 
                 {/* AI Suggested Options Area */}
-                {activeGame.suggestedActions && activeGame.suggestedActions.length > 0 && !isTyping && (
+                {playMode !== 'none' && activeGame.suggestedActions && activeGame.suggestedActions.length > 0 && !isTyping && (
                     <div className="flex gap-2 mb-3 overflow-x-auto no-scrollbar pb-1">
                         {activeGame.suggestedActions.map((opt, idx) => {
                             let styleClass = theme.optionNormal;
@@ -1815,7 +2102,7 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                 )}
 
                 {/* Collapsible Action Toolbar — 快捷动作 (执行时自动骰 D20) */}
-                {showTools && (
+                {playMode !== 'none' && showTools && (
                     <div className="flex gap-2 mb-3 animate-fade-in items-center">
                         <span className={`text-[10px] opacity-50 flex items-center gap-1 shrink-0 ${activeGame.diceDisabled ? 'opacity-30 line-through' : theme.accent}`}>
                             <DiceFive size={16} weight="fill" /> {activeGame.diceDisabled ? '骰子已关' : '自动骰点'}
@@ -1827,6 +2114,25 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                     </div>
                 )}
 
+                {playMode === 'none' ? (
+                    <div>
+                        <p className={`mb-2 text-center text-[10px] leading-5 ${activeGame.theme === 'modern' ? 'text-slate-400' : 'text-white/35'}`}>
+                            本局没有玩家，只有角色。点一下让 AI 推进他们之间的下一轮。
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => void handleAiAdvance()}
+                            disabled={isTyping || isGeneratingAction || !apiConfig.apiKey}
+                            className={`flex h-12 w-full items-center justify-center gap-2 rounded-xl border ${theme.border} ${theme.accent} font-bold text-sm active:scale-95 transition-all disabled:opacity-40 ${activeGame.theme === 'modern' ? 'bg-blue-50 hover:bg-blue-100' : 'bg-white/10 hover:bg-white/20'}`}
+                        >
+                            {isTyping ? (
+                                <><span className="h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current" /> GM 正在推进下一轮…</>
+                            ) : (
+                                <><Sparkle size={17} weight="fill" /> AI 推进下一回合</>
+                            )}
+                        </button>
+                    </div>
+                ) : (
                 <div className="flex gap-2 items-end">
                     {/* Toggle Tools Button */}
                     <button 
@@ -1851,13 +2157,32 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                         value={userInput} 
                         onChange={e => setUserInput(e.target.value)} 
                         // Removed onKeyDown Enter submission
-                        placeholder="你打算做什么..." 
+                        placeholder={playMode === 'character' ? `替${controlledChar?.name || '角色'}做出选择...` : '你打算做什么...'}
                         className={`flex-1 border ${theme.border} rounded-xl px-3 py-3 outline-none text-sm resize-none h-12 leading-tight transition-colors ${activeGame.theme === 'modern' ? 'bg-white text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-200' : 'bg-black/20 placeholder-opacity-30 placeholder-current focus:bg-black/40'}`}
                     />
-                    <button onClick={() => handleAction(userInput)} className={`${theme.accent} font-bold text-sm px-4 h-12 rounded-xl active:scale-95 transition-all flex items-center justify-center ${activeGame.theme === 'modern' ? 'bg-blue-50 hover:bg-blue-100' : 'bg-white/10 hover:bg-white/20'}`}>
+                    <button
+                        type="button"
+                        onClick={() => void handleGenerateActionDraft()}
+                        disabled={isTyping || isGeneratingAction || !apiConfig.apiKey}
+                        aria-label="AI 生成行动"
+                        title="AI 生成行动草稿（可修改后再发送）"
+                        className={`flex items-center justify-center gap-1 px-2.5 h-12 rounded-xl border ${theme.border} active:scale-95 transition-transform disabled:opacity-35 ${activeGame.theme === 'modern' ? 'bg-purple-50 text-purple-600 hover:bg-purple-100' : 'bg-white/10 text-white/70 hover:bg-white/20'}`}
+                    >
+                        {isGeneratingAction
+                            ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current" />
+                            : <><Sparkle size={17} weight="fill" /><span className="text-[10px] font-bold">AI</span></>}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleAction(userInput)}
+                        disabled={isTyping || isGeneratingAction}
+                        aria-label="发送行动"
+                        className={`${theme.accent} font-bold text-sm px-4 h-12 rounded-xl active:scale-95 transition-all flex items-center justify-center disabled:opacity-35 ${activeGame.theme === 'modern' ? 'bg-blue-50 hover:bg-blue-100' : 'bg-white/10 hover:bg-white/20'}`}
+                    >
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" /></svg>
                     </button>
                 </div>
+                )}
             </div>
 
             {/* System Menu Modal */}
@@ -1898,13 +2223,20 @@ Output: A concise summary in Chinese (e.g. "探索了地牢并击败了史莱姆
                     {/* 玩法设置 */}
                     <div className="bg-slate-100 p-3 rounded-xl">
                         <div className="text-xs text-slate-500 font-bold mb-2">玩法设置</div>
-                        <div className="flex items-center justify-between gap-3">
-                            <div className="flex flex-col">
-                                <span className="text-sm text-slate-700 font-medium flex items-center gap-1.5"><DiceFive size={16} weight="fill" /> 骰子判定 (D20)</span>
-                                <span className="text-[10px] text-slate-400 mt-0.5">{activeGame.diceDisabled ? '已关闭：行动默认直接成功' : '开启：每次行动自动骰点定成败'}</span>
+                        {playMode === 'none' ? (
+                            <div className="flex items-center gap-2 text-[11px] leading-5 text-slate-500">
+                                <Sparkle size={15} className="shrink-0 text-purple-500" />
+                                本局没有玩家，不显示玩家骰点；角色之间的行动成败由 GM 在推进时处理。
                             </div>
-                            <Switch checked={!activeGame.diceDisabled} onChange={toggleDice} aria-label="骰子判定" />
-                        </div>
+                        ) : (
+                            <div className="flex items-center justify-between gap-3">
+                                <div className="flex flex-col">
+                                    <span className="text-sm text-slate-700 font-medium flex items-center gap-1.5"><DiceFive size={16} weight="fill" /> 骰子判定 (D20)</span>
+                                    <span className="text-[10px] text-slate-400 mt-0.5">{activeGame.diceDisabled ? '已关闭：行动默认直接成功' : '开启：每次行动自动骰点定成败'}</span>
+                                </div>
+                                <Switch checked={!activeGame.diceDisabled} onChange={toggleDice} aria-label="骰子判定" />
+                            </div>
+                        )}
                     </div>
 
                     <button onClick={handleArchiveAndQuit} className="w-full py-2.5 bg-emerald-500 text-white text-sm font-bold rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-transform">

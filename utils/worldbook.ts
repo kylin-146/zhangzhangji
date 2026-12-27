@@ -603,7 +603,7 @@ export const SULLY_WORLDBOOK_FORMAT = 'sullyos-worldbook';
 
 export function readWorldbookEntries(parsed: Record<string, any>) {
     const marked = parsed?.format === SULLY_WORLDBOOK_FORMAT;
-    if (marked && parsed.version !== 1) throw new Error('暂不支持此糯米机世界书版本，请更新后重试');
+    if (marked && parsed.version !== 1) throw new Error('暂不支持此蟑蟑机世界书版本，请更新后重试');
     const native = marked && 'worldbook' in parsed;
     return { native, entries: native ? parsed.worldbook?.entries : parsed?.entries };
 }
@@ -634,7 +634,7 @@ export const serializeSullyWorldbook = (books: WorldbookLike[]): string => {
             scanDepth: book.scanDepth ?? null,
             caseSensitive: book.caseSensitive ?? null,
             matchWholeWords: book.matchWholeWords ?? null,
-            // 糯米机自己的字段；限定了场景才写，酒馆读到会忽略。
+            // 蟑蟑机自己的字段；限定了场景才写，酒馆读到会忽略。
             ...(book.scenes ? { scenes: [...book.scenes] } : {}),
             displayIndex: index,
         };
@@ -651,7 +651,7 @@ export const parseStandardWorldbook = (
     const parsed = JSON.parse(rawText);
     const { native, entries } = readWorldbookEntries(parsed);
     if (!entries || typeof entries !== 'object') {
-        throw new Error('找不到世界书条目，请选择糯米机或酒馆导出的世界书文件');
+        throw new Error('找不到世界书条目，请选择蟑蟑机或酒馆导出的世界书文件');
     }
     const rawEntries = Object.values(entries);
 
@@ -684,7 +684,7 @@ export const parseStandardWorldbook = (
             matchWholeWords: value.matchWholeWords == null ? null : value.matchWholeWords === true,
             // Imported editor comments and native entry titles have different prompt semantics.
             sourceUid: native && !Number.isFinite(value.uid) ? undefined : uid,
-            // 只认糯米机导出的场景限定；酒馆文件和缺字段的一律按「所有场景」。
+            // 只认蟑蟑机导出的场景限定；酒馆文件和缺字段的一律按「所有场景」。
             scenes: native ? sanitizeWorldbookScenes(value.scenes) : undefined,
         }];
     });

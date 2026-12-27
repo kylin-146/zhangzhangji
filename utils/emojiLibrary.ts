@@ -10,7 +10,7 @@ import { emojiExtension, packManifest } from './emojiExport';
 import { processImageToBlob } from './file';
 import { normalizeLlmBaseUrl } from './llmEndpoint';
 
-export type ImportSticker = { name: string; group: string } & (
+export type ImportSticker = { name: string; group: string; description?: string } & (
     | { read: () => Promise<Blob>; url?: never; fromPack?: boolean }
     | { url: string; read?: never; fromPack?: never }
 );
@@ -61,7 +61,7 @@ export async function openStickerFiles(files: File[]): Promise<StickerFiles> {
             closers.push(() => reader.close());
             const entries = (await reader.getEntries()).filter((e) => !e.directory);
             const manifest = entries.find((e) => e.filename === packManifest);
-            const labels = new Map<string, { name: string; group: string }>();
+            const labels = new Map<string, { name: string; group: string; description?: string }>();
             if (manifest) {
                 if (manifest.uncompressedSize > 8 * 1024 * 1024) throw new Error('表情分组清单过大');
                 const data = JSON.parse(await manifest.getData(new TextWriter()));
@@ -69,9 +69,10 @@ export async function openStickerFiles(files: File[]): Promise<StickerFiles> {
                     throw new Error('表情包清单格式无法读取');
                 for (const row of data.items) {
                     if (typeof row?.name !== 'string' || typeof row.group !== 'string') continue;
+                    const description = typeof row.description === 'string' ? row.description.trim().slice(0, 80) : undefined;
                     if (typeof row.path === 'string') labels.set(row.path, row);
                     else if (data.version === 2 && typeof row.url === 'string' && isRemoteEmoji(row.url)) {
-                        items.push({ name: row.name, group: row.group, url: row.url });
+                        items.push({ name: row.name, group: row.group, url: row.url, ...(description ? { description } : {}) });
                     }
                 }
             }
@@ -92,6 +93,7 @@ export async function openStickerFiles(files: File[]): Promise<StickerFiles> {
                     name: label?.name.trim() || base(name),
                     fromPack: !!label,
                     group: label?.group.trim() || path.slice(0, -1).join(' / ') || base(file.name),
+                    ...(label?.description?.trim() ? { description: label.description.trim().slice(0, 80) } : {}),
                     read: () => entry.getData(new BlobWriter(mime), { checkSignature: true }),
                 });
             }
@@ -135,6 +137,26 @@ export function newPersonalGroup(name: string): EmojiCategory {
 
 export function isPrivateStickerGroup(group: EmojiCategory) {
     return group.personalOnly === true && !group.isSystem && !group.allowedCharacterIds?.length;
+}
+
+/**
+ * 在「角色分配」里勾选/取消某个角色时，算出分组的新可见范围。
+ * 导入后新建的分组默认 personalOnly，勾给一个角色就转为该角色专属；
+ * 未限定角色的分组取消某个角色，则记成「其余角色可用」。空名单不保留，回到仅自己使用。
+ */
+export function setStickerRoleVisibility(
+    group: EmojiCategory,
+    roleId: string,
+    allCharacterIds: string[],
+    checked: boolean
+): EmojiCategory {
+    const list = group.personalOnly
+        ? []
+        : group.allowedCharacterIds?.length
+          ? group.allowedCharacterIds
+          : allCharacterIds;
+    const ids = checked ? [...new Set([...list, roleId])] : list.filter((id) => id !== roleId);
+    return { ...group, personalOnly: !ids.length, allowedCharacterIds: ids };
 }
 
 export async function localStickerBlob(url: string): Promise<Blob | undefined> {
@@ -188,6 +210,7 @@ export async function importSticker(
             throw new Error('图片无法打开');
     } else if (!isRemoteEmoji(item.url)) throw new Error('表情链接无效');
     const hash = image ? await hashBlob(image) : item.url!;
+    const semanticDescription = item.description?.trim().slice(0, 80);
     return withSharedAssetLock('shared', async () => {
         const token = image ? (await putImageBlobDeduped(image)).token : item.url!;
         const source = workshop && image ? {
@@ -219,9 +242,16 @@ export async function importSticker(
                         ) {
                             if (
                                 (!old.chibiSource && source.chibiSource) || !old.url ||
-                                (isBlobRef(old.url) && old.url !== token && old.contentHash === hash)
+                                (isBlobRef(old.url) && old.url !== token && old.contentHash === hash) ||
+                                semanticDescription
                             ) {
-                                table.put({ ...old, ...source, url: token, contentHash: hash });
+                                table.put({
+                                    ...old,
+                                    ...source,
+                                    url: token,
+                                    contentHash: hash,
+                                    ...(semanticDescription ? { semanticDescription } : {}),
+                                });
                             }
                             result = { name, duplicate: true };
                         } else findName(suffix + 1);
@@ -235,7 +265,14 @@ export async function importSticker(
                             return;
                         }
                         if (!target.result) cats.add(group);
-                        table.add({ name, url: token, categoryId: group.id, ...source, ...(image && { contentHash: hash }) });
+                        table.add({
+                            name,
+                            url: token,
+                            categoryId: group.id,
+                            ...source,
+                            ...(semanticDescription ? { semanticDescription } : {}),
+                            ...(image && { contentHash: hash }),
+                        });
                         result = { name, duplicate: false };
                     };
                 };
@@ -324,7 +361,7 @@ export async function suggestStickerNames(
     const content: ({ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } })[] = [
         {
             type: 'text',
-            text: '为下面每张聊天表情起一个方便搜索的中文短名，通常 2 到 5 个字。根据动作、神态或图中文字命名，让不同的表情容易区分。每张图片前有编号，按各自编号返回 JSON 数组，例如 [{"id":1,"name":"猫猫探头"}]。只返回编号和名称。',
+            text: '为下面每张聊天表情起一个方便搜索的中文短名，通常 2 到 5 个字，并根据图片本身写一句简短的画面语义，例如主体、动作、神态、情绪或图中文字。名称要让不同表情容易区分，画面语义要能帮助别人结合上下文判断这张图想表达什么；不要只写“开心”而不说明画面。每张图片前有编号，按各自编号返回 JSON 数组，例如 [{"id":1,"name":"猫猫探头","description":"一只橘猫从门后探出半个脑袋，好奇地看过来"}]。只返回编号、名称和画面语义，description 不超过 40 个字。',
         },
     ];
     const previews = new Map<string, string>();
@@ -347,7 +384,8 @@ export async function suggestStickerNames(
     }
     if (signal.aborted) throw new DOMException('已停止', 'AbortError');
     const names = new Map<string, string>();
-    if (!sent.size) return { names, errors };
+    const descriptions = new Map<string, string>();
+    if (!sent.size) return { names, descriptions, errors };
     const response = await safeFetchJson(
         normalizeLlmBaseUrl(api.baseUrl, api.apiType) + '/chat/completions',
         {
@@ -370,16 +408,21 @@ export async function suggestStickerNames(
         if (original === undefined) continue;
         if (seen.has(id)) {
             names.delete(original);
+            descriptions.delete(original);
             continue;
         }
         seen.add(id);
         const name = typeof entry.name === 'string' ? entry.name.trim() : '';
         if (name && !/[\r\n]/.test(name) && Array.from(name).length <= 12) names.set(original, name);
+        const description = typeof entry.description === 'string' ? entry.description.trim() : '';
+        if (description && !/[\r\n]/.test(description) && Array.from(description).length <= 80) {
+            descriptions.set(original, description);
+        }
     }
     for (const original of sent.values()) {
         if (!names.has(original)) errors.set(original, '没有收到可对应的短名，可以重试或手动填写。');
     }
-    return { names, errors };
+    return { names, descriptions, errors };
 }
 
 export const stickerBytes = (n: number) =>

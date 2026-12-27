@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useOS } from '../context/OSContext';
 import { DB } from '../utils/db';
 import { XhsActivityRecord, XhsOwnedPost } from '../types';
@@ -9,9 +9,14 @@ import { collectOwnedPostsFromActivities } from '../utils/xhsFreeRoamOwnership';
 import ConfirmDialog from '../components/os/ConfirmDialog';
 import BackButton from '../components/os/BackButton';
 import { trackEvent } from '../utils/analytics';
-import { Book, PencilSimple, MagnifyingGlass, DeviceMobileCamera, ChatCircleDots, PushPin, Moon, House } from '@phosphor-icons/react';
+import {
+    Book, PencilSimple, MagnifyingGlass, DeviceMobileCamera, ChatCircleDots, PushPin, Moon, House,
+    CaretLeft, CaretDown, DotsThree, Heart, ChatCircle, BookmarkSimple, Plus, GearSix, Sparkle, Trash,
+    LinkSimple, ImageSquare, X,
+} from '@phosphor-icons/react';
 import { CharacterGroupFilterBar, filterCharactersByGroup, GROUP_FILTER_ALL } from '../components/character/CharacterGroupFilter';
 import TokenImg from '../components/os/TokenImg';
+import A10ActivitySettings from '../components/A10ActivitySettings';
 
 const TwemojiImg: React.FC<{ code: string; alt?: string; className?: string }> = ({ code, alt, className = 'w-4 h-4 inline-block' }) => (
   <img src={`https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/${code}.png`} alt={alt || ''} className={className} draggable={false} />
@@ -46,6 +51,29 @@ const RESULT_COLORS: Record<string, string> = {
     skipped: 'text-slate-400 bg-slate-50',
 };
 
+type XhsSavedTopic = { title: string; desc: string; noteId?: string; savedAt: number };
+
+const XHS_COVER_GRADIENTS = [
+    'linear-gradient(145deg, #ffb4a8, #ff6878)',
+    'linear-gradient(145deg, #f7c6a8, #e78b70)',
+    'linear-gradient(145deg, #c8b6f6, #8f78db)',
+    'linear-gradient(145deg, #a8dcf0, #67a8c8)',
+    'linear-gradient(145deg, #ffd89e, #e6a44b)',
+    'linear-gradient(145deg, #c7e8b8, #76b28c)',
+    'linear-gradient(145deg, #f3b8d8, #c66ca4)',
+    'linear-gradient(145deg, #c9d7f7, #7894d4)',
+];
+
+const xhsCoverGradient = (seed: string) => {
+    const hash = seed.split('').reduce((total, character) => total + character.charCodeAt(0), 0);
+    return XHS_COVER_GRADIENTS[hash % XHS_COVER_GRADIENTS.length];
+};
+
+const formatXhsCount = (value: number) => {
+    if (value >= 10000) return `${(value / 10000).toFixed(1).replace(/\.0$/, '')}万`;
+    return String(value || 0);
+};
+
 const XhsFreeRoamApp: React.FC = () => {
     const { closeApp, addToast, characters, activeCharacterId, apiConfig, realtimeConfig, userProfile, characterGroups } = useOS();
 
@@ -53,7 +81,7 @@ const XhsFreeRoamApp: React.FC = () => {
     const [selectedCharId, setSelectedCharId] = useState<string>(activeCharacterId || characters[0]?.id || '');
     useAppShortcut(ShortcutAppID.XhsFreeRoam, intent => {
         if (intent.characterId) setSelectedCharId(intent.characterId);
-        setShowCharPicker(false); setViewMode('profile');
+        setShowCharPicker(false); setViewMode('profile'); setProfileTab('notes'); setShowMoreMenu(false);
     });
     const [showCharPicker, setShowCharPicker] = useState(false);
     const [pickerGroupId, setPickerGroupId] = useState<string>(GROUP_FILTER_ALL); // 角色下拉选择器的分组筛选（须在组件顶层，勿移入 renderCharPicker）
@@ -63,7 +91,10 @@ const XhsFreeRoamApp: React.FC = () => {
     // State
     const [activities, setActivities] = useState<XhsActivityRecord[]>([]);
     const [ownedPosts, setOwnedPosts] = useState<XhsOwnedPost[]>([]);
-    const [viewMode, setViewMode] = useState<'profile' | 'activity'>('profile');
+    const [viewMode, setViewMode] = useState<'profile' | 'settings'>('profile');
+    const [profileTab, setProfileTab] = useState<'notes' | 'saved' | 'activity'>('notes');
+    const [showMoreMenu, setShowMoreMenu] = useState(false);
+    const [showSavedTopic, setShowSavedTopic] = useState<XhsSavedTopic | null>(null);
     const [isRunning, setIsRunning] = useState(false);
     const [status, setStatus] = useState('');
     const [thinking, setThinking] = useState('');
@@ -84,6 +115,26 @@ const XhsFreeRoamApp: React.FC = () => {
     const mcpUrl = realtimeConfig?.xhsMcpConfig?.serverUrl || '';
     const mcpEnabled = realtimeConfig?.xhsMcpConfig?.enabled || false;
 
+    useEffect(() => {
+        setProfileTab('notes');
+        setShowMoreMenu(false);
+        setShowSavedTopic(null);
+    }, [selectedCharId]);
+
+    const savedTopics = useMemo<XhsSavedTopic[]>(() => {
+        const map = new Map<string, XhsSavedTopic>();
+        for (const activity of activities) {
+            for (const topic of activity.content.savedTopics || []) {
+                const key = topic.noteId || topic.title;
+                const existing = map.get(key);
+                if (!existing || activity.timestamp > existing.savedAt) {
+                    map.set(key, { title: topic.title, desc: topic.desc, noteId: topic.noteId, savedAt: activity.timestamp });
+                }
+            }
+        }
+        return [...map.values()].sort((a, b) => b.savedAt - a.savedAt);
+    }, [activities]);
+
     // Load history for selected character
     const loadActivities = useCallback(async () => {
         if (!char) { setActivities([]); setOwnedPosts([]); return; }
@@ -102,6 +153,10 @@ const XhsFreeRoamApp: React.FC = () => {
     }, [char]);
 
     useEffect(() => { loadActivities(); }, [loadActivities]);
+    useEffect(() => {
+        window.addEventListener('a10-activity-changed', loadActivities);
+        return () => window.removeEventListener('a10-activity-changed', loadActivities);
+    }, [loadActivities]);
 
     // Auto-scroll during activity
     useEffect(() => {
@@ -240,6 +295,13 @@ const XhsFreeRoamApp: React.FC = () => {
         if (isToday) return time;
         return `${d.getMonth()+1}/${d.getDate()} ${time}`;
     };
+
+    const commentsForOwnedPost = (post: XhsOwnedPost) => activities
+        .filter(activity => activity.actionType === 'comment'
+            && activity.result === 'success'
+            && activity.content.commentTarget?.noteId === post.noteId
+            && !!activity.content.commentText)
+        .map(activity => ({ id: activity.id, text: activity.content.commentText || '', timestamp: activity.timestamp }));
 
     // Character picker dropdown
     const renderCharPicker = () => {
@@ -420,38 +482,81 @@ const XhsFreeRoamApp: React.FC = () => {
     const renderOwnedPostModal = () => {
         if (!showOwnedPost) return null;
         const post = showOwnedPost;
+        const comments = commentsForOwnedPost(post);
         return (
             <div
                 className="fixed inset-0 z-50 bg-black/40 flex items-end justify-center"
                 style={{ paddingBottom: 'var(--safe-bottom)', paddingTop: 'var(--chrome-top)' }}
                 onClick={() => setShowOwnedPost(null)}
             >
-                <div className="w-full max-w-lg bg-white rounded-t-3xl px-5 pt-5 pb-6 max-h-[78vh] overflow-y-auto animate-slide-up" onClick={e => e.stopPropagation()}>
-                    <div className="flex items-start justify-between gap-4">
-                        <div className="min-w-0">
-                            <p className="text-[10px] font-bold tracking-[0.16em] text-rose-400 uppercase">{char?.name}的笔记</p>
-                            <h2 className="text-lg font-bold text-slate-900 mt-1 leading-snug">{post.title || '无标题'}</h2>
+                <div className="w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-white max-h-[92vh] animate-slide-up" onClick={e => e.stopPropagation()}>
+                    <div className="relative h-56 w-full overflow-hidden" style={{ background: xhsCoverGradient(post.noteId) }}>
+                        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/45" />
+                        <div className="absolute left-4 top-4 text-[10px] font-medium tracking-[0.18em] text-white/75">{char?.name || '角色'} 的笔记</div>
+                        <button onClick={() => setShowOwnedPost(null)} aria-label="关闭笔记详情"
+                            className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-black/25 text-white backdrop-blur active:scale-90">
+                            <X size={17} weight="bold" />
+                        </button>
+                        <div className="absolute inset-x-5 bottom-4">
+                            <h2 className="line-clamp-2 text-[21px] font-semibold leading-snug text-white">{post.title || '无标题'}</h2>
+                            {post.tags?.[0] && <span className="mt-1 inline-block text-[11px] text-white/75">#{post.tags[0]}</span>}
                         </div>
-                        <button onClick={() => setShowOwnedPost(null)} className="text-xs text-slate-400 px-2 py-1 active:text-slate-700">关闭</button>
                     </div>
 
-                    <p className="text-sm text-slate-600 leading-7 whitespace-pre-wrap mt-5">{post.body || '（没有正文）'}</p>
-
-                    {post.tags && post.tags.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mt-4">
-                            {post.tags.map(tag => <span key={tag} className="text-xs text-rose-500">#{tag}</span>)}
+                    <div className="px-5 pb-6 pt-4">
+                        <div className="flex items-center gap-2.5">
+                            {char?.avatar ? (
+                                <TokenImg value={char.avatar} alt="" className="h-9 w-9 rounded-full object-cover" />
+                            ) : (
+                                <div className="grid h-9 w-9 place-items-center rounded-full bg-rose-50 text-sm font-bold text-rose-500">{char?.name?.[0] || '?'}</div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                                <div className="truncate text-[13px] font-medium text-slate-800">{char?.name || '角色'}</div>
+                                <div className="mt-0.5 text-[10px] text-slate-400">
+                                    {new Date(post.publishedAt).toLocaleString()} · 小红书号 {char?.socialProfile?.handle || `xhs_${char?.id?.slice(-6) || '000000'}`}
+                                </div>
+                            </div>
                         </div>
-                    )}
 
-                    <div className="grid grid-cols-3 gap-4 border-y border-slate-100 py-4 mt-6 text-center">
-                        <div><p className="text-base font-bold text-slate-800">{post.likes || 0}</p><p className="text-[10px] text-slate-400">赞</p></div>
-                        <div><p className="text-base font-bold text-slate-800">{post.collects || 0}</p><p className="text-[10px] text-slate-400">收藏</p></div>
-                        <div><p className="text-base font-bold text-slate-800">{post.commentCount || 0}</p><p className="text-[10px] text-slate-400">评论</p></div>
-                    </div>
+                        <p className="mt-4 whitespace-pre-wrap text-[14px] leading-7 text-slate-700">{post.body || '（没有正文）'}</p>
 
-                    <div className="mt-4 space-y-1 text-[10px] text-slate-400">
-                        <p>发布于 {new Date(post.publishedAt).toLocaleString()}</p>
-                        <p className="break-all">笔记编号：<span className="font-mono">{post.noteId}</span></p>
+                        {post.tags && post.tags.length > 0 && (
+                            <div className="mt-3 flex flex-wrap gap-2">
+                                {post.tags.map(tag => <span key={tag} className="text-[12px] text-rose-500">#{tag}</span>)}
+                            </div>
+                        )}
+
+                        <div className="mt-5 flex items-center gap-6 border-y border-slate-100 py-3 text-[12px] text-slate-500">
+                            <span className="flex items-center gap-1.5"><Heart size={17} weight="fill" className="text-rose-400" /> {formatXhsCount(post.likes || 0)}</span>
+                            <span className="flex items-center gap-1.5"><BookmarkSimple size={17} /> {formatXhsCount(post.collects || 0)}</span>
+                            <span className="flex items-center gap-1.5"><ChatCircle size={17} /> {formatXhsCount(post.commentCount || 0)}</span>
+                        </div>
+
+                        <div className="mt-5">
+                            <div className="text-[13px] font-semibold text-slate-800">评论</div>
+                            {comments.length === 0 && <div className="mt-2 text-[12px] text-slate-400">还没有评论</div>}
+                            <div className="mt-2 space-y-3">
+                                {comments.map(comment => (
+                                    <div key={comment.id} className="flex gap-2.5">
+                                        {char?.avatar ? (
+                                            <TokenImg value={char.avatar} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                                        ) : (
+                                            <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-rose-50 text-[11px] font-bold text-rose-500">{char?.name?.[0] || '?'}</div>
+                                        )}
+                                        <div className="min-w-0 flex-1">
+                                            <div className="text-[12px] font-medium text-slate-700">{char?.name || '角色'}</div>
+                                            <p className="mt-0.5 whitespace-pre-wrap text-[12px] leading-5 text-slate-600">{comment.text}</p>
+                                            <div className="mt-0.5 text-[10px] text-slate-400">{formatTime(comment.timestamp)}</div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="mt-5 space-y-1 text-[10px] text-slate-400">
+                            <p>发布于 {new Date(post.publishedAt).toLocaleString()}</p>
+                            <p className="break-all">笔记编号：<span className="font-mono">{post.noteId}</span></p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -549,88 +654,197 @@ const XhsFreeRoamApp: React.FC = () => {
         </div>
     );
 
+    const renderOwnedNotes = () => {
+        if (ownedPosts.length === 0) {
+            return (
+                <div className="px-6 py-16 text-center">
+                    <ImageSquare size={38} weight="thin" className="mx-auto text-rose-200" />
+                    <p className="mt-3 text-sm font-medium text-slate-500">还没有发布过笔记</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-slate-400">下一次自由活动发帖后，笔记会自动出现在这里；也可以从右上角更多里认领真实账号旧帖子。</p>
+                </div>
+            );
+        }
+        return (
+            <div className="grid grid-cols-2 gap-x-3 gap-y-5 px-4 pt-4">
+                {ownedPosts.map(post => (
+                    <button
+                        key={post.id}
+                        type="button"
+                        onClick={() => { setShowOwnedPost(post); trackEvent('打开角色小红书主页帖子'); }}
+                        className="group min-w-0 text-left transition active:scale-[0.98]"
+                    >
+                        <div className="relative aspect-[4/5] overflow-hidden rounded-[10px]" style={{ background: xhsCoverGradient(post.noteId) }}>
+                            <div className="absolute inset-0 bg-gradient-to-br from-white/20 via-transparent to-black/20" />
+                            <div className="absolute inset-0 grid place-items-center"><ImageSquare size={32} weight="thin" className="text-white/30" /></div>
+                            {post.tags?.[0] && <span className="absolute left-2 top-2 max-w-[80%] truncate rounded-full bg-black/20 px-2 py-0.5 text-[9px] text-white/90">#{post.tags[0]}</span>}
+                            <span className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-black/20 text-white"><ImageSquare size={13} weight="regular" /></span>
+                        </div>
+                        <div className="mt-2 line-clamp-2 min-h-[2.6rem] text-[13px] font-medium leading-snug text-slate-800">{post.title || '无标题'}</div>
+                        <div className="mt-1 flex items-center gap-1.5 text-[10px] text-slate-400">
+                            {char?.avatar ? (
+                                <TokenImg value={char.avatar} alt="" className="h-4 w-4 shrink-0 rounded-full object-cover" />
+                            ) : (
+                                <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-rose-50 text-[8px] font-bold text-rose-500">{char?.name?.[0] || '?'}</span>
+                            )}
+                            <span className="truncate">{char?.name || '角色'}</span>
+                            <span className="ml-auto flex shrink-0 items-center gap-1"><Heart size={12} weight="fill" className="text-rose-400" /> {formatXhsCount(post.likes || 0)}</span>
+                        </div>
+                    </button>
+                ))}
+            </div>
+        );
+    };
+
+    const renderSavedTopics = () => {
+        if (savedTopics.length === 0) {
+            return (
+                <div className="px-6 py-16 text-center">
+                    <BookmarkSimple size={36} weight="thin" className="mx-auto text-rose-200" />
+                    <p className="mt-3 text-sm font-medium text-slate-500">还没有收藏</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-slate-400">TA 自由活动时收藏的话题会出现在这里。</p>
+                </div>
+            );
+        }
+        return (
+            <div className="grid grid-cols-2 gap-x-3 gap-y-5 px-4 pt-4">
+                {savedTopics.map(topic => (
+                    <button
+                        key={`${topic.noteId || topic.title}:${topic.savedAt}`}
+                        type="button"
+                        onClick={() => setShowSavedTopic(topic)}
+                        className="min-w-0 text-left transition active:scale-[0.98]"
+                    >
+                        <div className="relative aspect-[4/5] overflow-hidden rounded-[10px]" style={{ background: xhsCoverGradient(topic.noteId || topic.title) }}>
+                            <div className="absolute inset-0 bg-gradient-to-br from-white/20 via-transparent to-black/20" />
+                            <div className="absolute inset-0 grid place-items-center"><BookmarkSimple size={28} weight="thin" className="text-white/40" /></div>
+                            <span className="absolute left-2 top-2 rounded-full bg-black/20 px-2 py-0.5 text-[9px] text-white/90">收藏</span>
+                        </div>
+                        <div className="mt-2 line-clamp-2 min-h-[2.6rem] text-[13px] font-medium leading-snug text-slate-800">{topic.title}</div>
+                        <p className="mt-1 line-clamp-2 text-[11px] leading-5 text-slate-400">{topic.desc}</p>
+                        <div className="mt-1 text-[10px] text-slate-300">{formatTime(topic.savedAt)}</div>
+                    </button>
+                ))}
+            </div>
+        );
+    };
+
     const renderProfile = () => {
-        const ownedNoteIds = new Set(ownedPosts.map(post => post.noteId));
-        const successfulReplies = activities.filter(activity =>
-            activity.actionType === 'comment'
-            && activity.result === 'success'
-            && !!activity.content.commentTarget?.noteId
-            && ownedNoteIds.has(activity.content.commentTarget.noteId)
-        ).length;
+        const totalLikes = ownedPosts.reduce((sum, post) => sum + (post.likes || 0), 0);
+        const totalCollects = ownedPosts.reduce((sum, post) => sum + (post.collects || 0), 0);
+        const totalComments = ownedPosts.reduce((sum, post) => sum + (post.commentCount || 0), 0);
+        const handle = (char?.socialProfile?.handle || '').trim().replace(/^@/, '') || `xhs_${char?.id?.slice(-6) || '000000'}`;
+        const bio = char?.socialProfile?.bio?.trim() || char?.description?.trim() || '还没有写简介。';
+        const profileTabs: { id: 'notes' | 'saved' | 'activity'; label: string; count: number }[] = [
+            { id: 'notes', label: '笔记', count: ownedPosts.length },
+            { id: 'saved', label: '收藏', count: savedTopics.length },
+            { id: 'activity', label: '活动', count: activities.length },
+        ];
 
         return (
-            <div className="flex-1 overflow-y-auto min-h-0 bg-white">
-                <section className="px-5 pt-6 pb-5">
-                    <div className="flex items-center gap-4">
-                        {char?.avatar ? (
-                            <TokenImg value={char.avatar} className="w-16 h-16 rounded-full object-cover ring-2 ring-rose-100" alt="" />
-                        ) : (
-                            <div className="w-16 h-16 rounded-full bg-rose-50 flex items-center justify-center text-xl font-bold text-rose-500 ring-2 ring-rose-100">
-                                {char?.name?.[0] || '?'}
-                            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto bg-white no-scrollbar" aria-label="角色小红书主页">
+                <section className="relative">
+                    <div className="relative h-44 overflow-hidden bg-gradient-to-br from-rose-100 via-[#fff2ef] to-white">
+                        {char?.avatar && (
+                            <TokenImg value={char.avatar} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl" />
                         )}
-                        <div className="min-w-0 flex-1">
-                            <h2 className="text-xl font-bold text-slate-900 truncate">{char?.name || '角色'}</h2>
-                            <p className="text-xs text-slate-400 mt-1">角色独立小红书主页</p>
+                        <div className="absolute inset-0 bg-gradient-to-b from-white/15 via-rose-50/20 to-white" />
+                        <div className="absolute inset-x-0 top-0 z-20" style={{ paddingTop: 'var(--chrome-top)' }}>
+                            <div className="flex h-12 items-center justify-between gap-2 px-3">
+                                <button type="button" aria-label="返回桌面" onClick={closeApp}
+                                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/80 text-slate-800 shadow-sm backdrop-blur active:scale-90">
+                                    <CaretLeft size={21} weight="bold" />
+                                </button>
+                                <button type="button" onClick={() => setShowCharPicker(true)}
+                                    className="flex min-w-0 items-center gap-2 rounded-full bg-white/80 px-2.5 py-1.5 text-slate-800 shadow-sm backdrop-blur active:scale-95">
+                                    {char?.avatar ? (
+                                        <TokenImg value={char.avatar} alt="" className="h-7 w-7 rounded-full object-cover" />
+                                    ) : (
+                                        <div className="grid h-7 w-7 place-items-center rounded-full bg-rose-100 text-[11px] font-bold text-rose-500">{char?.name?.[0] || '?'}</div>
+                                    )}
+                                    <span className="max-w-[9rem] truncate text-[13px] font-semibold">{char?.name || '选择角色'}</span>
+                                    <CaretDown size={12} weight="bold" className="shrink-0 text-slate-400" />
+                                </button>
+                                <button type="button" aria-label="更多" onClick={() => setShowMoreMenu(true)}
+                                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/80 text-slate-800 shadow-sm backdrop-blur active:scale-90">
+                                    <DotsThree size={22} weight="bold" />
+                                </button>
+                            </div>
                         </div>
                     </div>
-
-                    <div className="flex items-end gap-8 mt-5">
-                        <div><p className="text-lg font-bold text-slate-900">{ownedPosts.length}</p><p className="text-[10px] text-slate-400">发布</p></div>
-                        <div><p className="text-lg font-bold text-slate-900">{successfulReplies}</p><p className="text-[10px] text-slate-400">已回复</p></div>
+                    <div className="relative px-5 pb-4">
+                        <div className="-mt-9 flex items-end justify-between">
+                            {char?.avatar ? (
+                                <TokenImg value={char.avatar} alt="" className="h-20 w-20 rounded-full object-cover ring-4 ring-white shadow-md" />
+                            ) : (
+                                <div className="grid h-20 w-20 place-items-center rounded-full bg-rose-100 text-2xl font-bold text-rose-500 ring-4 ring-white shadow-md">{char?.name?.[0] || '?'}</div>
+                            )}
+                            <span className="mb-1 flex items-center gap-1.5 text-[10px] text-slate-400" title={!mcpEnabled ? '小红书未连接' : mcpStatus === 'connected' ? '小红书已连接' : mcpStatus === 'error' ? '小红书连接失败' : '正在检测小红书'}>
+                                <span className={`h-1.5 w-1.5 rounded-full ${mcpStatus === 'connected' ? 'bg-emerald-400' : mcpStatus === 'error' ? 'bg-red-400' : 'bg-slate-300'}`} />
+                                {!mcpEnabled ? '小红书未连接' : mcpStatus === 'connected' ? '小红书已连接' : mcpStatus === 'error' ? '小红书连接失败' : '正在检测小红书…'}
+                            </span>
+                        </div>
+                        <div className="mt-3">
+                            <h2 className="truncate text-[22px] font-bold leading-tight text-slate-900">{char?.name || '角色'}</h2>
+                            <p className="mt-1 text-[12px] text-slate-400">小红书号：{handle}</p>
+                            <p className="mt-2 line-clamp-3 text-[13px] leading-6 text-slate-600">{bio}</p>
+                        </div>
+                        <div className="mt-4 flex items-start gap-7">
+                            <div><p className="text-[18px] font-bold leading-none text-slate-900">{formatXhsCount(ownedPosts.length)}</p><p className="mt-1 text-[10px] text-slate-400">笔记</p></div>
+                            <div><p className="text-[18px] font-bold leading-none text-slate-900">{formatXhsCount(totalLikes + totalCollects)}</p><p className="mt-1 text-[10px] text-slate-400">获赞与收藏</p></div>
+                            <div><p className="text-[18px] font-bold leading-none text-slate-900">{formatXhsCount(totalComments)}</p><p className="mt-1 text-[10px] text-slate-400">被评论</p></div>
+                        </div>
+                        <div className="mt-4 flex items-center gap-2">
+                            <button type="button" onClick={handleStart} disabled={!mcpEnabled || !char}
+                                className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-semibold transition active:scale-[0.98] ${(!mcpEnabled || !char) ? 'cursor-not-allowed bg-slate-100 text-slate-300' : 'bg-[#ff2442] text-white shadow-[0_6px_18px_rgba(255,36,66,0.25)]'}`}>
+                                <Sparkle size={15} weight="fill" /> 去自由活动
+                            </button>
+                            <button type="button" onClick={() => setShowMoreMenu(true)}
+                                className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-medium text-slate-700 active:scale-[0.98]">
+                                <GearSix size={15} /> 更多
+                            </button>
+                        </div>
+                        {!mcpEnabled && (
+                            <button type="button" onClick={() => setViewMode('settings')}
+                                className="mt-3 flex w-full items-center justify-between rounded-xl bg-amber-50 px-3 py-2 text-left active:bg-amber-100">
+                                <span className="text-[11px] leading-relaxed text-amber-700">小红书还没连接 · 去后台配置 MCP</span>
+                                <span className="text-[14px] text-amber-500">→</span>
+                            </button>
+                        )}
                     </div>
-
-                    <p className="text-[11px] text-slate-500 leading-relaxed mt-4 border-l-2 border-rose-200 pl-3">
-                        真实账号可以与其他角色共用；这里只收{char?.name || '该角色'}亲自发布的笔记。清除活动记录不会删除主页归属。
-                    </p>
-                    <button
-                        onClick={handleLoadClaimCandidates}
-                        disabled={claimLoading || !mcpEnabled}
-                        className="mt-4 text-xs font-medium text-rose-500 disabled:text-slate-300 active:opacity-60"
-                    >
-                        {claimLoading ? '正在读取真实账号…' : '从真实账号认领旧帖子 →'}
-                    </button>
                 </section>
 
-                <div className="h-px bg-slate-100" />
-                <div className="px-5 py-3 flex items-center justify-between">
-                    <h3 className="text-xs font-bold text-slate-700">笔记</h3>
-                    <span className="text-[10px] text-slate-400">按发布时间排序</span>
+                <div className="sticky z-10 flex border-b border-slate-100 bg-white/95 px-4 backdrop-blur" style={{ top: 'var(--chrome-top)' }}>
+                    {profileTabs.map(tab => (
+                        <button
+                            key={tab.id}
+                            type="button"
+                            aria-label={tab.label}
+                            aria-current={profileTab === tab.id ? 'page' : undefined}
+                            onClick={() => setProfileTab(tab.id)}
+                            className={`relative flex-1 py-3 text-center text-[13px] font-medium transition-colors ${profileTab === tab.id ? 'text-slate-900' : 'text-slate-400'}`}
+                        >
+                            {tab.label}
+                            {tab.count > 0 && <span className="ml-1 text-[10px] font-normal text-slate-400">{formatXhsCount(tab.count)}</span>}
+                            {profileTab === tab.id && <span className="absolute inset-x-1/3 bottom-0 h-[3px] rounded-full bg-[#ff2442]" />}
+                        </button>
+                    ))}
                 </div>
 
-                {ownedPosts.length === 0 ? (
-                    <div className="px-6 py-14 text-center">
-                        <PencilSimple size={36} weight="thin" className="text-slate-300 mx-auto" />
-                        <p className="text-sm font-medium text-slate-500 mt-3">还没有发布过笔记</p>
-                        <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">下一次成功发帖后，笔记会自动出现在这里。</p>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-2 gap-px bg-slate-100 border-y border-slate-100">
-                        {ownedPosts.map(post => (
-                            <button
-                                key={post.id}
-                                onClick={() => { setShowOwnedPost(post); trackEvent('打开角色小红书主页帖子'); }}
-                                className="bg-white min-h-44 p-4 text-left flex flex-col active:bg-rose-50 transition-colors"
-                            >
-                                <div className="flex-1">
-                                    <p className="text-sm font-bold text-slate-800 leading-snug line-clamp-3">{post.title || '无标题'}</p>
-                                    {post.body && <p className="text-[11px] text-slate-500 leading-relaxed line-clamp-4 mt-2">{post.body}</p>}
-                                </div>
-                                <div className="pt-3 mt-3 border-t border-slate-50 flex items-center justify-between gap-2">
-                                    <span className="text-[10px] text-slate-400">{formatTime(post.publishedAt)}</span>
-                                    <span className="text-[10px] text-slate-400">♡ {post.likes || 0} · ◯ {post.commentCount || 0}</span>
-                                </div>
-                            </button>
-                        ))}
-                    </div>
-                )}
+                <div className="pb-28">
+                    {profileTab === 'notes' && renderOwnedNotes()}
+                    {profileTab === 'saved' && renderSavedTopics()}
+                    {profileTab === 'activity' && renderHistory()}
+                    <p className="px-6 pb-6 pt-2 text-center text-[9px] leading-relaxed text-amber-400/80">
+                        角色可能会给无关用户评论，对真人造成困扰，请及时检查并清理不当评论
+                    </p>
+                </div>
             </div>
         );
     };
 
     // History list
     const renderHistory = () => (
-        <div className="flex-1 overflow-y-auto px-4 py-2 space-y-2 min-h-0">
+        <div className="px-4 py-3 space-y-2">
             {activities.length === 0 ? (
                 <div className="flex flex-col items-center px-2 py-8 space-y-4">
                     <div className="text-center opacity-60">
@@ -669,7 +883,7 @@ const XhsFreeRoamApp: React.FC = () => {
                         </div>
                     </div>
 
-                    <p className="text-[10px] text-slate-300">点击下方按钮开始第一次自由活动</p>
+                    <p className="text-[10px] text-slate-300">点击上方「去自由活动」开始第一次自由活动</p>
                 </div>
             ) : (
                 activities.map(a => (
@@ -705,115 +919,147 @@ const XhsFreeRoamApp: React.FC = () => {
         </div>
     );
 
-    return (
-        <div className="h-full flex flex-col bg-gradient-to-b from-rose-50 to-white">
-            {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 shrink-0" style={{ paddingTop: 'max(0.75rem, var(--chrome-top))' }}>
-                <div className="flex items-center gap-2">
-                    <BackButton onClick={closeApp} className="text-slate-600" />
-                    {/* Character selector */}
-                    <button
-                        onClick={() => !isRunning && setShowCharPicker(true)}
-                        className="flex items-center gap-2 active:opacity-70 transition-opacity"
-                        disabled={isRunning}
-                    >
-                        {char?.avatar ? (
-                            <TokenImg value={char.avatar} className="w-7 h-7 rounded-full object-cover border-2 border-rose-200" alt="" />
-                        ) : (
-                            <div className="w-7 h-7 rounded-full bg-rose-100 flex items-center justify-center text-xs font-bold text-rose-500 border-2 border-rose-200">
-                                {char?.name?.[0] || '?'}
-                            </div>
-                        )}
-                        <div>
-                            <div className="flex items-center gap-1">
-                                <h1 className="text-sm font-bold text-slate-800">{char?.name || '选择角色'}</h1>
-                                {!isRunning && (
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-3 h-3 text-slate-400"><path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
-                                )}
-                            </div>
-                            <p className="text-[10px] text-slate-400">{viewMode === 'profile' ? '角色主页' : '活动记录'}</p>
+    const renderSavedTopicModal = () => {
+        if (!showSavedTopic) return null;
+        const topic = showSavedTopic;
+        return (
+            <div
+                className="fixed inset-0 z-50 bg-black/40 flex items-end justify-center"
+                style={{ paddingBottom: 'var(--safe-bottom)', paddingTop: 'var(--chrome-top)' }}
+                onClick={() => setShowSavedTopic(null)}
+            >
+                <div className="w-full max-w-lg rounded-t-[28px] bg-white px-5 pb-6 pt-5 max-h-[75vh] overflow-y-auto animate-slide-up" onClick={e => e.stopPropagation()}>
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 text-[11px] font-medium text-amber-600">
+                            <BookmarkSimple size={15} weight="fill" /> 收藏的话题
                         </div>
-                    </button>
-                </div>
-                <div className="flex items-center gap-2">
-                    {/* MCP status indicator */}
-                    <div className={`w-2 h-2 rounded-full ${mcpStatus === 'connected' ? 'bg-emerald-400' : mcpStatus === 'error' ? 'bg-red-400' : 'bg-slate-300'}`} title={mcpStatus === 'connected' ? 'MCP已连接' : mcpStatus === 'error' ? 'MCP未连接' : '未检测'} />
-
-                    {activities.length > 0 && !isRunning && viewMode === 'activity' && (
-                        <button onClick={handleClearHistory} className="text-[10px] text-slate-400 active:text-red-400">
-                            清除记录
+                        <button type="button" aria-label="关闭收藏详情" onClick={() => setShowSavedTopic(null)} className="grid h-8 w-8 place-items-center rounded-full bg-slate-50 text-slate-400 active:scale-90">
+                            <X size={16} />
                         </button>
-                    )}
+                    </div>
+                    <h2 className="mt-4 text-[19px] font-bold leading-snug text-slate-900">{topic.title}</h2>
+                    <p className="mt-3 whitespace-pre-wrap text-[14px] leading-7 text-slate-600">{topic.desc || '（没有简介）'}</p>
+                    <div className="mt-5 space-y-1 border-t border-slate-100 pt-3 text-[10px] text-slate-400">
+                        <p>收藏于 {new Date(topic.savedAt).toLocaleString()}</p>
+                        {topic.noteId && <p className="break-all">笔记编号：<span className="font-mono">{topic.noteId}</span></p>}
+                    </div>
                 </div>
             </div>
+        );
+    };
 
-            {/* MCP not configured warning */}
-            {!mcpEnabled && (
-                <div className="mx-4 mt-3 bg-amber-50 border border-amber-200 rounded-2xl p-3">
-                    <p className="text-xs text-amber-700 font-medium">小红书 MCP 未开启</p>
-                    <p className="text-[10px] text-amber-500 mt-1">
-                        请前往 设置 → 扩展连接 → 实时感知 → 小红书 MCP，开启并配置 Server URL。
-                    </p>
+    const renderMoreMenu = () => {
+        if (!showMoreMenu) return null;
+        return (
+            <div className="fixed inset-0 z-[60] bg-black/30 flex items-end justify-center" style={{ paddingBottom: 'var(--safe-bottom)' }} onClick={() => setShowMoreMenu(false)}>
+                <div className="w-full max-w-lg rounded-t-[28px] bg-white pb-4 animate-slide-up" onClick={e => e.stopPropagation()}>
+                    <div className="mx-auto mt-2 h-1 w-9 rounded-full bg-slate-200" />
+                    <div className="flex items-center justify-between px-5 pb-2 pt-1">
+                        <h2 className="text-[15px] font-bold text-slate-800">更多</h2>
+                        <button type="button" aria-label="关闭更多菜单" onClick={() => setShowMoreMenu(false)} className="grid h-8 w-8 place-items-center rounded-full bg-slate-50 text-slate-400 active:scale-90">
+                            <X size={16} />
+                        </button>
+                    </div>
+                    <div className="border-t border-slate-100">
+                        <button
+                            type="button"
+                            onClick={() => { setShowMoreMenu(false); setViewMode('settings'); }}
+                            className="flex w-full items-center gap-3 border-b border-slate-100 px-5 py-3.5 text-left text-[14px] text-slate-700 active:bg-slate-50"
+                        >
+                            <GearSix size={18} className="text-slate-400" />
+                            <span className="flex-1">后台设置</span>
+                            <span className="text-[10px] text-slate-300">自动排程</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => { setShowMoreMenu(false); void handleLoadClaimCandidates(); }}
+                            disabled={claimLoading}
+                            className="flex w-full items-center gap-3 border-b border-slate-100 px-5 py-3.5 text-left text-[14px] text-slate-700 active:bg-slate-50 disabled:opacity-50"
+                        >
+                            <LinkSimple size={18} className="text-slate-400" />
+                            <span className="flex-1">{claimLoading ? '正在读取真实账号…' : '从真实账号认领旧帖'}</span>
+                        </button>
+                        {activities.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => { setShowMoreMenu(false); handleClearHistory(); }}
+                                className="flex w-full items-center gap-3 border-b border-slate-100 px-5 py-3.5 text-left text-[14px] text-rose-500 active:bg-rose-50"
+                            >
+                                <Trash size={18} />
+                                <span className="flex-1">清除活动记录</span>
+                            </button>
+                        )}
+                    </div>
+                    <div className="mx-5 mt-4 flex items-center gap-2 text-[11px] leading-relaxed text-slate-400">
+                        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${mcpStatus === 'connected' ? 'bg-emerald-400' : mcpStatus === 'error' ? 'bg-red-400' : 'bg-slate-300'}`} />
+                        {mcpStatus === 'connected' ? '小红书 MCP 已连接' : mcpStatus === 'error' ? '小红书 MCP 连接失败' : '小红书 MCP 未检测'}
+                        {!mcpEnabled && <span>· 请先在后台配置</span>}
+                    </div>
                 </div>
-            )}
-
-            {!isRunning && (
-                <div className="shrink-0 flex border-b border-slate-100 bg-white px-4">
-                    <button
-                        onClick={() => setViewMode('profile')}
-                        className={`flex-1 py-3 flex items-center justify-center gap-1.5 text-xs font-medium border-b-2 transition-colors ${viewMode === 'profile' ? 'text-rose-500 border-rose-400' : 'text-slate-400 border-transparent'}`}
-                    >
-                        <House size={15} weight={viewMode === 'profile' ? 'fill' : 'regular'} />
-                        主页
-                    </button>
-                    <button
-                        onClick={() => setViewMode('activity')}
-                        className={`flex-1 py-3 flex items-center justify-center gap-1.5 text-xs font-medium border-b-2 transition-colors ${viewMode === 'activity' ? 'text-rose-500 border-rose-400' : 'text-slate-400 border-transparent'}`}
-                    >
-                        <Book size={15} weight={viewMode === 'activity' ? 'fill' : 'regular'} />
-                        活动
-                    </button>
-                </div>
-            )}
-
-            {/* Main content */}
-            {isRunning ? renderLivePanel() : viewMode === 'profile' ? renderProfile() : renderHistory()}
-
-            {/* Bottom action area */}
-            <div className="shrink-0 px-4 pb-5 pt-3 border-t border-slate-100 bg-white/80 backdrop-blur-sm">
-                <button
-                    onClick={handleStart}
-                    disabled={isRunning || !mcpEnabled || !char}
-                    className={`w-full py-3.5 rounded-2xl font-bold text-sm shadow-lg transition-all active:scale-[0.97]
-                        ${isRunning
-                            ? 'bg-slate-100 text-slate-400 shadow-none cursor-wait'
-                            : (!mcpEnabled || !char)
-                                ? 'bg-slate-100 text-slate-300 shadow-none cursor-not-allowed'
-                                : 'bg-gradient-to-r from-rose-400 to-red-500 text-white shadow-rose-200'
-                        }`}
-                >
-                    {isRunning ? (
-                        <span className="flex items-center justify-center gap-2">
-                            <div className="w-4 h-4 border-2 border-slate-300 border-t-transparent rounded-full animate-spin" />
-                            活动中...
-                        </span>
-                    ) : (
-                        <span className="flex items-center justify-center gap-2">
-                            <Book size={18} weight="fill" />
-                            {char ? `${char.name}，去自由活动吧！` : '请先选择角色'}
-                        </span>
-                    )}
-                </button>
-                <p className="text-[9px] text-amber-400/80 text-center mt-2 leading-relaxed">
-                    角色可能会给无关用户评论，对真人造成困扰，请及时检查并清理不当评论
-                </p>
             </div>
+        );
+    };
 
-            {/* Modals */}
+    return (
+        <div className="relative h-full flex flex-col overflow-hidden bg-white">
+            {isRunning ? (
+                <>
+                    <div className="shrink-0 border-b border-slate-100 px-4 py-3" style={{ paddingTop: 'max(0.75rem, var(--chrome-top))' }}>
+                        <div className="flex items-center justify-between gap-2">
+                            <BackButton onClick={closeApp} className="text-slate-600" />
+                            <div className="flex min-w-0 flex-1 items-center gap-2">
+                                {char?.avatar ? (
+                                    <TokenImg value={char.avatar} alt="" className="h-8 w-8 rounded-full object-cover" />
+                                ) : (
+                                    <div className="grid h-8 w-8 place-items-center rounded-full bg-rose-50 text-[12px] font-bold text-rose-500">{char?.name?.[0] || '?'}</div>
+                                )}
+                                <div className="min-w-0">
+                                    <div className="truncate text-[14px] font-bold text-slate-800">{char?.name || '角色'} 自由活动中</div>
+                                    <div className="mt-0.5 text-[10px] text-slate-400">小红书 · 正在自主刷手机</div>
+                                </div>
+                            </div>
+                            <span className={`h-2 w-2 shrink-0 rounded-full ${mcpStatus === 'connected' ? 'bg-emerald-400' : mcpStatus === 'error' ? 'bg-red-400' : 'bg-slate-300'}`} />
+                        </div>
+                    </div>
+                    {renderLivePanel()}
+                </>
+            ) : viewMode === 'settings' ? (
+                <>
+                    <div className="shrink-0 border-b border-slate-100 px-4 py-3" style={{ paddingTop: 'max(0.75rem, var(--chrome-top))' }}>
+                        <div className="flex items-center gap-3">
+                            <BackButton onClick={() => setViewMode('profile')} className="text-slate-600" />
+                            <div className="min-w-0 flex-1">
+                                <h1 className="text-[15px] font-bold text-slate-800">后台设置</h1>
+                                <p className="mt-0.5 text-[10px] text-slate-400">{char?.name || '角色'} · 自由活动排程</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+                        {char ? <A10ActivitySettings char={char} apiConfig={apiConfig} /> : <p className="text-xs text-slate-500">请先选择角色。</p>}
+                    </div>
+                </>
+            ) : (
+                <>
+                    {renderProfile()}
+                    <button
+                        type="button"
+                        aria-label="开始自由活动"
+                        onClick={handleStart}
+                        disabled={!mcpEnabled || !char}
+                        className={`absolute right-4 z-30 grid h-14 w-14 place-items-center rounded-full shadow-lg transition active:scale-90 ${(!mcpEnabled || !char) ? 'cursor-not-allowed bg-slate-200 text-slate-400' : 'bg-[#ff2442] text-white shadow-[0_10px_26px_rgba(255,36,66,0.35)]'}`}
+                        style={{ bottom: 'calc(var(--safe-bottom) + 20px)' }}
+                    >
+                        <Plus size={27} weight="bold" />
+                    </button>
+                </>
+            )}
+
             {renderCharPicker()}
             {renderDetailModal()}
             {renderOwnedPostModal()}
             {renderClaimPicker()}
+            {renderSavedTopicModal()}
+            {renderMoreMenu()}
             {confirmDialog && (
                 <ConfirmDialog
                     isOpen={confirmDialog.isOpen}

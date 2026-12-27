@@ -6,6 +6,7 @@ import {landHomeSecrets} from './homeSecrets';
 import type {SecretNoteOrigin} from './secretNote';
 import {homeSecretEvalRequestId} from './emotionEvalCore';
 import {landFriendFeedEmotionAction} from './friendFeedEmotion';
+import {readWeChatAutonomyPermission} from './wechatAutonomy';
 
 // 情绪评估失败的用户可见信号（OSContext 监听弹 toast）。本函数是本地 / instant(worker)
 // 两条路径的共用落点，在这里派发能覆盖「worker 推回的 raw 解析全灭」这类云端失败。
@@ -405,9 +406,13 @@ export async function applyEmotionEvalRaw(
             });
         }
 
-        const innerStateOut = (typeof result.innerState === 'string' && result.innerState.trim())
+        const innerStateCandidate = (typeof result.innerState === 'string' && result.innerState.trim())
             ? result.innerState.trim()
             : null;
+        // The local evaluator and cloud inbox converge here. A stale prompt may still emit a
+        // heart-state after the setting was disabled; do not persist, broadcast or feed it back.
+        const innerStateOut = innerStateCandidate && await readWeChatAutonomyPermission(charData.id, 'innerVoice')
+            ? innerStateCandidate : null;
 
         if (innerStateOut) {
             try { localStorage.setItem(lastInnerStateKey(charData.id), innerStateOut); } catch { /* ignore */ }

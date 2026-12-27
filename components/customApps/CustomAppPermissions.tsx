@@ -32,10 +32,10 @@ const WRITE_TARGET_TEXT: Record<CustomAppWriteTarget, string> = {
   'bank.transaction': '银行收支',
   'life.record': '生活记录',
   'calendar.anniversary': '纪念日',
-  'feed.post': '哔哔动态',
+  'feed.post': '微博动态',
 };
 
-/** 写到哪、以谁的名义。哔哔动态总是以用户身份发。 */
+/** 写到哪、以谁的名义。微博动态总是以用户身份发。 */
 export const customAppWriteTargetText = (purpose: Pick<CustomAppWritePurpose, 'target' | 'as'>): string => {
   const as = purpose.target === 'feed.post' ? 'user' : purpose.as;
   return `${WRITE_TARGET_TEXT[purpose.target]}${as === 'user' ? '，以你的名义' : as === 'character' ? '，以角色的名义' : ''}`;

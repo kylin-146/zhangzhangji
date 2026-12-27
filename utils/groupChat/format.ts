@@ -15,6 +15,13 @@ export function messageLogText(m: Message, stickerName?: (url: string) => string
         if (m.metadata?.packet) return `[发红包: ${m.metadata.totalAmount}]`;
         return `[发红包: ${m.metadata?.amount ?? ''}]`;
     }
+    if (m.metadata?.source === 'xiaoshouji-secondhand' && typeof m.metadata?.listingId === 'string') {
+        const card = m.metadata?.secondhandCard;
+        if (card?.title && typeof card.priceCents === 'number') {
+            return `[二手商品卡] ${card.title}，价格 ¥${(card.priceCents / 100).toFixed(2)}，卖家 ${card.sellerName || '对方'}。${card.description || '暂无描述'}（商品编号 ${card.listingId || m.metadata.listingId}）`;
+        }
+        return rawText.trim() || '[二手商品卡]';
+    }
     // 令牌（blobref:）也算媒体：图片二进制存在 blob_assets 里，正文位置只留一个短引用，
     // 内联进 prompt 同样是纯噪声。跟 groupChat/prompts.ts 的同款兜底保持一个口径。
     const trimmed = rawText.trim();

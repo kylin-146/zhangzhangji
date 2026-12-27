@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DB, openDB } from './db';
-import { CHAT_CLEANUP_CONFIRMATION, deleteChatHistoryCleanup, prepareChatHistoryCleanup } from './chatHistoryCleanup';
+import { CHAT_CLEANUP_CONFIRMATION, deleteChatHistoryCleanup, prepareChatHistoryCleanup, prepareChatHistoryCleanupByIds } from './chatHistoryCleanup';
 import { loadRangeMessagePage } from './memoryPalace/rangeMessagePage';
 import { CONTENT_FAVORITES_INDEX_ASSET_ID, listContentFavorites, resolveContentFavorite, saveMessageContentFavorite } from './contentFavorites';
 
@@ -36,6 +36,23 @@ describe('聊天记录区间永久清理', () => {
         expect(await DB.getMessageById(other)).toBeTruthy();
         expect(await DB.getMessageById(group)).toBeTruthy();
         expect(localStorage.getItem('mp_lastMsgId_cleanup-scope')).toBe(String(ids[2]));
+    });
+
+    it('按所选 ID 精确删除，不连续选中的其他记录保留', async () => {
+        const ids = await seed('cleanup-selected', 6);
+        const group = await DB.saveMessage({ charId: 'cleanup-selected', groupId: 'g-selected', role: 'user', type: 'text', content: '群聊记录' });
+        const plan = await prepareChatHistoryCleanupByIds('cleanup-selected', [ids[1], ids[4]]);
+        expect(plan.ids).toEqual([ids[1], ids[4]]);
+        expect(await deleteChatHistoryCleanup(plan, confirmed)).toBe(2);
+        expect((await DB.getMessagesByCharId('cleanup-selected', true)).map(message => message.id)).toEqual(ids.filter(id => id !== ids[1] && id !== ids[4]));
+        expect(await DB.getMessageById(group)).toBeTruthy();
+    });
+
+    it('按 ID 清理时缺一条或不属于当前会话，整批拒绝', async () => {
+        const ids = await seed('cleanup-selected-missing', 3);
+        const other = await DB.saveMessage({ charId: 'another-character', role: 'user', type: 'text', content: '其他会话' });
+        await expect(prepareChatHistoryCleanupByIds('cleanup-selected-missing', [ids[0], 99999999])).rejects.toThrow('已变化');
+        await expect(prepareChatHistoryCleanupByIds('cleanup-selected-missing', [ids[0], other])).rejects.toThrow('已变化');
     });
 
     it('保留最近 N 条，确认期间新来的消息也保留', async () => {

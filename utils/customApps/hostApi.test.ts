@@ -714,7 +714,7 @@ describe('写入', () => {
     expect(ctx.data.write).not.toHaveBeenCalled();
   });
 
-  it('写之前的检查没过（角色已被删、哔哔没打开过）：直接拒，不弹确认、不消耗名额和自动写入的次数', async () => {
+  it('写之前的检查没过（角色已被删、微博没打开过）：直接拒，不弹确认、不消耗名额和自动写入的次数', async () => {
     const ctx = setup({ grants: picked, permissions: [...ALL, 'write'], modelLimits: { autoWritePerDay: 1 } });
     ctx.data.checkWrite.mockRejectedValue(new HostApiError('character_not_granted'));
     await expect(write(ctx, 'say', { character: 'c1', text: '嗨' }, 1)).rejects.toThrow('character_not_granted');

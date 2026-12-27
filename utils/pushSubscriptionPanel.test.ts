@@ -62,6 +62,12 @@ describe('通知状态按实际通道展示', () => {
     expect(onOpenSettings).toHaveBeenCalledOnce();
     expect(mock.reset).not.toHaveBeenCalled();
   });
+  it('APK 的 FCM 通道显示为同 APK FCM，不标成 UnifiedPush', async () => {
+    mock.status.mockResolvedValue({ ...nativeReady, transport: 'fcm' });
+    await render();
+    expect(host.textContent).toContain('同 APK FCM · 系统推送');
+    expect(host.textContent).not.toContain('UnifiedPush / ntfy');
+  });
   it('APK 真的缺少 ntfy 或通知权限时给出可处理的提示', async () => {
     mock.status.mockResolvedValue({ ...nativeReady, hasSubscription: false, permission: 'denied', needsDistributor: true, localEndpoint: null });
     mock.compare.mockReturnValue('missing');

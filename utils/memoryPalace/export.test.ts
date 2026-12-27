@@ -57,7 +57,7 @@ describe('记忆宫殿导出 / 导入', () => {
         const src = 'char_src_1';
         await seedChar(src);
 
-        const file = await exportMemoryPalace([{ id: src, name: '糯米机' }], { includeVectors: true });
+        const file = await exportMemoryPalace([{ id: src, name: '蟑蟑机' }], { includeVectors: true });
         expect(isMemoryPalaceExportFile(file)).toBe(true);
         expect(file.includeVectors).toBe(true);
         expect(file.characters[0].counts).toMatchObject({ nodes: 2, eventBoxes: 1, anticipations: 1, vectors: 1 });
@@ -106,7 +106,7 @@ describe('记忆宫殿导出 / 导入', () => {
         const src = 'char_src_2';
         await seedChar(src);
 
-        const file = await exportMemoryPalace([{ id: src, name: '糯米机' }], { includeVectors: false });
+        const file = await exportMemoryPalace([{ id: src, name: '蟑蟑机' }], { includeVectors: false });
         expect(file.includeVectors).toBe(false);
         expect(file.characters[0].vectors).toBeUndefined();
         expect(file.characters[0].counts.vectors).toBe(0);
@@ -124,7 +124,7 @@ describe('记忆宫殿导出 / 导入', () => {
     it('同一文件导入两次得到两份独立副本，不互相覆盖', async () => {
         const src = 'char_src_3';
         await seedChar(src);
-        const file = await exportMemoryPalace([{ id: src, name: '糯米机' }], { includeVectors: true });
+        const file = await exportMemoryPalace([{ id: src, name: '蟑蟑机' }], { includeVectors: true });
 
         const dst = 'char_dst_3';
         await importMemoryPalace(file, dst);
@@ -154,7 +154,7 @@ describe('记忆宫殿导出 / 导入', () => {
         };
         await RoomPlateDB.save(srcPlate);
 
-        const file = await exportMemoryPalace([{ id: src, name: '糯米机' }], { includeVectors: false });
+        const file = await exportMemoryPalace([{ id: src, name: '蟑蟑机' }], { includeVectors: false });
         expect(file.characters[0].counts.roomPlateEntries).toBe(2);
         expect(file.characters[0].roomPlates).toHaveLength(1);
 
@@ -189,7 +189,7 @@ describe('记忆宫殿导出 / 导入', () => {
     it('旧版导出文件（无 roomPlates 字段）导入不报错', async () => {
         const src = 'char_src_legacy';
         await seedChar(src);
-        const file = await exportMemoryPalace([{ id: src, name: '糯米机' }], { includeVectors: false });
+        const file = await exportMemoryPalace([{ id: src, name: '蟑蟑机' }], { includeVectors: false });
         delete (file.characters[0] as any).roomPlates; // 模拟旧文件
         const result = await importMemoryPalace(file, 'char_dst_legacy');
         expect(result.roomPlateEntries).toBe(0);

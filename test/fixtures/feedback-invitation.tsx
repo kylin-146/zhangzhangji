@@ -29,7 +29,7 @@ function Preview() {
     const scale = Math.max(.4, Math.min(1, (availableHeight - 154) / (height + 16)));
     return <main style={{ padding: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
         <header style={{ width: '100%', maxWidth: 510, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 20 }}>
-            <div><div style={{ fontSize: 10, color: '#908276', letterSpacing: 2 }}>糯米机 · 作者来信</div><h1 style={{ margin: '7px 0 0', fontSize: 21, color: '#51473f' }}>一张想蹲 repo 的小纸条</h1></div>
+            <div><div style={{ fontSize: 10, color: '#908276', letterSpacing: 2 }}>蟑蟑机 · 作者来信</div><h1 style={{ margin: '7px 0 0', fontSize: 21, color: '#51473f' }}>一张想蹲 repo 的小纸条</h1></div>
             <button onClick={() => setVersion(v => v + 1)} style={{ border: 0, borderRadius: 20, background: '#dad0e3', color: '#715d82', padding: '8px 14px', cursor: 'pointer' }}>重播</button>
         </header>
         <div style={{ width: (width + 16) * scale, height: (height + 16) * scale }}>

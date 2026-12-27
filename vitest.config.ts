@@ -16,6 +16,7 @@ export default defineConfig({
       'worker/**/*.test.ts',
       'scripts/**/*.test.ts',
       'features/roleChat/**/*.test.ts',
+      'components/character/CharacterUserPersonaEditor.test.tsx',
       // 3D 小人模型与动作的检查，命名沿用美术目录的 -qa
       'art/**/*-qa.ts',
     ],

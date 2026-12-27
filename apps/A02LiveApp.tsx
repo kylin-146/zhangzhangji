@@ -12,6 +12,7 @@ import { llmApiType, normalizeLlmBaseUrl } from '../utils/llmEndpoint';
 import { extractContent, safeFetchJson } from '../utils/safeApi';
 import { trackEvent } from '../utils/analytics';
 import { CharacterScene, scenePortrait } from './a02/CharacterScene';
+import SubmissionPanel from './a02/SubmissionPanel';
 import './a02/A02Scenes.css';
 
 const economy = createEconomy(createIndexedDbEconomyStore(openDB));
@@ -22,6 +23,7 @@ export const segmentLiveScript = (input: string): string[] => input.split(/\r?\n
 
 const A02LiveApp: React.FC = () => {
     const { characters, closeApp, apiConfig, userProfile } = useOS();
+    const [tab, setTab] = useState<'posts'|'live'>('posts');
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [script, setScript] = useState('');
     const [segment, setSegment] = useState(-1);
@@ -105,8 +107,9 @@ const A02LiveApp: React.FC = () => {
     };
 
     return <div className="a02-app" data-testid="a02-live-app">
-        <header className="a02-header"><BackButton onClick={character ? leave : closeApp} className="a02-back" /><h1>{character ? `${character.name}的直播间` : '直播'}</h1></header>
-        {!character ? <div className="a02-list">{characters.length ? characters.map(item => <button type="button" key={item.id} onClick={() => choose(item)}>
+        <header className="a02-header"><BackButton onClick={tab === 'live' && character ? leave : closeApp} className="a02-back" /><h1>{tab === 'posts' ? '蟑蟑机 · 图文' : character ? `${character.name}的直播间` : '直播'}</h1></header>
+        <nav className="a02-tabs" aria-label="蟑蟑机分区"><button type="button" aria-current={tab === 'posts' ? 'page' : undefined} onClick={()=>{setPlaying(false);setTab('posts');}}>图文投稿</button><button type="button" aria-current={tab === 'live' ? 'page' : undefined} onClick={()=>setTab('live')}>直播区</button></nav>
+        {tab === 'posts' ? <SubmissionPanel authorName={userProfile.name || '我'}/> : !character ? <div className="a02-list">{characters.length ? characters.map(item => <button type="button" key={item.id} onClick={() => choose(item)}>
             {scenePortrait(item) && <TokenImg value={scenePortrait(item)} alt="" />}<span>{item.name}</span></button>) : <p>还没有角色，请先到神经链接添加角色。</p>}</div> :
         <main className="a02-content">
             <div className="a02-stage"><CharacterScene character={character} speaking={speaking} />

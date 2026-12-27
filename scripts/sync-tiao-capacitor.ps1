@@ -15,13 +15,28 @@ if (-not (Test-Path -LiteralPath (Join-Path $sourceRoot 'node_modules\vite\bin\v
   throw 'Source dependencies are missing. Run pnpm install in the SullyOS source first.'
 }
 
+Write-Host '[0/4] Checking Android push configuration...'
+& node (Join-Path $PSScriptRoot 'check-android-push.mjs') `
+  --env-root $sourceRoot `
+  --android-root (Join-Path $wrapperRoot 'android')
+if ($LASTEXITCODE -ne 0) {
+  throw 'Android push configuration check failed. Fix google-services.json / VITE_AMSG_ANDROID_FCM before building.'
+}
+
 Write-Host '[1/4] Building the private Capacitor web bundle...'
+$previousAndroidRoot = $env:SULLY_ANDROID_ROOT
+$env:SULLY_ANDROID_ROOT = Join-Path $wrapperRoot 'android'
 Push-Location $sourceRoot
 try {
   & node 'node_modules\vite\bin\vite.js' build --mode capacitor
   if ($LASTEXITCODE -ne 0) { throw "Vite build failed with exit code $LASTEXITCODE" }
 } finally {
   Pop-Location
+  if ($null -eq $previousAndroidRoot) {
+    Remove-Item Env:SULLY_ANDROID_ROOT -ErrorAction SilentlyContinue
+  } else {
+    $env:SULLY_ANDROID_ROOT = $previousAndroidRoot
+  }
 }
 
 if (-not (Test-Path -LiteralPath $targetDist)) {

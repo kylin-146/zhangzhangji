@@ -103,7 +103,7 @@ export interface StoryMiniTheaterDisplay {
 
 export const REAL_COMPANION_MEMORY_GUARD = [
     '### 真实陪伴 · 共同记忆真实性（不可覆盖）',
-    '- 只能把本上下文、角色已有真实记忆或本条真实陪伴中明确发生过的事件，当作角色与用户的共同记忆。',
+    '- 只能把本上下文、角色已有真实记忆或本条真实陪伴中明确发生过的事件，当作角色与用户当前身份的共同记忆。',
     '- 不得捏造两人曾经发生过的经历，不得把推测、梦境、预设示例或虚构剧场内容说成真实记忆。',
     '- 引用共同记忆时不得添油加醋、补写不存在的细节、篡改因果或夸大情感；不确定时必须明确表现为不确定。',
     '- 可以自然遗忘或记错角色确实可能记错的细枝末节，但不得借此创造对用户不利或未经用户确认的共同历史。',
@@ -209,7 +209,7 @@ export const normalizeStoryTheater = (entry: StoryTheaterEntry): StoryTheaterEnt
         title: String(entry.title || '未命名剧情'),
         premise: String(entry.premise || ''),
         openingMode: entry.openingMode === 'assistant' ? 'assistant' : 'user',
-        mask: entry.writesToCharacterMemory ? { type: 'user' } : entry.mask?.type === 'character' && entry.mask.id
+        mask: entry.mask?.type === 'character' && entry.mask.id
             ? { type: 'character', id: entry.mask.id }
             : entry.mask?.type === 'custom' && entry.mask.id
                 ? { type: 'custom', id: entry.mask.id }
@@ -297,7 +297,7 @@ export const resolveStoryTheaterMask = (
 
 const normalizeDocument = (value: any, fallbackName: string): StoryTheaterPresetDocument => {
     if (!value || value.schema !== 'sullyos.story-preset' || value.version !== 1 || !Array.isArray(value.prompts)) {
-        throw new Error('不是受支持的糯米机剧情预设');
+        throw new Error('不是受支持的蟑蟑机剧情预设');
     }
     const prompts: StoryTheaterPresetPrompt[] = value.prompts.map((prompt: any, index: number) => ({
         id: String(prompt?.id || `prompt_${index + 1}`),
@@ -368,7 +368,7 @@ const NATIVE_MULTI_AFFINITY_PROMPT = [
 ].join('\n');
 
 /**
- * V6.14 原稿把幕后暗格与镜头债拆成两个开关。糯米机把它们视为同一个
+ * V6.14 原稿把幕后暗格与镜头债拆成两个开关。蟑蟑机把它们视为同一个
  * “幕后与余波”模块：提示词在同一位置发送，两个协议块连续输出，界面也只
  * 展示一个折叠区。保留原 id 作为关闭的迁移占位，旧沙盒覆盖仍可被运行时提醒兼容。
  */
@@ -560,7 +560,7 @@ export const parseStoryTheaterPreset = (rawText: string, sourceFileName: string,
     let data: Record<string, any>;
     try { data = JSON.parse(rawText); } catch { throw new Error('不是有效的 JSON 预设'); }
     const fileBase = sourceFileName.replace(/\.json$/i, '').trim() || '导入预设';
-    if (data.schema !== 'sullyos.story-preset') throw new Error('只接受糯米机剧情预设（schema: sullyos.story-preset）');
+    if (data.schema !== 'sullyos.story-preset') throw new Error('只接受蟑蟑机剧情预设（schema: sullyos.story-preset）');
     const document = normalizeDocument(data, fileBase);
     return { id: makeStoryTheaterId(), name: document.name, sourceFileName, format: 'sullyos-story-preset', document, createdAt: now, updatedAt: now };
 };
@@ -764,7 +764,7 @@ export const buildStoryBackstageAftermathReminder = (document: StoryTheaterPrese
     if (!backstageEnabled && !debtsEnabled) return '';
     return [
         '### 本轮组合模块：幕后与余波',
-        '幕后暗格与镜头债在糯米机中属于同一个折叠模块，不得拆成相隔很远的两个结尾区，也不得重复生成。',
+        '幕后暗格与镜头债在蟑蟑机中属于同一个折叠模块，不得拆成相隔很远的两个结尾区，也不得重复生成。',
         backstageEnabled ? '- 正文结束后输出一组完整且闭合的 <backstage>；心境、秘密与稀有真话都按已启用预设执行。' : '',
         debtsEnabled ? '- 紧接 </backstage>（若暗格关闭则紧接正文）输出一组完整且闭合的 <shot_debts>；之后才输出世界线、小剧场、选项和关系温度。' : '',
         '- 两组原始标签仍分别保留用于稳定解析，但界面只显示一个“幕后与余波”折叠区。',
@@ -908,7 +908,7 @@ export const buildStoryMultiAffinityGuide = (characters: Array<{ id: string; nam
     if (characters.length === 0) return '';
     const cast = characters.map(character => `- ${character.id}：${character.name}`).join('\n');
     return [
-        '### 糯米机多人双向关系温度（覆盖旧的单一“当前 C”槽）',
+        '### 蟑蟑机多人双向关系温度（覆盖旧的单一“当前 C”槽）',
         '本剧场为每一位角色分别记录 C→U、U→C、五维关系混音、察觉状态与关系质地。禁止共享数值、串用事实、平均多人状态或只输出第一位角色。',
         '当前需要逐一维护的角色：',
         cast,
@@ -987,7 +987,7 @@ export const buildStoryIdentityGuard = (
             ? `- 当前启用第二人称有限。<story_text> 旁白中的“你／你的”固定指「${identity}」，绝不指生成回复的一方或任一其他角色。`
             : '- 当前预设使用自定义人称；服从预设明确写出的叙述规则，但仍遵守下面的身份绑定。';
     return [
-        '### 糯米机运行时身份与人称锚点（覆盖旧楼层的写法，不覆盖角色卡事实）',
+        '### 蟑蟑机运行时身份与人称锚点（覆盖旧楼层的写法，不覆盖角色卡事实）',
         `- 用户侧剧情身份：${identity}。本轮参与角色：${cast}。关系协议中的 U 只指「${identity}」，C 才指名单中的各个角色。`,
         '- 生成回复的一方不属于故事人物。系统指令为方便表达而出现的“你”，只是执行语法，不能据此把生成端写进故事，也不能把故事里的“你”解释成生成端自己。',
         '- 用户最新输入仍按实际句法辨认说话人与受话人；但在最终输出的叙事旁白、场景条和关系面板中，未另行点名的“你／你的”只允许指用户侧剧情身份。',
@@ -1038,7 +1038,7 @@ export const compileStoryPreset = (input: {
         && slots.worldBefore.trim(),
     );
 
-    // 糯米机原生 Prompt Manager 按数组顺序送出；同一个 marker 只注入一次，
+    // 蟑蟑机原生 Prompt Manager 按数组顺序送出；同一个 marker 只注入一次，
     // 角色资料始终使用一份完整的沙盒上下文。
     const injectedMarkers = new Set<string>();
     for (let index = 0; index < document.prompts.length; index += 1) {

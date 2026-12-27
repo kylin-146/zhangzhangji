@@ -22,7 +22,7 @@ const AnalyticsNoticePopup: React.FC<{ onAnswer: (participate: boolean) => void 
 
       <div className="px-6 pb-4 max-h-[55vh] overflow-y-auto no-scrollbar space-y-3">
         <p className="text-[13px] text-slate-600 leading-relaxed">
-          SullyOS·糯米机 会收集使用统计，用来看清哪些功能真的有人用、大家配置时卡在哪一步。
+          SullyOS·蟑蟑机 会收集使用统计，用来看清哪些功能真的有人用、大家配置时卡在哪一步。
         </p>
         <p className="text-[13px] text-slate-600 leading-relaxed">
           只数「哪个页面被打开了、哪个功能被用了一次」，各项设置开没开、选了哪一种，

@@ -105,7 +105,7 @@ export const HOST_ERROR_HELP: Record<HostErrorCode, string> = {
   no_api: '用户还没配置可用的对话 API；识图时是没配识图 API',
   model_failed: '模型、识图或语音合成请求失败、返回空，或者 App 关闭时请求被中止',
   output_limit: '模型把输出上限用完了还没写出回答（多半是思考用光了额度）。别传太小的 maxTokens，或提示用户调低、关闭思考',
-  unavailable: '这项能力用户没开（没开记忆宫殿、没配向量模型；没打开过哔哔；角色没配音色或没配语音服务），或者声音放不出来',
+  unavailable: '这项能力用户没开（没开记忆宫殿、没配向量模型；没打开过微博；角色没配音色或没配语音服务），或者声音放不出来',
   duplicate: '写进记忆宫殿的内容和已有记忆太像，没写',
 };
 
@@ -236,14 +236,14 @@ export const WRITE_TARGET_DOCS: Record<CustomAppWriteTarget, WriteTargetDoc> = {
     notes: ['纪念日是按角色存的。不能带约定：内容里出现 appointment 或 proposedAppointment 字段就抛 invalid_argument。'],
   },
   'feed.post': {
-    what: '以用户身份在哔哔发一条动态',
+    what: '以用户身份在微博发一条动态',
     fields: [{
       name: 'text', type: '字符串', required: true, rule: `动态正文，可以多行，首尾空白去掉，最多 ${FRIEND_POST_TEXT_LIMIT} 字`,
       example: '今天的雾好大。', maxLength: FRIEND_POST_TEXT_LIMIT,
     }],
     host: '发布者（总是用户的主号）、发到公共广场、时间和编号；不能带图',
     notes: [
-      '用户还没打开过哔哔时抛 unavailable，确认框不弹，也不消耗名额。提示用户先打开一次哔哔再回来。',
+      '用户还没打开过微博时抛 unavailable，确认框不弹，也不消耗名额。提示用户先打开一次微博再回来。',
       '和用户手发的动态一样，角色和路人可能会来评论，角色评论时私聊里会收到一张记忆卡。用户撤销这笔写入时，动态连同它引出的评论和记忆卡一起删掉。',
     ],
   },
@@ -600,7 +600,7 @@ app.js 作为一段经典脚本在 Web Worker 里运行，宿主事先在同一�
 
 字段：
 - id：包的标识，${R.idMin}–${R.idMax} 位小写字母、数字、点和横线，以字母或数字开头，写成「作者.应用名」，例如 "yourname.mood-notes"，不要以 sample. 开头。同一个 id 再装一次算更新。
-- name（最多 ${R.nameMax} 字）、version（最多 ${R.versionMax} 字）、author（最多 ${R.authorMax} 字）：必填，单行，不能有换行和控制字符。author 是作者署名，安装页、浏览页和审核记录里都显示它，要让别人一看就知道是谁。写用户告诉你的署名，没说就先问。不能用指代不明的词，例如「我」「你」「他」「me」「作者」「匿名」；也不能用会被误认为官方出品的名字，例如「Sully」「糯米机」「nmj」。
+- name（最多 ${R.nameMax} 字）、version（最多 ${R.versionMax} 字）、author（最多 ${R.authorMax} 字）：必填，单行，不能有换行和控制字符。author 是作者署名，安装页、浏览页和审核记录里都显示它，要让别人一看就知道是谁。写用户告诉你的署名，没说就先问。不能用指代不明的词，例如「我」「你」「他」「me」「作者」「匿名」；也不能用会被误认为官方出品的名字，例如「Sully」「蟑蟑机」「nmj」。
 - description：简介，最多 ${R.descriptionMax} 字。
 - api：填 ${CUSTOM_APP_API_VERSION}，见 5.2。
 - permissions：要申请的权限，从第 7 节的名单里选；一项都不用就写 []。
@@ -742,7 +742,7 @@ ${permissionList}
 
 ## 9. 写入
 
-App 可以请宿主把内容写回主应用：往私聊发消息或卡片、加世界书条目、追加日度记忆、存记忆宫殿、记账、加生活记录、加纪念日、发哔哔动态。App 只给内容；写到哪、以谁的名义由包里登记的入口决定，其余字段由宿主填。每一笔用户都看得到、能撤销。
+App 可以请宿主把内容写回主应用：往私聊发消息或卡片、加世界书条目、追加日度记忆、存记忆宫殿、记账、加生活记录、加纪念日、发微博动态。App 只给内容；写到哪、以谁的名义由包里登记的入口决定，其余字段由宿主填。每一笔用户都看得到、能撤销。
 
 ### 9.1 登记入口
 
@@ -763,7 +763,7 @@ sully.write(入口 id, 内容) → { id }，id 是这笔写入的编号，只供
 
 表里有 character 的目标是按角色的：只认用户挑给本 App 的角色 id，所以还要申请 characters，先用 sully.characters.list() / pick() 拿到角色。
 
-会抛：permission_not_declared；unknown_purpose（入口 id 没登记）；invalid_argument（内容不合下表）；character_not_granted（角色没挑过或已被删除）；unavailable（还没打开过哔哔，或没开记忆宫殿）；not_user_triggered（手动入口没有名额）；limit_reached（自动写入今天的次数用完了）；denied（用户拒绝，或者确认还没答 App 就关了）；duplicate、model_failed（只有 memory.palace）。
+会抛：permission_not_declared；unknown_purpose（入口 id 没登记）；invalid_argument（内容不合下表）；character_not_granted（角色没挑过或已被删除）；unavailable（还没打开过微博，或没开记忆宫殿）；not_user_triggered（手动入口没有名额）；limit_reached（自动写入今天的次数用完了）；denied（用户拒绝，或者确认还没答 App 就关了）；duplicate、model_failed（只有 memory.palace）。
 
 ${writeTables}
 

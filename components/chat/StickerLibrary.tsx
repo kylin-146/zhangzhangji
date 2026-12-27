@@ -12,7 +12,7 @@ import {
 import type { APIConfig, CharacterGroup, CharacterProfile, Emoji, EmojiCategory } from '../../types';
 import { DB } from '../../utils/db';
 import { resolveDialogueApi } from '../../utils/characterApi';
-import { measureStickerStorage, moveStickers, newPersonalGroup, stickerBytes as bytes } from '../../utils/emojiLibrary';
+import { measureStickerStorage, moveStickers, newPersonalGroup, setStickerRoleVisibility, stickerBytes as bytes } from '../../utils/emojiLibrary';
 import { trackEvent } from '../../utils/analytics';
 import { useLocalBackHandler } from '../../hooks/useLocalBackHandler';
 import EmojiImage from './EmojiImage';
@@ -37,6 +37,8 @@ type Props = {
     onClose: () => void;
     onChange: () => Promise<void>;
     onVision: (id: string, enabled: boolean) => Promise<void>;
+    /** 固定这个角色只能使用某套表情；null/undefined 表示恢复使用全部可用组。 */
+    onFixedGroup?: (id: string, groupId: string | null) => Promise<void>;
     /** 从群聊打开时传群成员：角色分配只列成员；「私聊看图」只影响私聊，不显示。 */
     groupMemberIds?: string[];
 };
@@ -56,6 +58,7 @@ export default function StickerLibrary({
     onClose,
     onChange,
     onVision,
+    onFixedGroup,
     characterGroups,
     groupMemberIds,
 }: Props) {
@@ -196,13 +199,9 @@ export default function StickerLibrary({
     };
     const setRoleGroup = (g: EmojiCategory, checked: boolean) =>
         change(async () => {
-            const list = g.personalOnly
-                ? []
-                : g.allowedCharacterIds?.length
-                  ? g.allowedCharacterIds
-                  : characters.map((c) => c.id);
-            const ids = checked ? [...new Set([...list, roleId])] : list.filter((id) => id !== roleId);
-            await DB.saveEmojiCategory({ ...g, personalOnly: !ids.length, allowedCharacterIds: ids });
+            await DB.saveEmojiCategory(
+                setStickerRoleVisibility(g, roleId, characters.map((c) => c.id), checked)
+            );
         });
     return createPortal(
         <div className="st-library" role="dialog" aria-modal="true" aria-label="表情管理">
@@ -411,6 +410,35 @@ export default function StickerLibrary({
                                     分给 TA
                                     的表情名称会进入聊天上下文。组越多，留给聊天记录和设定的空间就越少。建议只分配常用组。
                                 </p>
+                                {onFixedGroup && (
+                                    <>
+                                        <h2>固定使用一套</h2>
+                                        <p>指定后，TA 聊天时只会使用这一套表情，上面的其他组不会进入上下文。</p>
+                                        <label className="st-check">
+                                            <span>只让 TA 用这一套</span>
+                                            <select
+                                                aria-label="固定表情组"
+                                                disabled={busy || !role}
+                                                value={role?.fixedStickerGroupId || ''}
+                                                onChange={(event) => {
+                                                    const next = event.target.value || null;
+                                                    void change(async () => {
+                                                        await onFixedGroup(roleId, next);
+                                                        return next ? '已固定这套表情' : '已恢复使用可用表情组';
+                                                    });
+                                                }}
+                                                style={{ maxWidth: 190 }}
+                                            >
+                                                <option value="">不固定（使用可用组）</option>
+                                                {groups.filter((g) => visible(g, roleId)).map((g) => (
+                                                    <option key={g.id} value={g.id}>
+                                                        {g.name}（{counts.get(g.id) || 0} 张）
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </label>
+                                    </>
+                                )}
                                 {groups.map((g) => (
                                     <label className="st-check" key={g.id}>
                                         <span>

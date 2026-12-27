@@ -15,6 +15,7 @@ import AmsgConnectionGate from './AmsgConnectionGate';
 import AmsgVisitedPanel from './AmsgVisitedPanel';
 import type { AmsgConnection } from '../../utils/amsgConnectionCode';
 import { detectCapacitorNative } from '../../utils/pushSubscribeShared';
+import { getAndroidNativePushTransport } from '../../utils/androidPushTransport';
 import { AmsgIcon } from './AmsgArtwork';
 import { useLocalBackHandler } from '../../hooks/useLocalBackHandler';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
@@ -2112,7 +2113,7 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
                   <p className="text-[11px] font-bold text-slate-600">给这台后端补一把更新用的钥匙</p>
                   <p className="text-[11px] leading-relaxed text-slate-500">
                     建一枚只有 <strong>Workers Scripts</strong> 权限（Read 和 Edit 都勾）的 Cloudflare API Token
-                    粘进来，SullyOS·糯米机 会把它写进你这台 Worker。
+                    粘进来，SullyOS·蟑蟑机 会把它写进你这台 Worker。
                     做完一次以后更新就都是点上面那个按钮了。
                   </p>
                   <a
@@ -2182,13 +2183,16 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
     </>
   );
 
-  // 安卓 App 只能走 ntfy 等第三方接收；iOS 包的系统推送走 APNs，和网页版一样是「系统推送 / 第三方推送 App」二选一。
-  const nativeApp = !IS_IOS_PACKAGE && (detectCapacitorNative() || pushStatus?.transport === 'unified-push');
+  // 安卓 App 的系统推送由构建决定：FCM 构建走同 APK FCM；其余仍走 ntfy/UnifiedPush。
+  // iOS 包的系统推送走 APNs，和网页版一样是「系统推送 / 第三方推送 App」二选一。
+  const androidPushTransport = getAndroidNativePushTransport();
+  const nativeApp = !IS_IOS_PACKAGE && (detectCapacitorNative() || pushStatus?.transport === 'unified-push' || pushStatus?.transport === 'fcm');
+  const nativeFcm = !IS_IOS_PACKAGE && (androidPushTransport === 'fcm' || pushStatus?.transport === 'fcm');
   const pushTitle = config.pushMode === 'third-party'
     ? '第三方推送 App'
-    : nativeApp ? '第三方推送 · ntfy' : '通知与推送通道';
+    : nativeApp ? (nativeFcm ? '系统推送 · FCM' : '第三方推送 · ntfy') : '通知与推送通道';
   const pushProviders = thirdPartyPushProvidersForDisplay();
-  const nativePermissionMissing = (pushStatus?.transport === 'unified-push' || pushStatus?.transport === 'apns') && pushStatus.permission !== 'granted';
+  const nativePermissionMissing = (pushStatus?.transport === 'unified-push' || pushStatus?.transport === 'fcm' || pushStatus?.transport === 'apns') && pushStatus.permission !== 'granted';
   const pushStatusText = globallyPaused ? '已暂停' : checkingPush ? '检查中…' : pushCheckError ? '暂时无法检查' : pushStatus?.hasSubscription ? nativePermissionMissing ? '已连接 · 待允许通知' : '已开启' : '未开启';
   const pushStatusClass = globallyPaused || checkingPush || pushCheckError ? 'text-slate-400' : pushStatus?.hasSubscription && !nativePermissionMissing ? 'text-emerald-600' : 'text-amber-600';
   const pushBody = (
@@ -2197,16 +2201,20 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
             onSelect={mode => { if (!nativeApp) void handleSwitchPushMode(mode); }} />
 
           {nativeApp && <>
-            <p id={`${tabPrefix}-native-push-note`} className="amsg-native-push-note">当前为 App 版本，系统推送仅适用于网页 / PWA。请使用 ntfy 等第三方接收方案；通知仍会显示在手机通知栏。</p>
+            <p id={`${tabPrefix}-native-push-note`} className="amsg-native-push-note">
+              {nativeFcm
+                ? '当前 App 使用同 APK FCM 系统推送，无需另装 ntfy；通知仍会显示在手机通知栏。'
+                : '当前为 App 版本，系统推送仅适用于网页 / PWA。请使用 ntfy 等第三方接收方案；通知仍会显示在手机通知栏。'}
+            </p>
             <div className="amsg-native-provider">
-              <label htmlFor={`${tabPrefix}-native-provider`}>第三方接收方案</label>
+              <label htmlFor={`${tabPrefix}-native-provider`}>{nativeFcm ? '系统推送方案' : '第三方接收方案'}</label>
               <select id={`${tabPrefix}-native-provider`} disabled={loading} value={config.pushMode === 'third-party' ? getThirdPartyPushProviderMeta(config.thirdPartyPush?.provider).id : 'ntfy'} onChange={event => {
                 const provider = event.target.value;
-                // ntfy remains on the existing UnifiedPush path. Presentation must not migrate stored pushMode.
+                // The native branch stays on stored pushMode 'web-push'; only the displayed transport changes by build.
                 if (provider === 'ntfy') { if (config.pushMode === 'third-party') void handleSwitchPushMode('web-push'); }
                 else void handleSelectThirdPartyProvider(provider as ThirdPartyPushProvider);
               }}>
-                <option value="ntfy">ntfy（UnifiedPush）</option>
+                <option value="ntfy">{nativeFcm ? '同 APK FCM（系统推送）' : 'ntfy（UnifiedPush）'}</option>
                 {pushProviders.map(provider => <option key={provider.id} value={provider.id}>{provider.label}</option>)}
               </select>
             </div>
@@ -2264,8 +2272,8 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
                           </button>
                         );
                       })}
-                      {!IS_IOS_PACKAGE && <button type="button" aria-label="ntfy（APK 自动连接）" aria-pressed={showNtfyInfo} onClick={() => setShowNtfyInfo(true)} className={`w-full text-left px-3 py-2.5 rounded-xl border transition-colors flex items-center justify-between gap-2 ${showNtfyInfo ? 'bg-primary/10 border-primary/50 text-slate-800' : 'bg-white border-slate-200 text-slate-700'}`}>
-                        <span className="text-xs font-bold">ntfy</span><span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-100 text-slate-500">APK 自动连接</span>
+                      {!IS_IOS_PACKAGE && <button type="button" aria-label={nativeFcm ? 'FCM（APK 自动连接）' : 'ntfy（APK 自动连接）'} aria-pressed={showNtfyInfo} onClick={() => setShowNtfyInfo(true)} className={`w-full text-left px-3 py-2.5 rounded-xl border transition-colors flex items-center justify-between gap-2 ${showNtfyInfo ? 'bg-primary/10 border-primary/50 text-slate-800' : 'bg-white border-slate-200 text-slate-700'}`}>
+                        <span className="text-xs font-bold">{nativeFcm ? 'FCM' : 'ntfy'}</span><span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-100 text-slate-500">APK 自动连接</span>
                       </button>}
                     </div>
                   </div>}
@@ -2370,7 +2378,9 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
             <>
               {nativeApp ? (
                 <p className="text-xs leading-relaxed text-slate-500">
-                  保持 ntfy 在后台运行，并允许本 App 发送通知。换设备后，在这里重新连接通知，接收位置会切换到这台设备。
+                  {nativeFcm
+                    ? '同 APK FCM 已随 App 构建，无需保持 ntfy 在后台。请允许本 App 发送通知；换设备后在这里重新连接通知，接收位置会切换到这台设备。'
+                    : '保持 ntfy 在后台运行，并允许本 App 发送通知。换设备后，在这里重新连接通知，接收位置会切换到这台设备。'}
                 </p>
               ) : IS_IOS_PACKAGE ? (
                 <p className="text-xs leading-relaxed text-slate-500">
@@ -2593,7 +2603,9 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
     <>
       {stepHeader(
         '让消息能送到手机上',
-        nativeApp ? '后端写好的消息靠系统通知送过来。连接 ntfy，并在手机系统弹窗中允许 App 发送通知。'
+        nativeApp ? (nativeFcm
+          ? '后端写好的消息靠系统通知送过来。FCM 已随 App 构建，在手机系统弹窗中允许 App 发送通知即可。'
+          : '后端写好的消息靠系统通知送过来。连接 ntfy，并在手机系统弹窗中允许 App 发送通知。')
           : IS_IOS_PACKAGE ? '后端写好的消息靠系统通知送过来。点下面的按钮，系统问要不要允许通知时选「允许」。'
             : '后端写好的消息靠系统通知送过来。点下面的按钮，浏览器问要不要允许通知时选「允许」。',
       )}

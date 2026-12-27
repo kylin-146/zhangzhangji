@@ -152,7 +152,7 @@ export async function collectPresetUsageSummary(
     if (friendAsset?.data) {
       try {
         const parsed = JSON.parse(friendAsset.data) as DialogueApiConfig | null;
-        if (isSlotActivelyBoundToPreset(parsed, presetId)) labels.push('哔哔');
+        if (isSlotActivelyBoundToPreset(parsed, presetId)) labels.push('微博');
       } catch { /* ignore */ }
     }
     if (isSlotActivelyBoundToPreset(vrRow?.config, presetId)) labels.push('彼方');

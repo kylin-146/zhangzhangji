@@ -9,7 +9,7 @@ import {
 } from '../../utils/autoBackupState';
 
 /** 「文件」App 里的位置。中间那段是 App 在主屏上的名字（Info.plist 的 CFBundleDisplayName）。 */
-export const AUTO_BACKUP_LOCATION_TEXT = '文件 › 我的 iPhone › 糯米机 › 自动备份';
+export const AUTO_BACKUP_LOCATION_TEXT = '文件 › 我的 iPhone › 蟑蟑机 › 自动备份';
 
 const stepButton = 'w-8 h-8 rounded-lg bg-slate-100 text-slate-600 text-base font-bold leading-none active:scale-95 transition-all disabled:opacity-40';
 

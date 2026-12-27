@@ -116,7 +116,7 @@ describe('standard worldbook import', () => {
 
     it('reports an unsupported native version before interpreting its entries', () => {
         const futureBook = { format: 'sullyos-worldbook', version: 2, worldbook: { entries: {} } };
-        expect(() => parseStandardWorldbook(JSON.stringify(futureBook), '测试')).toThrow('暂不支持此糯米机世界书版本');
+        expect(() => parseStandardWorldbook(JSON.stringify(futureBook), '测试')).toThrow('暂不支持此蟑蟑机世界书版本');
     });
 
     it('exports a distinct SullyOS document and preserves local titles and imported metadata on round trip', () => {

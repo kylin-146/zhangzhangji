@@ -18,6 +18,8 @@ import { CharacterProfile } from '../types';
  */
 export const CARD_STRIPPED_FIELDS = [
   'userPersona',
+  'wechatChatSettings',
+  'wechatExperienceSettings',
   // 1) 凭据（含 apiKey，灾难级泄漏）
   'dialogueApi', 'stickerVision',
   'emotionConfig',
@@ -69,6 +71,7 @@ export const CARD_STRIPPED_FIELDS = [
   // 4) 运行时状态残留
   'activeBuffs',
   'buffInjection',
+  'medical',
   'memoryPalaceInjection',
   'videoCallPerformancePersona',
   'videoCallPerformancePersonaGeneratedAt',

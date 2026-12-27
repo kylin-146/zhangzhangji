@@ -10,7 +10,7 @@ import Modal from '../components/os/Modal';
 import BackButton from '../components/os/BackButton';
 import { useConfirmDialog } from '../hooks/useConfirmDialog';
 import { extractContent, safeResponseJson } from '../utils/safeApi';
-import { abortSparkRefresh, apiErrorMessage, buildSparkContext, buildSparkMessages, codepointToEmoji, getRandomStyle, refreshSparkFeed, safeParseJSON, SPARK_POSTS_ADDED_EVENT, useSparkRefreshing } from '../utils/sparkRefresh';
+import { abortSparkRefresh, apiErrorMessage, buildSparkContext, buildSparkMessages, codepointToEmoji, getRandomStyle, refreshSparkFeed, safeParseJSON, SPARK_POSTS_ADDED_EVENT, SPARK_POSTS_REFRESH_EVENT, useSparkRefreshing } from '../utils/sparkRefresh';
 import { CharacterGroupFilterBar, filterCharactersByGroup, GROUP_FILTER_ALL } from '../components/character/CharacterGroupFilter';
 import { House, User, Package, Warning } from '@phosphor-icons/react';
 import { mergeSocialComments, prependUniqueSocialPosts, updateSocialPost } from '../utils/socialFeedMerge';
@@ -261,8 +261,20 @@ const SocialApp: React.FC = () => {
             feedRef.current = next;
             setFeed(next);
         };
+        const onRefresh = () => {
+            void DB.getSocialPosts().then(posts => {
+                const next = (posts || []).filter(post => post && post.id).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                feedRef.current = next;
+                setFeed(next);
+                setSelectedPost(current => current ? (next.find(post => post.id === current.id) || null) : null);
+            }).catch(() => {});
+        };
         window.addEventListener(SPARK_POSTS_ADDED_EVENT, onAdded);
-        return () => window.removeEventListener(SPARK_POSTS_ADDED_EVENT, onAdded);
+        window.addEventListener(SPARK_POSTS_REFRESH_EVENT, onRefresh);
+        return () => {
+            window.removeEventListener(SPARK_POSTS_ADDED_EVENT, onAdded);
+            window.removeEventListener(SPARK_POSTS_REFRESH_EVENT, onRefresh);
+        };
     }, []);
 
     // Save Handles to LocalStorage whenever updated

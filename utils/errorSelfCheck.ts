@@ -52,7 +52,7 @@ export function matchErrorRoute(destinations: string[], candidates: Candidate[],
     return tentative;
 }
 function advice(title: string, action: string): ErrorAdvice { return {title, action}; }
-const builtIn = (feature: string) => advice('这次没取到' + feature, '可以先在实时感知里关闭' + feature + '。超过 12 小时仍有问题，请反馈给糯米机作者。');
+const builtIn = (feature: string) => advice('这次没取到' + feature, '可以先在实时感知里关闭' + feature + '。超过 12 小时仍有问题，请反馈给蟑蟑机作者。');
 
 const MEDIA_ERROR_LABELS: Record<number, string> = {
     1: '音频加载被中止 (MEDIA_ERR_ABORTED)',
@@ -281,8 +281,8 @@ export function textErrorAdvice(message: string, detail = '', isIosPackage = fal
     }
     if (/backing store|indexeddb\.open/i.test(text)) {
         return isIosPackage
-            ? advice('系统暂时打不开本地数据', '请先不要删除 App，重启设备后再打开糯米机。')
-            : advice('浏览器暂时打不开本地数据', '请先保留浏览器数据，重启设备后再打开糯米机。');
+            ? advice('系统暂时打不开本地数据', '请先不要删除 App，重启设备后再打开蟑蟑机。')
+            : advice('浏览器暂时打不开本地数据', '请先保留浏览器数据，重启设备后再打开蟑蟑机。');
     }
     if (/Failed to fetch weather:/i.test(message)) {
         if (/OpenWeatherMap[^\n]*?HTTP 401/.test(text)) return advice('这次没取到天气', '请检查天气设置里的 OpenWeatherMap Key。');
@@ -367,9 +367,9 @@ export function requestErrorAdvice(routes: ErrorRoutes, request: string, returne
 export function siliconAdvice(status: number, body: string) {
     const action = status===402 || /余额不足|insufficient.balance/i.test(body) ? '请检查硅基流动账号的余额。'
         : status===401 ? '请检查记忆宫殿里填写的硅基流动 Key。'
-        : '请确认硅基流动账号已实名认证且余额充足，再试一次。超过 12 小时仍有问题，请反馈给糯米机作者。';
+        : '请确认硅基流动账号已实名认证且余额充足，再试一次。超过 12 小时仍有问题，请反馈给蟑蟑机作者。';
     return advice('记忆宫殿没能调用硅基流动', action);
 }
 export function selfCheck(log: SystemLog, isIosPackage = false) {
-    return log.advice ?? textErrorAdvice(log.message, log.detail, isIosPackage) ?? advice(log.type === 'network' ? '这次请求没成功' : '这次操作遇到了问题', '请再试一次。反复出现时，请复制技术详情反馈给糯米机作者。');
+    return log.advice ?? textErrorAdvice(log.message, log.detail, isIosPackage) ?? advice(log.type === 'network' ? '这次请求没成功' : '这次操作遇到了问题', '请再试一次。反复出现时，请复制技术详情反馈给蟑蟑机作者。');
 }

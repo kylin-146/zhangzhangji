@@ -2,7 +2,7 @@ import type { RoleChatAdapters, RoleChatHistory, RoleChatMessage, RoleChatPair }
 
 export const ROLE_CHAT_ASSET_PREFIX = 'role_chat_history_v1_';
 
-type Snapshot = { version: 1; revision: string; messages: RoleChatMessage[] };
+type Snapshot = { version: 1; revision: string; messages: RoleChatMessage[]; updatedAt?: number };
 
 function assetId(pair: RoleChatPair): string {
     const ids = [pair.firstId, pair.secondId].sort();
@@ -33,6 +33,27 @@ export function remapRoleChatHistoryAsset(row: { id: string; data: string }, rem
     const data = JSON.stringify({ version: 1, revision: snapshot.revision,
         messages: snapshot.messages.map(message => ({ ...message, speakerId: remap(message.speakerId) })) });
     return { ...row, id, data };
+}
+
+/**
+ * Create the pair's empty history if it does not exist yet. This lets a pair selected from
+ * WeChat show up in the chat list before the first model round (or when the model is not configured).
+ * Returns true only when a new record was written.
+ */
+export async function ensureRoleChatPairHistory(
+    openDatabase: () => Promise<IDBDatabase>,
+    pair: RoleChatPair,
+): Promise<boolean> {
+    const storage = createRoleChatStorage(openDatabase);
+    const controller = new AbortController();
+    const result = await storage.save({
+        pair,
+        storageKey: '',
+        expectedRevision: null,
+        append: [],
+        signal: controller.signal,
+    });
+    return result.ok;
 }
 
 /** One database per user space. A pair uses one record regardless of display order. */
@@ -77,7 +98,9 @@ export function createRoleChatStorage(openDatabase: () => Promise<IDBDatabase>):
         save: ({ pair, signal, expectedRevision, append }) => transact('readwrite', pair, signal, (current, store, id) => {
             if (current.revision !== expectedRevision) return { ok: false };
             const revision = crypto.randomUUID();
-            const snapshot: Snapshot = { version: 1, revision, messages: [...current.messages, ...append] };
+            // updatedAt is for the merged WeChat conversation list (sorting and timestamps).
+            // The dialogue engine only reads revision/messages, so these extra fields do not enter prompts.
+            const snapshot: Snapshot = { version: 1, revision, messages: [...current.messages, ...append], updatedAt: Date.now() };
             store.put({ id, data: JSON.stringify(snapshot) });
             return { ok: true, revision };
         }),

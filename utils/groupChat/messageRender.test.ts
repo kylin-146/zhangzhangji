@@ -45,6 +45,34 @@ describe('群消息经 MessageItem 渲染', () => {
         const markup = renderGroup({ type: 'transfer', content: '[红包]', metadata: {} });
         expect(markup).toContain('红包 / 转账');
         expect(markup).not.toContain('sully-chat-transfer-card');
+        expect(renderGroup({ type: 'transfer', content: '[红包]', metadata: { amount: '88' } })).toContain('¥88');
+    });
+
+    it('群聊里的二手商品卡显示具体商品、价格和状态', () => {
+        const markup = renderGroup({
+            role: 'user', charId: 'user', content: '[我在卖 · 二手商品] 旧相机',
+            metadata: {
+                source: 'xiaoshouji-secondhand', listingId: 'listing-a05-preview',
+                secondhandCard: {
+                    version: 1, listingId: 'listing-a05-preview', title: '旧相机', description: '九成新',
+                    priceCents: 3000, seller: { kind: 'player' }, sellerName: '我', payoutChannel: 'alipay',
+                    createdAt: 1, capturedAt: 2,
+                },
+            },
+        });
+        expect(markup).toContain('二手商品卡');
+        expect(markup).toContain('旧相机');
+        expect(markup).toContain('¥30.00');
+        expect(markup).toContain('分享的商品卡');
+    });
+
+    it('旧版二手分享只有 listingId 时保留原文字，不丢商品信息', () => {
+        const markup = renderGroup({
+            role: 'user', charId: 'user', content: '[我在卖 · 二手商品] 旧书，价格 ¥12.00。（商品编号 listing-old-share）',
+            metadata: { source: 'xiaoshouji-secondhand', listingId: 'listing-old-share' },
+        });
+        expect(markup).toContain('旧书');
+        expect(markup).toContain('¥12.00');
     });
 
     it('组首成员消息上方有发言人名，组中和用户消息没有', () => {

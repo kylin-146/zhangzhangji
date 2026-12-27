@@ -28,11 +28,14 @@ export function pickDateFallbackSprite(
 }
 
 export function dateSpritesForSkin(
-    char: Pick<CharacterProfile, 'sprites' | 'dateSkinSets' | 'activeSkinSetId'>,
+    char: Pick<CharacterProfile, 'sprites' | 'dateSkinSets' | 'activeSkinSetId' | 'visualBindings'>,
     savedSkinId?: string,
 ): Record<string, string> {
     const skins = char.dateSkinSets;
     const skin = (savedSkinId && skins?.find(item => item.id === savedSkinId))
         || skins?.find(item => item.id === char.activeSkinSetId);
-    return skin ? skin.sprites || {} : char.sprites || {};
+    const sprites = skin ? skin.sprites || {} : char.sprites || {};
+    // 神经链接里把立绘应用到「见面」后，优先用这张立绘作为默认表情；已有的情绪表情仍然保留。
+    const linked = char.visualBindings?.meet?.url;
+    return linked ? { ...sprites, normal: linked, default: linked } : sprites;
 }

@@ -14,6 +14,8 @@ import VRBroadcast from './components/VRBroadcast';
 import WorldBroadcast from './components/WorldBroadcast';
 import ChatBroadcast from './components/ChatBroadcast';
 import InstantChatSendHelp from './components/chat/InstantChatSendHelp';
+import FloatingChatHost from './components/chat/FloatingChatHost';
+import FloatingWeChatHost from './components/wechat/FloatingWeChatHost';
 import WebUpdateNotice from './components/WebUpdateNotice';
 import AmsgOwnerConflictNotice from './components/AmsgOwnerConflictNotice';
 import AmsgRescueAlert from './components/AmsgRescueAlert';
@@ -50,6 +52,10 @@ const App: React.FC = () => {
                 <PhoneShell />
               </MusicProvider>
             </ContractActivityProvider>
+            {/* 悬浮聊天挂在 OSProvider 里、PhoneShell 之外：缩小为气泡、重新打开、全屏都只换窗口形态，
+                Chat 在会话存续期间保持同一个挂载，不按模式重读/重写会话。 */}
+            <FloatingChatHost />
+            <FloatingWeChatHost />
             {/* 挂在 Provider 里面才能直接读 characters（省掉轮询 IndexedDB），
                 面板自身用 portal 渲染到 body，绕开上面那层 transform 对 fixed 定位的影响。 */}
             <Amsg2DebugPanel />

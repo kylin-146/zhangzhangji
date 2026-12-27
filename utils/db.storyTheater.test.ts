@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { StoryTheaterEntry, StoryTheaterMask, StoryTheaterPreset } from '../types';
 import { DB } from './db';
 
-describe('剧情剧场数据与糯米机原生预设备份', () => {
+describe('剧情剧场数据与蟑蟑机原生预设备份', () => {
     it('完整备份 round-trip 后条目与自定义预设仍存在', async () => {
         const entry: StoryTheaterEntry = {
             id: 'story-backup-entry',

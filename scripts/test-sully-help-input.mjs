@@ -14,7 +14,7 @@ try {
     await page.goto(origin + '/test/fixtures/sully-help.html');
     const openDesk = () => page.getByRole('button', { name: '问 Sully-11' }).click();
     await openDesk();
-    const field = page.getByRole('textbox', { name: '你的糯米机问题' });
+    const field = page.getByRole('textbox', { name: '你的蟑蟑机问题' });
     const send = page.getByRole('button', { name: '发送文字' });
     const log = page.getByRole('log');
     await field.click();

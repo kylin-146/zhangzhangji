@@ -9,14 +9,15 @@ import { shellHandlesSafeArea, SELF_SAFE_AREA_APPS } from './safeAreaApps';
 const SELF_HANDLED: AppID[] = [
     AppID.Launcher, AppID.VRWorld, AppID.Chat, AppID.GroupChat, AppID.Social,
     AppID.Settings, AppID.Character, AppID.ThemeMaker, AppID.Appearance, AppID.Gallery,
-    AppID.Date, AppID.User, AppID.Journal, AppID.Schedule, AppID.Room, AppID.CheckPhone,
-    AppID.Study, AppID.FAQ, AppID.Game, AppID.CharacterCardPool, AppID.Worldbook, AppID.Novel, AppID.Bank,
+    AppID.Date, AppID.User, AppID.Journal, AppID.Schedule, AppID.Room, AppID.Cooking, AppID.CheckPhone,
+    AppID.Study, AppID.FAQ, AppID.Game, AppID.GameHall, AppID.CharacterCardPool, AppID.Worldbook, AppID.Novel, AppID.Bank,
     AppID.XhsStock, AppID.XhsFreeRoam, AppID.Browser, AppID.Songwriting, AppID.Music,
     AppID.Call, AppID.VoiceDesigner, AppID.Guidebook, AppID.LifeSim, AppID.MemoryPalace,
     AppID.Handbook, AppID.QQBridge, AppID.HotNews, AppID.WorldHome, AppID.CharCreatorDev,
-    AppID.SpecialMoments, AppID.FriendFeed, AppID.DesktopPet, AppID.CustomApp, AppID.AppManager, AppID.LifeRecord,
-    AppID.SpaceManager, AppID.RoleChat, AppID.Wallet, AppID.Relationships,
+    AppID.SpecialMoments, AppID.FriendFeed, AppID.Forum, AppID.DesktopPet, AppID.CustomApp, AppID.AppManager, AppID.LifeRecord,
+    AppID.SpaceManager, AppID.RoleChat, AppID.WeChat, AppID.Wallet, AppID.Relationships,
     AppID.Secondhand, AppID.Fanworks, AppID.CityHousing,
+    AppID.Meituan, AppID.Taobao, AppID.Stickers, AppID.Farm, AppID.Wardrobe,
 ];
 
 describe('shellHandlesSafeArea', () => {
@@ -44,12 +45,12 @@ describe('shellHandlesSafeArea', () => {
     // 下面这些文件里目前没有弹窗/浮层需要 --safe-top，所以整份文件都不该再出现；
     // 以后真有弹窗要用，把那个文件挪到按行断言，别直接删守卫。
     const CHROME_TOP_SOURCES = [
-        'SocialApp', 'XhsStockApp', 'XhsFreeRoamApp', 'BrowserApp', 'music/MusicUI', 'MusicApp',
+        'SocialApp', 'WeChatApp', 'XhsStockApp', 'XhsFreeRoamApp', 'BrowserApp', 'music/MusicUI', 'MusicApp', 'ForumApp',
         'SongwritingApp', 'WorldbookApp', 'GameApp', 'VoiceDesignerApp', 'PersonaSim', 'DateApp',
         'GuidebookApp', 'CheckPhone', 'Gallery', 'HandbookApp', 'Settings', 'JournalApp', 'StudyApp',
         'UserApp', 'CharCreatorDevApp', 'WorldHomeApp', 'BankApp', 'CallApp', 'HotNewsApp',
         'MemoryPalaceApp', 'FAQApp', 'Character', 'ScheduleApp', 'QQBridge', 'Appearance', 'LifeSimApp',
-        'pixelHome/PixelHomeView', 'pixelHome/MemoryDiveMode',
+        'pixelHome/PixelHomeView', 'pixelHome/MemoryDiveMode', 'WardrobeApp',
     ];
     const readApp = (name: string) => readFileSync(path.resolve(__dirname, `../apps/${name}.tsx`), 'utf8');
 

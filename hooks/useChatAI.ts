@@ -452,6 +452,8 @@ interface UseChatAIProps {
     loadRefreshMessages?: (charId: string) => Promise<Message[]>;
     /** 正式消息接替流式预览前同步登记 id，避免真实气泡重新播放入场动画。 */
     onStreamPreviewHandover?: (charId: string, messageIds: number[]) => void;
+    /** 私聊逐条显示：关闭流式预览，让模型回复在完成后按拟人延迟一条条落库。 */
+    sequentialReplies?: boolean;
     realtimeConfig: RealtimeConfig; // 实时配置（amsg2 工具排程要用，两个调用点都必传）
     translationConfig?: { enabled: boolean; sourceLang: string; targetLang: string };
     memoryPalaceConfig?: { embedding: { baseUrl: string; apiKey: string; model: string; dimensions: number }; lightLLM: DialogueApiConfig };
@@ -478,6 +480,7 @@ export const useChatAI = ({
     setMessages,
     loadRefreshMessages,
     onStreamPreviewHandover,
+    sequentialReplies,
     realtimeConfig,  // 新增
     translationConfig,
     memoryPalaceConfig,
@@ -614,7 +617,7 @@ export const useChatAI = ({
     const triggerAI = async (
         currentMsgs: Message[],
         overrideApiConfig?: { baseUrl: string; apiKey: string; model: string },
-        opts?: { skipEmotionInjection?: boolean; rerollPrompt?: string },
+        opts?: { skipEmotionInjection?: boolean; rerollPrompt?: string; extraSystemHint?: string },
     ) => {
         if (isTyping || !char) return;
         const effectiveApi = resolveDialogueApi(apiConfig, char, overrideApiConfig);
@@ -954,6 +957,7 @@ export const useChatAI = ({
                 luckinChat: luckinChatOn ? luckinChatRef?.current : undefined,
                 timelyByWorker: instantChatRoute,
                 recallEntryPoint: 'chat_app',
+                aiImageChat: worldbookScene === 'chat.private',
                 onPreparationStage:event=>{if(event.status==='end')perfStages['payload.'+event.stage]=event.ms;},
             })));
             const systemPrompt = payload.systemPrompt;
@@ -982,6 +986,10 @@ export const useChatAI = ({
                     if (friendFeedMainTask) fullMessages.splice(Math.max(1, payload.volatileTailIndex), 0,
                         {role: 'system', content: friendFeedMainTask.prompt});
                 } catch (error) {console.warn('[Friend feed] Main task preparation failed', error);}
+                if (opts?.extraSystemHint?.trim()) {
+                    fullMessages.splice(Math.max(1, payload.volatileTailIndex), 0,
+                        { role: 'system', content: opts.extraSystemHint.trim() });
+                }
             }
             if (payload.flags.mcdActive) {
                 console.log(`🍔 [MCD-MiniApp] 注入协同点餐上下文 step=${mcdMiniSnap?.step} cartItems=${mcdMiniSnap?.cart?.length || 0} menuItems=${mcdMiniSnap?.menuMeals ? Object.keys(mcdMiniSnap.menuMeals).length : 0} nutrition=${mcdMiniSnap?.nutritionData ? mcdMiniSnap.nutritionData.length : 0}字`);
@@ -1136,7 +1144,7 @@ export const useChatAI = ({
             // 缺省时回退到主 apiConfig，再回退默认值（temp=0.85, stream=false）。
             // safeResponseJson 已能透明拼接 SSE 响应，所以打开 stream 后无需改下游。
             const apiT0 = performance.now();
-            const userStream = (effectiveApi as any).stream ?? apiConfig.stream ?? false;
+            const userStream = sequentialReplies ? false : ((effectiveApi as any).stream ?? apiConfig.stream ?? false);
             // 思考过程展示开启时显式向后端请求 extended thinking（取值规则见 resolveDialogueLlmParams）。
             // ⚠️ 工具模式(瑞幸点单/麦当劳)下绝不带 thinking/reasoning 参数: "thinking + tools" 同发
             //    Gemini 等会直接 400 INVALID_ARGUMENT —— 表现就是"开了思考链的角色一点单就报错,

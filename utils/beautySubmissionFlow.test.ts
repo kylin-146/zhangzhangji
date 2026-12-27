@@ -10,7 +10,7 @@ vi.mock('./exportGuard',()=>({confirmExportSafety:async()=>true}));
 vi.mock('../components/share/BeautyPresetPreview',()=>({default:({data}:any)=>React.createElement('p',{'data-preview':true},data.name)}));
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
 HTMLDialogElement.prototype.showModal=vi.fn();HTMLDialogElement.prototype.close=vi.fn();
-beforeEach(()=>{mocks.assets.clear();mocks.request.mockReset();mocks.session={token:'test-token',authorCode:'test-author'};localStorage.clear();localStorage.setItem('sully-beauty-author-notice-v1','seen');localStorage.setItem('sully-beauty-author-defaults-v1',JSON.stringify({credit:'测试作者',platforms:['糯米机美化群']}));});
+beforeEach(()=>{mocks.assets.clear();mocks.request.mockReset();mocks.session={token:'test-token',authorCode:'test-author'};localStorage.clear();localStorage.setItem('sully-beauty-author-notice-v1','seen');localStorage.setItem('sully-beauty-author-defaults-v1',JSON.stringify({credit:'测试作者',platforms:['蟑蟑机美化群']}));});
 // 投稿前要算内容指纹（crypto.subtle.digest），结果在宏任务里回来，单个 act 不一定等得到：负载高时直接断言会偶发失败
 const settle=(assertion:()=>void)=>vi.waitFor(async()=>{await act(async()=>{});assertion();});
 const pack=()=>({name:'奶油气泡',format:'sullyos-chat-decoration',version:1,parts:{css:'.sully-chat-header{color:red}'}});
@@ -65,7 +65,7 @@ it('submits the confirmed snapshot and preserves it for retry after a failed upl
 
 it('binds the submitted snapshot and sends a changed original only after confirmation',async()=>{
  const value={...pack(),parts:{...pack().parts,sound:{src:'https://example.com/private.mp3'}}};const ui=await mount(async()=>structuredClone(value),'stable-original',async()=>structuredClone(value));
- const item={id:'work',kind:'chat-decoration',status:'approved',metadata:{name:'奶油气泡',credit:'测试作者',platforms:['糯米机美化群'],contact:'',allowRemix:true,allowRedistribute:true,bugFeedback:'welcome',message:'',exportVersion:'test'},latestRevision:'r1',pendingRevision:null};
+ const item={id:'work',kind:'chat-decoration',status:'approved',metadata:{name:'奶油气泡',credit:'测试作者',platforms:['蟑蟑机美化群'],contact:'',allowRemix:true,allowRedistribute:true,bugFeedback:'welcome',message:'',exportVersion:'test'},latestRevision:'r1',pendingRevision:null};
  const listing={submissions:[item],offset:0,total:1,pageSize:12,nextOffset:null};
  try{
   mocks.request.mockResolvedValueOnce({id:'work',revision:'r1'}).mockResolvedValueOnce(listing);
@@ -137,7 +137,7 @@ it('shows withdrawal conflicts and refreshes rather than pretending to have with
 it('allows the same local original to be resubmitted after withdrawal',async()=>{
  const {beautyFingerprint}=await import('./beautySourceBinding');
  const value=pack(),fingerprint=await beautyFingerprint(value,'chat-decoration');
- const item={id:'work',kind:'chat-decoration',status:'withdrawn',metadata:{name:'奶油气泡',credit:'测试作者',platforms:['糯米机美化群'],contact:'',allowRemix:true,allowRedistribute:true,bugFeedback:'welcome',message:'',exportVersion:'test'},latestRevision:'r2',pendingRevision:null};
+ const item={id:'work',kind:'chat-decoration',status:'withdrawn',metadata:{name:'奶油气泡',credit:'测试作者',platforms:['蟑蟑机美化群'],contact:'',allowRemix:true,allowRedistribute:true,bugFeedback:'welcome',message:'',exportVersion:'test'},latestRevision:'r2',pendingRevision:null};
  const listing={submissions:[item],offset:0,total:1,pageSize:12,nextOffset:null};
  mocks.assets.set('beauty_binding_test-author_work',JSON.stringify({sourceId:'stable',kind:'chat-decoration',fingerprint,revision:'r2'}));
  mocks.request.mockResolvedValue(listing);const ui=await mount(async()=>value,'stable',async()=>value);

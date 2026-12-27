@@ -1,0 +1,45 @@
+.city58-inbox,
+.city58-chat {
+    --city58-orange: #ff552e;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+}
+
+.city58-inbox { background: #f4f5f7; }
+.city58-chat-log { background: #f4f5f7; }
+.city58-filter button {
+    min-height: 32px;
+    border-radius: 999px;
+    padding: 0 15px;
+    background: white;
+    color: #667085;
+    font-size: 12px;
+    font-weight: 600;
+}
+.city58-filter button.selected { background: #ff552e; color: white; }
+.city58-conversation { transition: background-color 150ms ease; }
+.city58-conversation:hover, .city58-conversation:focus-visible { background: #fff8f5; }
+.city58-avatar { background: #fff0e8; color: #c74424; }
+.city58-unread { background: #ff552e; }
+.city58-bubble { border-radius: 16px; }
+.city58-bubble-mine { border-bottom-right-radius: 4px; background: #ff552e; color: white; }
+.city58-bubble-other { border-bottom-left-radius: 4px; background: white; color: #263238; }
+.city58-empty-mark {
+    position: relative;
+    width: 44px;
+    height: 35px;
+    border: 2px solid #ffa886;
+    border-radius: 12px;
+    background: #fff5ef;
+}
+.city58-empty-mark::after {
+    content: '';
+    position: absolute;
+    bottom: -8px;
+    left: 8px;
+    width: 12px;
+    height: 12px;
+    border-left: 2px solid #ffa886;
+    background: #fff5ef;
+    transform: skewY(-28deg);
+}
+.city58-composer { padding-bottom: max(8px, var(--safe-bottom, 0px)); }

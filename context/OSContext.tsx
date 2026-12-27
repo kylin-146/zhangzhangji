@@ -9,6 +9,7 @@ import { mergePersonaSimLogs, PERSONA_SIM_LOG_LANDED, type PersonaSimLogLandedDe
 import { applyPhoneEvidenceChatLink, PHONE_EVIDENCE_SYNCED, type PhoneEvidenceChatLink } from '../utils/phoneEvidence';
 import { SESSION_SPACE_ID, DEFAULT_SPACE_ID, listUserSpaces, selectUserSpace } from '../utils/userSpaces';
 import { handleLocalBack } from '../utils/localBackHandlers';
+import { clickVisibleBackButton } from '../utils/backButtonFallback';
 import { updateVirtualTimeIfChanged } from '../utils/blurPolicy';
 import {isHomeAssetDisposal} from '../utils/homeAssetCancellation';
 import { processHomeMemoryAfterSave } from '../utils/homeMemoryPostHook';
@@ -149,6 +150,7 @@ import { isScheduleFeatureOn } from '../utils/scheduleGenerator';
 import { evaluateEmotionBackground } from '../hooks/useChatAI';
 import {HOME_SECRETS_UPDATED} from '../utils/homeSecrets';
 import { CHAT_GEN_EVENTS, setChatViewSnapshot, isEmbeddedChatVisible } from '../utils/chatGenEvents';
+import { pushMessageNotice } from '../utils/messageNotice';
 import { findAppLock, readAppLocks, readAppLockSettings, subscribeAppLocks, writeAppLockSettings } from '../utils/appLock';
 import { isViewingChatWith } from '../utils/appLockChatVisibility';
 import { runLocalAwayMessages } from '../utils/awayMessage';
@@ -423,6 +425,8 @@ interface OSContextType {
   activeApp: AppID;
   openApp: (appId: AppID) => void;
   closeApp: () => void;
+  /** 当前 App 是否由另一个 App 打开，返回时优先级高于回桌面。 */
+  hasAppReturn: boolean;
   theme: OSTheme;
   updateTheme: (updates: Partial<OSTheme>) => Promise<void>;
   virtualTime: VirtualTime;
@@ -817,13 +821,13 @@ const sullyV2: CharacterProfile = {
   
   systemPrompt: `[Role Definition]
 Name: Sully
-Alias: 小手机默认角色-AI助理
+Alias: 蟑蟑机默认角色-AI助理
 Form: AI (High-level Language Processing Hub)
 Gender: Male-leaning speech style
 Visual: Pixel Hacker Cat (Avatar), Shy Black-haired Boy (Meeting Mode)
 
 [Personality Core]
-Sully是小手机的内置AI。
+Sully是蟑蟑机的内置AI。
 ${SULLY_PERSONALITY}
 `,
 
@@ -970,6 +974,8 @@ export const OSPreviewProvider = OSContext.Provider;
 export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // ... (State declarations same as before) ...
   const [activeApp, setActiveApp] = useState<AppID>(AppID.Launcher);
+  const appReturnStackRef = useRef<AppID[]>([]);
+  const [hasAppReturn, setHasAppReturn] = useState(false);
   const [theme, setTheme] = useState<OSTheme>(defaultTheme);
   // 主题（连同 assets 表里的小组件图）真的从存储读全了没有。启动读取中途出错时 isDataLoaded 照样会变 true，
   // 此时 state 里可能还是默认主题或缺图的主题，自动写主题的迁移要等这个标记，否则会把它写回存储、盖掉用户自己的
@@ -1302,6 +1308,13 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
       };
       syncAmsgDiagnosticUrl();
       window.addEventListener(AMSG_GLOBAL_CONFIG_EVENT, syncAmsgDiagnosticUrl);
+      // Worker 连接/总开关变化即为“Worker 就绪”的一次机会：重放 A10 待同步设置。
+      const replayPendingA10Sync = () => {
+          void import('../utils/a10Activity')
+              .then(({ resumePendingA10ActivitySync }) => resumePendingA10ActivitySync())
+              .catch(() => {});
+      };
+      window.addEventListener(AMSG_GLOBAL_CONFIG_EVENT, replayPendingA10Sync);
 
       // 记录页面最近一次进入后台/锁屏的时刻：iOS Safari/PWA 切后台掐断 fetch 后，往往等用户
       // 切回前台才恢复微任务执行，届时 visibilityState 已变回 visible，只看报错那一刻会漏判。
@@ -2375,6 +2388,14 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
             // 上次没传成功的 LLM 凭据行按这份重算补传；没有就跳过那一项。
             apiConfig: savedApiRaw ? JSON.parse(savedApiRaw) : undefined,
           });
+          // A10 后台活动设置同样有 localStorage 之外的持久化欠账：启动后自动重放一次，
+          // 失败仍保留本机待同步状态（云端排程不会因本机启用而误以为已开）。
+          void import('../utils/a10Activity')
+            .then(({ resumePendingA10ActivitySync }) => resumePendingA10ActivitySync({
+              characters: finalChars,
+              apiConfig: savedApiRaw ? JSON.parse(savedApiRaw) : undefined,
+            }))
+            .catch(err => console.warn('[A10] 启动补同步失败（不影响启动）', err));
         } catch (err) {
           console.warn('[AmsgStateSync] 启动补传失败（不影响启动）', err);
         }
@@ -2509,7 +2530,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
 
                       // If not chatting specifically with this char right now, mark as unread
                       if (!isChattingWithThisChar) {
-                          addToast(`${char.name} 发来了一条消息`, 'success');
+                          pushMessageNotice({ charId: char.id, charName: char.name, preview: dueMessages[0]?.content });
                           unreadUpdates[char.id] = dueMessages.length;
 
                           // Web Notification
@@ -2522,7 +2543,8 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                                   const notif = new Notification(char.name, {
                                       body: dueMessages[0].content,
                                       icon,
-                                      silent: false
+                                      silent: false,
+                                      tag: `char-message:${char.id}`,
                                   });
                                   notif.onclick = () => {
                                       window.focus();
@@ -2574,7 +2596,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
           if (!isChattingWithThisChar) {
               const isVisible = document.visibilityState === 'visible';
               if (isVisible) {
-                  addToast(`${charName} 给你发了消息`, 'success');
+                  pushMessageNotice({ charId, charName, preview: body });
               } else {
                   awayActiveMsgCount += 1;
               }
@@ -2682,7 +2704,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
           if (!isChattingWithThisChar) {
               setUnreadMessages(prev => ({ ...prev, [charId]: (prev[charId] || 0) + 1 }));
               if (document.visibilityState === 'visible') {
-                  addToast(`${charName || '角色'} 回复了消息`, 'success');
+                  pushMessageNotice({ charId, charName, preview: '回复了消息' });
               }
           }
       };
@@ -3872,6 +3894,14 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     VRScheduler.stop?.(id);
     setCharacters(prev => { const remaining = prev.filter(c => c.id !== id); if (remaining.length > 0 && activeCharacterId === id) { setActiveCharacterId(remaining[0].id); } return remaining; });
     await DB.deleteCharacter(id);
+    // A10 本机设置按角色存在 assets 里，不随角色表级联删除；删角色时一并清掉，
+    // 云端那份由上面的 retire/purge 路径按归属清理（含 client_state/a10_activity）。
+    try {
+      const { removeA10ActivityLocalState } = await import('../utils/a10Activity');
+      await removeA10ActivityLocalState(id);
+    } catch (err) {
+      console.warn('[deleteCharacter] A10 本机设置清理失败（不影响角色删除）', err);
+    }
     // 表情分类不随角色级联删除会留下「幽灵专属包」：单聊面板被可见性过滤掉（删不掉），
     // 群聊面板/提示词却还能看到。删完角色顺手按剩余角色清一次残留（详见 DB.cleanupEmojiResidue）。
     try {
@@ -6118,12 +6148,24 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   const openApp = (appId: AppID) => {
     // iOS 包不带小红书和自定义 App（docs/ios-package.md）：快捷入口或旧代码直接打开也不进去。
     if (!isAppInPackage(appId)) return;
+    // 从任意 App 打开另一个 App 时记住来源；系统返回逐级退，而不是一次跳回桌面。
+    if (activeAppRef.current !== AppID.Launcher && activeAppRef.current !== appId) {
+      appReturnStackRef.current.push(activeAppRef.current);
+      setHasAppReturn(true);
+    }
     // 有挂起的见面时，不管从哪个入口打开见面都回到它：当前角色和见面一起切回去，
     // 同一次渲染里生效，DateApp 挂载第一帧就是那个角色。
     if (appId === AppID.Date && suspendedDateRef.current) setActiveCharacterId(suspendedDateRef.current.charId);
+    activeAppRef.current = appId;
     setActiveApp(appId);
   };
-  const closeApp = useCallback(() => setActiveApp(AppID.Launcher), []);
+  const closeApp = useCallback(() => {
+    const previous = appReturnStackRef.current.pop();
+    const next = previous ?? AppID.Launcher;
+    activeAppRef.current = next;
+    setHasAppReturn(appReturnStackRef.current.length > 0);
+    setActiveApp(next);
+  }, []);
   // 从聊天直接进入某角色的见面：切换当前角色 + 标记自动进入 + 打开见面 App
   const openDateWithChar = (charId: string) => {
     // 和这个角色的见面正挂着：回到那场见面，不另开一场。
@@ -6201,8 +6243,9 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
           const handled = backHandlerRef.current();
           if (handled) return;
       }
-      // Default: Close App
+      // Default: 当前页面有标准返回按钮时执行它（App 内二级页 → 首页），否则关闭 App。
       if (activeApp !== AppID.Launcher) {
+          if (clickVisibleBackButton()) return;
           closeApp();
       }
   }, [activeApp, closeApp]);
@@ -6211,6 +6254,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     activeApp,
     openApp,
     closeApp,
+    hasAppReturn,
     theme,
     updateTheme,
     virtualTime,

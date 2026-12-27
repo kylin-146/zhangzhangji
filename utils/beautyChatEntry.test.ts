@@ -26,7 +26,7 @@ it('keeps the same catalog search and page through a failed claim and two succes
  const entries=Array.from({length:14},(_,i)=>({
   code:'S-'+i.toString(16).toUpperCase().padStart(12,'0'),revision:'a'.repeat(32),sha256:'b'.repeat(64),bytes:100,
   kind:'chat-decoration' as const,categories:['chat','whitebox'],file:'unused.json',cover:'unused.png',
-  metadata:{name:'月光 '+i,credit:'作者',platforms:['糯米机美化群'],contact:'',allowRemix:false,allowRedistribute:false,exportVersion:'test',bugFeedback:'welcome' as const,message:'',allowPublicListing:true},
+  metadata:{name:'月光 '+i,credit:'作者',platforms:['蟑蟑机美化群'],contact:'',allowRemix:false,allowRedistribute:false,exportVersion:'test',bugFeedback:'welcome' as const,message:'',allowPublicListing:true},
  }));
  vi.mocked(loadBeautyCatalog).mockResolvedValue({version:1,generatedAt:1,entries});
  vi.mocked(beautyRequest).mockImplementation(async path=>entries.find(entry=>path==='/shares/'+entry.code)! as any);

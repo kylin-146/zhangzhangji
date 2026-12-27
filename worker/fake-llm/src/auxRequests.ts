@@ -110,9 +110,9 @@ export const AUX_KINDS = {
         reply: (_t, _u, demo) => say(demo, '假模型看到了一张测试图片。', '演示模式不识别图片内容，这是一句示例描述。'),
     },
     'friend-feed': {
-        describe: '哔哔（好友圈）单独刷新 / 评论区刷新',
+        describe: '微博（好友圈）单独刷新 / 评论区刷新',
         // utils/friendFeedEmotion.ts；friendFeedAction:null 表示这轮不动作
-        match: has('## 参与哔哔（用户主动刷新', '这条动态的评论区已刷新。本轮仅一次请求'),
+        match: has('## 参与微博（用户主动刷新', '这条动态的评论区已刷新。本轮仅一次请求'),
         reply: () => JSON.stringify({ friendFeedAction: null }),
     },
     'format-fix': {

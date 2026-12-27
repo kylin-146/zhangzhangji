@@ -1,0 +1,57 @@
+.wardrobe-app .no-scrollbar {
+  scrollbar-width: none;
+}
+.wardrobe-app .no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.wardrobe-app .outfit-preview {
+  display: grid;
+  grid-template-columns: 1fr;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(ellipse at 50% 38%, #fbf5ed 0%, #eadccc 100%);
+}
+.wardrobe-app .outfit-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
+  mix-blend-mode: normal;
+}
+.wardrobe-app .outfit-preview > span {
+  padding: 12px;
+  color: #9b8075;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.6;
+  text-align: center;
+}
+.wardrobe-app .puppet {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.wardrobe-app .puppet canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.wardrobe-app .puppet > p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  color: #9b8075;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+}

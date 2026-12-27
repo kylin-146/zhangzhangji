@@ -125,6 +125,7 @@ export type EconomyCommand = CommandIdentity & (
     | { type: 'fund-order'; actor: EconomyOwner; orderId: string; seller: EconomyAccountRef; payment: EconomyPayment; amountCents: number }
     | { type: 'confirm-receipt'; actor: EconomyOwner; orderId: string }
     | { type: 'buy-property'; actor: EconomyOwner; propertyId: string; payment: EconomyPayment; amountCents: number }
+    | { type: 'sell-property'; actor: EconomyOwner; buyer: EconomyOwner; propertyId: string; payment: EconomyPayment; amountCents: number; toChannel: EconomyChannel }
     | { type: 'issue-card'; actor: EconomyOwner; cardId: string; kind: EconomyCardKind; recipient: EconomyOwner; terms: CardAuthorizationTerms }
     | { type: 'accept-card'; actor: EconomyOwner; cardId: string; terms?: CardAuthorizationTerms }
     | { type: 'revoke-card'; actor: EconomyOwner; cardId: string }
@@ -132,6 +133,7 @@ export type EconomyCommand = CommandIdentity & (
     | { type: 'accrue-savings'; actor: EconomyOwner }
     | { type: 'request-order-proxy'; actor: EconomyOwner; orderId: string; seller: EconomyAccountRef; payer: EconomyOwner; channel: EconomyChannel; amountCents: number }
     | { type: 'approve-order-proxy'; actor: EconomyOwner; orderId: string; buyer: EconomyOwner }
+    | { type: 'pay-service'; actor: EconomyOwner; payment: EconomyPayment; serviceId: string; serviceName: string; category?: string; amountCents: number; note?: string }
 );
 
 export interface WalletPosting extends EconomyBalance {
@@ -143,17 +145,18 @@ export type EconomyPosting = WalletPosting
     | { kind: 'escrow'; orderId: string; deltaCents: number }
     | { kind: 'packet-escrow'; packetId: string; deltaCents: number }
     | { kind: 'savings'; owner: EconomyOwner; deltaCents: number }
-    | { kind: 'system'; reason: 'opening-balance' | 'property-sale' | 'savings-interest'; deltaCents: number };
+    | { kind: 'system'; reason: 'opening-balance' | 'property-sale' | 'savings-interest' | 'service-income'; deltaCents: number };
 
 type EventDetails =
     | { type: 'balance-opened'; account: EconomyAccountRef; amountCents: number; legacySource?: LegacyBalanceSource }
     | { type: 'transfer-posted' | 'gift-sent'; from: EconomyAccountRef; to: EconomyAccountRef; amountCents: number; note?: string }
     | { type: 'packet-funded' | 'packet-claimed' | 'packet-returned' | 'packet-expired'; packet: EconomyPacket; amountCents: number }
     | { type: 'order-funded' | 'order-settled'; order: SecondhandOrder }
-    | { type: 'property-purchased'; property: PropertyOwnership }
+    | { type: 'property-purchased' | 'property-resold'; property: PropertyOwnership }
     | { type: 'card-issued' | 'card-accepted' | 'card-revoked'; card: EconomyCard }
     | { type: 'savings-deposited' | 'savings-withdrawn' | 'savings-accrued'; savings: EconomySavings; amountCents: number }
-    | { type: 'order-proxy-requested' | 'order-proxy-approved'; request: OrderProxyRequest };
+    | { type: 'order-proxy-requested' | 'order-proxy-approved'; request: OrderProxyRequest }
+    | { type: 'service-paid'; serviceId: string; serviceName: string; category?: string; payment: EconomyCharge; amountCents: number; note?: string };
 
 export type EconomyEventDraft = EventDetails & { postings: EconomyPosting[] };
 
@@ -186,7 +189,7 @@ export interface EconomyPageOptions {
 export type EconomyErrorCode =
     | 'invalid_input' | 'invalid_store' | 'idempotency_conflict'
     | 'insufficient_funds' | 'balance_overflow' | 'account_already_open'
-    | 'order_exists' | 'order_not_found' | 'property_owned'
+    | 'order_exists' | 'order_not_found' | 'property_owned' | 'property_not_found'
     | 'card_exists' | 'card_not_found' | 'card_inactive' | 'card_limit_exceeded'
     | 'proxy_not_found' | 'proxy_inactive'
     | 'packet_exists' | 'packet_not_found' | 'packet_not_pending' | 'packet_expired' | 'packet_already_claimed'

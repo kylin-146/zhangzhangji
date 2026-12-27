@@ -1,6 +1,6 @@
 import React, { useMemo, useEffect, useLayoutEffect, useState, useRef, useCallback } from 'react';
 import { useOS } from '../context/OSContext';
-import { INSTALLED_APPS, DOCK_APPS, DEV_ONLY_APP_IDS } from '../constants';
+import { INSTALLED_APPS, DOCK_APPS, DEV_ONLY_APP_IDS, LAUNCHER_HIDDEN_APP_IDS } from '../constants';
 import { isDevDebugAvailable, subscribeDevDebugAvailability } from '../utils/devDebug';
 import { AppIconView, iconAppearance, type IconAppearance } from '../components/os/AppIcon';
 import { APP_ICON_SIZE_REM } from '../utils/appIconMetrics';
@@ -10,7 +10,7 @@ import MobileGameHome from '../components/os/MobileGameHome';
 import TamagotchiHome from '../components/os/TamagotchiHome';
 import { SpecialHomePages } from '../components/os/SpecialHomePages';
 import { homeWidgetPatch, homeWidgetTheme, isSpecialHome } from '../utils/homeWidgetPage';
-import { CaretLeft, PencilSimple, Plus } from '@phosphor-icons/react';
+import { CaretLeft, MagnifyingGlass, PencilSimple, Plus, X } from '@phosphor-icons/react';
 import {WidgetHorizon} from '../components/os/WidgetHorizon';
 import { trackEvent } from '../utils/analytics';
 import { launcherOrderForSave } from '../utils/packageHiddenEntries';
@@ -127,7 +127,14 @@ const isConfigurableWidget = (def: ReturnType<typeof widgetKindDef>, orientation
     !!def && (widgetSizesFor(def, orientation).length > 1 || !!def.fields?.length);
 
 // 翻页位置跨重新挂载保留（比如从 App 回到桌面）
-let _lastPageIndex = 0;
+const LAUNCHER_PAGE_KEY = 'sully_launcher_last_page_v1';
+const readLauncherPage = (): number => {
+    try { const value = Number(localStorage.getItem(LAUNCHER_PAGE_KEY)); return Number.isInteger(value) && value >= 0 ? value : 0; } catch { return 0; }
+};
+const writeLauncherPage = (index: number): void => {
+    try { localStorage.setItem(LAUNCHER_PAGE_KEY, String(Math.max(0, index))); } catch { /* 内存页号仍保留 */ }
+};
+let _lastPageIndex = readLauncherPage();
 
 // 整理模式里手指按住多久拿起条目。比这更快划出去的算翻页，和 iOS 桌面一样
 const EDIT_PICKUP_DELAY_MS = 150;
@@ -193,11 +200,11 @@ const sameTarget = (a: DropTarget | null, b: DropTarget | null) =>
 // --- Main Launcher ---
 
 // 独立皮肤只在翻到组件页时挂载网格。主屏不用拉取组件数据或监听整理手势。
-const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false }) => {
+const Launcher: React.FC<{ staticPreview?: boolean; onSwitchToFreeform?: () => void }> = ({ staticPreview = false, onSwitchToFreeform }) => {
   const { theme } = useOS();
-  if(!isSpecialHome(theme.skin))return <GridLauncher staticPreview={staticPreview}/>;
+  if(!isSpecialHome(theme.skin))return <GridLauncher staticPreview={staticPreview} onSwitchToFreeform={onSwitchToFreeform}/>;
   return <SpecialHomePages key={theme.skin} skin={theme.skin} staticPreview={staticPreview}
-      board={back=><><WidgetHorizon/><GridLauncher staticPreview={false} onHome={back}/></>}
+      board={back=><><WidgetHorizon/><GridLauncher staticPreview={false} onHome={back} onSwitchToFreeform={onSwitchToFreeform}/></>}
       home={covered=>{
           switch(theme.skin){
               case 'mobilegame':return <MobileGameHome/>;
@@ -209,7 +216,7 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
   />;
 };
 
-const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void }> = ({ staticPreview,onHome }) => {
+const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitchToFreeform?:()=>void }> = ({ staticPreview,onHome,onSwitchToFreeform }) => {
   const { openApp, openCustomApp, theme:systemTheme, customIcons, updateTheme:saveTheme, unreadMessages, addToast } = useOS();
   const board=!!onHome;
   const theme=useMemo(()=>board?homeWidgetTheme(systemTheme):systemTheme,[board,systemTheme]);
@@ -225,12 +232,16 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void }> = ({ 
   const [settingsId, setSettingsId] = useState<string | null>(null);
   // 组件盖满屏幕的面板 portal 到这个容器里（见 LauncherOverlayContext）
   const [overlayHost, setOverlayHost] = useState<HTMLDivElement | null>(null);
+  const [appSearchOpen, setAppSearchOpen] = useState(false);
+  const [appSearchQuery, setAppSearchQuery] = useState('');
   const { requestConfirm, confirmDialog } = useConfirmDialog();
   // 加组件后要翻到的页：等新条目渲染出来再翻，否则那一页还不存在
   const pendingPageRef = useRef<number | null>(null);
   const layoutPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const layoutPointer = useRef<LayoutPointer | null>(null);
   const launcherRootRef = useRef<HTMLDivElement>(null);
+  const appSearchInputRef = useRef<HTMLInputElement>(null);
+  const appSearchSwipeRef = useRef<{ x: number; y: number } | null>(null);
   const suppressLayoutClickUntil = useRef(0);
   const layoutEditTally = useRef(emptyLauncherEditTally());
   const layoutPageTurnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -282,12 +293,23 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void }> = ({ 
       ...INSTALLED_APPS
           .filter(app =>
               !DOCK_APPS.includes(app.id)
+              && !LAUNCHER_HIDDEN_APP_IDS.has(app.id)
               // 「捏脸·开发」这类开发用 App 仅在开发模式（右下角开发徽标可见或手动解锁时）显示
               && (!DEV_ONLY_APP_IDS.has(app.id) || devDebugVisible))
           .map(app => app.id as string),
       ...customApps.map(app => app.config.id as string),
   ], [board,devDebugVisible, customApps]);
   const appById = useMemo(() => new Map([...INSTALLED_APPS, ...customApps.map(app => app.config)].map(app => [app.id as string, app])), [customApps]);
+  const searchableApps = useMemo(() => {
+      const ids = new Set<string>([...DOCK_APPS, ...gridAppIds]);
+      return [...ids].map(id => appById.get(id)).filter((app): app is AppConfig => !!app);
+  }, [appById, gridAppIds]);
+  const appSearchResults = useMemo(() => {
+      const query = appSearchQuery.trim().toLowerCase();
+      return query
+          ? searchableApps.filter(app => `${app.name} ${app.id}`.toLowerCase().includes(query))
+          : searchableApps;
+  }, [appSearchQuery, searchableApps]);
 
   const widgetKinds = useMemo(() => launcherWidgetKinds(theme, appWidgetKinds), [theme.launcherCustomWidgets, appWidgetKinds]); // eslint-disable-line react-hooks/exhaustive-deps
   // 当前看得见的网格条目。mergeLayoutForSave 用同一份判断哪些条目「这里看不见、要原样留在存储里」
@@ -338,6 +360,7 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void }> = ({ 
   );
 
   useEffect(() => { activePageIndexRef.current = activePageIndex; }, [activePageIndex]);
+  useEffect(() => () => { if (!board) writeLauncherPage(activePageIndexRef.current); }, [board]);
 
   // Restore scroll position BEFORE paint to avoid visible flash/slide
   useLayoutEffect(() => {
@@ -361,7 +384,7 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void }> = ({ 
   /** 瞬间跳到某一页（不播放平滑滚动）。 */
   const jumpToPage = useCallback((index: number) => {
       activePageIndexRef.current = index;
-      if(!board)_lastPageIndex = index;
+      if(!board){ _lastPageIndex = index; writeLauncherPage(index); }
       setActivePageIndex(index);
       const el = scrollContainerRef.current;
       if (!el) return;
@@ -393,7 +416,7 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void }> = ({ 
           if (index === activePageIndexRef.current) return;
           setActivePageIndex(index);
           activePageIndexRef.current = index;
-          if(!board)_lastPageIndex = index; // Persist across remounts
+          if(!board){ _lastPageIndex = index; writeLauncherPage(index); } // Persist across remounts
       }
   };
 
@@ -673,7 +696,7 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void }> = ({ 
           updateDropTarget(null);
           activePageIndexRef.current = nextPage;
           setActivePageIndex(nextPage);
-          if(!board)_lastPageIndex = nextPage;
+          if(!board){ _lastPageIndex = nextPage; writeLauncherPage(nextPage); }
           scroller.scrollTo({ left: scroller.clientWidth * nextPage, behavior: 'smooth' });
           layoutPageTurnTimer.current = setTimeout(turn, 760);
       };
@@ -910,6 +933,47 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void }> = ({ 
   const settingsDef = settingsItem ? widgetKindDef(widgetKinds, settingsItem.id) : undefined;
   const settingsOpen = !!settingsItem && !!settingsDef;
 
+  const closeAppSearch = () => {
+      setAppSearchOpen(false);
+      setAppSearchQuery('');
+  };
+  const openAppSearch = () => {
+      if (staticPreview || board || layoutEditing || settingsOpen || galleryOpen || appSearchOpen) return;
+      setAppSearchQuery('');
+      setAppSearchOpen(true);
+      trackEvent('打开桌面应用搜索', { 方式: '下滑' });
+  };
+  const openAppFromSearch = (id: AppID) => {
+      closeAppSearch();
+      stableOpenApp(id);
+  };
+  const handleAppSearchTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+      if (staticPreview || board || layoutEditing || settingsOpen || galleryOpen || appSearchOpen) return;
+      if ((event.target as HTMLElement).closest('[data-launcher-control], [role="dialog"]')) return;
+      if (event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      appSearchSwipeRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+  const handleAppSearchTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
+      const start = appSearchSwipeRef.current;
+      if (!start) return;
+      if (event.touches.length !== 1) { appSearchSwipeRef.current = null; return; }
+      const touch = event.touches[0];
+      const deltaX = touch.clientX - start.x;
+      const deltaY = touch.clientY - start.y;
+      if (deltaY > 72 && Math.abs(deltaY) > Math.abs(deltaX) * 1.4) {
+          appSearchSwipeRef.current = null;
+          openAppSearch();
+      }
+  };
+  const handleAppSearchTouchEnd = () => { appSearchSwipeRef.current = null; };
+
+  useEffect(() => {
+      if (!appSearchOpen) return;
+      const timer = window.setTimeout(() => appSearchInputRef.current?.focus(), 80);
+      return () => window.clearTimeout(timer);
+  }, [appSearchOpen]);
+
   /** 组件库预览要照桌面一格的真实大小排版：量当前页的网格（用布局尺寸，不受外层缩放影响）。 */
   const measureGalleryCell = () => {
       const grid = scrollContainerRef.current?.children[activePageIndexRef.current]?.querySelector<HTMLElement>('[data-launcher-grid]');
@@ -940,6 +1004,11 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void }> = ({ 
       return true;
   },15,board && !settingsOpen && !galleryOpen);
 
+  useLocalBackHandler(() => {
+      if (appSearchOpen) { closeAppSearch(); return true; }
+      return false;
+  }, 35, appSearchOpen);
+
   const { portrait: portraitGrid, landscape: landscapeGrid } = LAUNCHER_GRID;
 
   return (
@@ -953,6 +1022,10 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void }> = ({ 
       onPointerMove={handleLayoutPointerMove}
       onPointerUp={finishLayoutPointer}
       onPointerCancel={finishLayoutPointer}
+      onTouchStart={handleAppSearchTouchStart}
+      onTouchMove={handleAppSearchTouchMove}
+      onTouchEnd={handleAppSearchTouchEnd}
+      onTouchCancel={handleAppSearchTouchEnd}
       onContextMenu={(e) => {
           if ((e.target as HTMLElement).closest('[data-launcher-item]')) e.preventDefault();
       }}
@@ -1131,9 +1204,16 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void }> = ({ 
                       <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M8 2.5v11M2.5 8h11" /></svg>
                   </span>
               </button>
-              <button type="button" data-launcher-control className="launcher-edit-button" onClick={finishLayoutEditing}>
-                  <span className="px-3.5">完成</span>
-              </button>
+              <div className="flex items-center gap-1">
+                  {onSwitchToFreeform && (
+                      <button type="button" data-launcher-control className="launcher-edit-button" onClick={onSwitchToFreeform}>
+                          <span className="px-3.5">自由首屏</span>
+                      </button>
+                  )}
+                  <button type="button" data-launcher-control className="launcher-edit-button" onClick={finishLayoutEditing}>
+                      <span className="px-3.5">完成</span>
+                  </button>
+              </div>
           </div>
       )}
       
@@ -1289,7 +1369,7 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void }> = ({ 
                    <div key={app.id} data-launcher-item={app.id} data-launcher-kind="dock" className={`relative ${layoutEditing ? 'launcher-edit-item' : ''}`}>
                         <AppIconView app={app} customIcon={customIcons[app.id]} appearance={appearance}
                             inactive={layoutEditing || staticPreview} onClick={stableOpenApp} variant="dock" />
-                        {app.id === 'chat' && totalUnread > 0 && (
+                        {(app.id === 'chat' || app.id === 'wechat') && totalUnread > 0 && (
                             <div className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full text-white text-[9px] flex items-center justify-center border-2 border-white/20 shadow-sm font-bold pointer-events-none animate-pop-in">
                                 {totalUnread > 9 ? '9+' : totalUnread}
                             </div>
@@ -1320,6 +1400,61 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void }> = ({ 
                       onClose={() => setSettingsId(null)}
                   />
               )}
+          </div>
+      )}
+      {appSearchOpen && (
+          <div
+              className="absolute inset-0 z-[80] flex flex-col overflow-hidden bg-[#f5f1e8]/95 backdrop-blur-2xl animate-fade-in"
+              data-launcher-control
+              data-app-search="true"
+              role="dialog"
+              aria-modal="true"
+              aria-label="搜索应用"
+          >
+              <div className="shrink-0 px-4 pb-3" style={{ paddingTop: 'max(0.75rem, var(--chrome-top, 0px))' }}>
+                  <div className="flex items-center gap-2">
+                      <div className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-full bg-white px-4 shadow-sm ring-1 ring-black/5">
+                          <MagnifyingGlass size={19} className="shrink-0 text-slate-400" />
+                          <input
+                              ref={appSearchInputRef}
+                              aria-label="搜索应用"
+                              value={appSearchQuery}
+                              onChange={event => setAppSearchQuery(event.target.value)}
+                              onKeyDown={event => { if (event.key === 'Escape') closeAppSearch(); }}
+                              placeholder="搜索应用"
+                              enterKeyHint="search"
+                              className="min-w-0 flex-1 bg-transparent py-3 text-base text-slate-800 outline-none placeholder:text-slate-400"
+                          />
+                          {appSearchQuery && (
+                              <button type="button" aria-label="清空搜索" onClick={() => setAppSearchQuery('')} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+                                  <X size={15} weight="bold" />
+                              </button>
+                          )}
+                      </div>
+                      <button type="button" aria-label="关闭搜索" onClick={closeAppSearch} className="min-h-11 shrink-0 px-1 text-sm font-medium text-slate-600">取消</button>
+                  </div>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 no-scrollbar">
+                  <div className="mb-2 px-1 text-[11px] font-medium text-slate-400">{appSearchQuery.trim() ? '搜索结果' : '全部应用'}</div>
+                  {appSearchResults.length ? (
+                      <div className="grid grid-cols-4 gap-x-3 gap-y-5 rounded-3xl bg-white/80 p-4 shadow-sm">
+                          {appSearchResults.map(app => (
+                              <div key={app.id} className="flex min-w-0 justify-center" data-app-search-result={app.id}>
+                                  <AppIconView
+                                      app={app}
+                                      appearance={appearance}
+                                      customIcon={customIcons[app.id]}
+                                      customAppIcon={customAppIcons.get(app.id)}
+                                      contentColorOverride="#1f2937"
+                                      onClick={openAppFromSearch}
+                                  />
+                              </div>
+                          ))}
+                      </div>
+                  ) : (
+                      <div className="rounded-3xl bg-white/80 px-4 py-12 text-center text-sm text-slate-400">没有找到“{appSearchQuery.trim()}”</div>
+                  )}
+              </div>
           </div>
       )}
       {confirmDialog}

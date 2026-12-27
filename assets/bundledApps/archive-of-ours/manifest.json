@@ -1,0 +1,99 @@
+{
+  "id": "me.archive-of-ours",
+  "name": "Archive of Ours",
+  "version": "1.4.7",
+  "author": "你身上有猫薄荷",
+  "description": "仿 AO3 的同人文库：围绕你和所选角色的真实聊天生成虚构作者的同人作品，可分章阅读、Kudos、收藏、评论；可偷看角色的批注、私人收藏、搜索记录、账号资料、草稿箱和阅读现场，撞见他在偷看；还能请别的角色来读、发点文征集贺文，并把喜欢的作品记进角色记忆或私信给他。 1.4：正文可选字划线、金句本与自选配色的摘录卡片、章节重写/删除、角色×角色独立模式。1.4.6：增强成人向写作尺度与直白程度。1.4.7：生成时自动读取角色挂载的 SullyOS 世界书设定。",
+  "api": 2,
+  "permissions": [
+    "characters",
+    "user.profile",
+    "chat.read",
+    "model",
+    "write"
+  ],
+  "requiredPermissions": [
+    "characters",
+    "chat.read"
+  ],
+  "modelPurposes": [
+    {
+      "id": "list",
+      "label": "向同人社区征稿，生成一批作品信息",
+      "trigger": "user"
+    },
+    {
+      "id": "read",
+      "label": "生成所点作品的开头一节与评论区",
+      "trigger": "user"
+    },
+    {
+      "id": "more",
+      "label": "续写这篇作品的下一节或下一章",
+      "trigger": "user"
+    },
+    {
+      "id": "react",
+      "label": "生成角色阅读作品、或读到你划选的句子时的反应",
+      "trigger": "user"
+    },
+    {
+      "id": "anoncm",
+      "label": "生成作者回复与他发现你留言时的反应",
+      "trigger": "user"
+    },
+    {
+      "id": "secret",
+      "label": "生成他的私人收藏夹与最近搜索记录",
+      "trigger": "user"
+    },
+    {
+      "id": "caught",
+      "label": "生成他偷看同人文的场景（阅读现场、被撞见）",
+      "trigger": "user"
+    },
+    {
+      "id": "morecm",
+      "label": "继续生成这篇作品的评论区",
+      "trigger": "user"
+    },
+    {
+      "id": "profile",
+      "label": "生成他的匿名账号资料与草稿箱",
+      "trigger": "user"
+    },
+    {
+      "id": "exch",
+      "label": "发布点文，生成社区作者的接单",
+      "trigger": "user"
+    }
+  ],
+  "writePurposes": [
+    {
+      "id": "fic-memory",
+      "label": "把这篇同人文记进角色的日度记忆",
+      "target": "memory.daily",
+      "trigger": "user"
+    },
+    {
+      "id": "fic-dm",
+      "label": "把这篇同人文做成卡片私信发给角色",
+      "target": "chat.html",
+      "as": "user",
+      "trigger": "user"
+    },
+    {
+      "id": "quote-memory",
+      "label": "把你划线的句子记进角色的日度记忆",
+      "target": "memory.daily",
+      "trigger": "user"
+    },
+    {
+      "id": "quote-card",
+      "label": "把你划线的句子做成摘录卡片私信发给角色",
+      "target": "chat.html",
+      "as": "user",
+      "trigger": "user"
+    }
+  ]
+}

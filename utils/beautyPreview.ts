@@ -61,7 +61,7 @@ export async function beautyPoster(preview: HTMLCanvasElement, share: BeautyShar
   text(share.code, 66, 1360, 52);
   text(`${share.metadata.allowRemix ? '允许二改' : '禁止二改'} · ${share.metadata.allowRedistribute ? '允许二次传播' : '禁止二次传播'}`, 66, 1420, 26);
   text(`Repo：${share.metadata.platforms.join(' / ')}`, 66, 1470, 25);
-  text('糯米机 → 外观 → 美化分享 → 用码领取', 66, 1538, 27);
+  text('蟑蟑机 → 外观 → 美化分享 → 用码领取', 66, 1538, 27);
   text(`导出版本 ${share.metadata.exportVersion} · 领取前请阅读完整使用规范`, 66, 1590, 21, '#81758c');
   return canvasToPng(canvas);
 }

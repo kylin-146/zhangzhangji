@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { drawCards, emptyPool, generateCardVideo, parsePool, setCardMedia } from './characterCardPool';
+import {
+  drawCards, emptyCardPoolModelSettings, emptyPool, generateCardVideo, parseCardPoolModelSettings, parsePool, setCardMedia,
+  testCardPoolModelConnection,
+} from './characterCardPool';
 
 beforeEach(() => vi.restoreAllMocks());
 describe('角色卡池', () => {
@@ -20,6 +23,22 @@ describe('角色卡池', () => {
     expect(updated.cards[3].video).toBe('https://video.test/card.mp4');
     expect(updated.cards.filter(item => !!item.video)).toHaveLength(1);
     expect(parsePool(JSON.stringify(updated)).cards).toHaveLength(10);
+  });
+  it('模型设置可持久化解析，空档回退为空设置', () => {
+    expect(parseCardPoolModelSettings(null)).toEqual(emptyCardPoolModelSettings());
+    expect(parseCardPoolModelSettings('{bad')).toEqual(emptyCardPoolModelSettings());
+    const parsed = parseCardPoolModelSettings(JSON.stringify({ image: { endpoint: ' https://model.test/v1 ', apiKey: ' k ', model: ' img ' }, video: { endpoint: 'https://video.test/v1', apiKey: 'v-key', model: 'vid' } }));
+    expect(parsed.image).toEqual({ endpoint: 'https://model.test/v1', apiKey: 'k', model: 'img' });
+    expect(parsed.video.model).toBe('vid');
+  });
+  it('连接测试只读取 /models，不触发图片或视频生成', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [{ id: 'img-model' }, { id: 'other' }] }) });
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await testCardPoolModelConnection({ endpoint: 'https://model.test/v1', apiKey: 'secret', model: 'img-model' });
+    expect(result.modelIds).toEqual(['img-model', 'other']);
+    expect(String(fetchMock.mock.calls[0][0])).toBe('https://model.test/v1/models');
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer secret');
+    vi.unstubAllGlobals();
   });
   it('视频任务完成时返回地址，失败时不改变卡池数据', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({ ok: true, json: async () => ({ id: 'task-1', status: 'queued' }) }).mockResolvedValueOnce({ ok: true, json: async () => ({ id: 'task-1', status: 'completed', video_url: 'https://video.test/one.mp4' }) }));

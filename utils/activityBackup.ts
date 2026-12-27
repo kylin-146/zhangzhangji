@@ -7,10 +7,17 @@ import { ROLE_CHAT_ASSET_PREFIX } from '../features/roleChat/storage';
 
 /** These records live in assets for historical reasons, but contain user history/settings. */
 export const isActivityTextAsset = (id: string): boolean =>
-    ['friend_feed_v1', 'friend_feed_api', 'desktop_pet_v1', 'desktop_pet_api', 'home_visits_v1'].includes(id)
+    ['friend_feed_v1', 'friend_feed_api', 'desktop_pet_v1', 'desktop_pet_api', 'home_visits_v1', 'forum_v1',
+        'a10_activity_settings_v1', 'hospital_v1', 'browser_v1'].includes(id)
     || id.startsWith('friend_feed_eval_v1_') || id.startsWith('home_secrets_v1_')
     || id.startsWith('vector_closet_v1_') || id.startsWith(ROLE_CHAT_ASSET_PREFIX)
-    || id.startsWith('xiaoshouji_secondhand_v1_');
+    || id.startsWith('xiaoshouji_secondhand_v1_')
+    // A10 活动设置（utils/a10Activity.ts A10_SETTINGS_KEY）、自定义房源
+    // （utils/xiaoshoujiPropertyStore.ts CUSTOM_PROPERTY_PREFIX）以及购房决定/成交故事
+    // （utils/xiaoshoujiPropertiesRecords.ts HOUSING_INTENT_PREFIX / HOUSING_STORY_PREFIX）
+    // 都是用户状态，不属于可回滚的系统媒体资源。
+    || id.startsWith('xiaoshouji_property_v1_')
+    || id.startsWith('xiaoshouji_housing_v1_');
 
 export type ActivityTextAsset = { id: string; data: string };
 /** Closet photos reference an immutable saved item and an edited part inside it. */
@@ -58,9 +65,9 @@ export function applyFriendFeedMedia(feed: FriendFeedState, media: FriendFeedMed
     if (media?.version !== 1 || !Array.isArray(media.posts) || media.posts.some(p =>
         !p || typeof p.id !== 'string' || !Array.isArray(p.images) || p.images.length > 9
         || p.images.some(i => !i || !isLocalFriendImage(i.url) || i.thumbnail !== i.url))) {
-        throw new Error('哔哔图片备份格式不正确');
+        throw new Error('微博图片备份格式不正确');
     }
-    if(media.coverImages!==undefined&&(!media.coverImages||typeof media.coverImages!=='object'||Array.isArray(media.coverImages)||Object.values(media.coverImages).some(image=>!isLocalFriendImage(image))))throw new Error('哔哔封面备份格式不正确');
+    if(media.coverImages!==undefined&&(!media.coverImages||typeof media.coverImages!=='object'||Array.isArray(media.coverImages)||Object.values(media.coverImages).some(image=>!isLocalFriendImage(image))))throw new Error('微博封面备份格式不正确');
     const pictures = new Map(media.posts.map(p => [p.id, p.images]));
     return { ...feed, ...(media.coverImages?{settings:{...(feed.settings??defaultFriendFeedSettings()),coverImages:{...feed.settings?.coverImages,...media.coverImages}}}:{}), posts: feed.posts.map(p => pictures.has(p.id) ? { ...p, images: pictures.get(p.id)!.map(i => ({ ...i })) } : p) };
 }

@@ -100,7 +100,7 @@ export function FriendFeedProfileControls({feed,ownerId,circleId,characters,grou
             <button className="ff-setting-link" type="button" disabled={busy||binding.page===null} onClick={()=>void run(()=>syncWeibo(circleId,ownerId,true))}>加载更早微博</button></div>}
         </div>
         <button className="ff-settings-navigation" type="button" onClick={onConnect}><LinkSimple size={18} aria-hidden="true"/><span>管理微博连接<small>扫码、连接状态与隐私</small></span><ArrowRight size={17} aria-hidden="true"/></button>
-        {ownerId!=='user'&&<fieldset className="ff-follow-options" disabled={busy}><legend>TA 关注谁</legend><p>只订阅哔哔的新动态，不会修改微博关注列表。</p>
+        {ownerId!=='user'&&<fieldset className="ff-follow-options" disabled={busy}><legend>TA 关注谁</legend><p>只订阅微博的新动态，不会修改微博关注列表。</p>
             <FriendFeedGroupedList items={authors.map(a=>({...a,searchText:a.name}))} groups={[{id:'__bibi_user__',name:'我',order:-1},...groups,{id:'__bibi_weibo__',name:'微博账号',order:Number.MAX_SAFE_INTEGER}]} label="主页关注" disabled={busy} renderItem={a=><label className="ff-toggle-row" key={a.id}>
             <span>{a.name}</span><input type="checkbox" checked={followedAuthors(feed,ownerId).includes(a.id)} onChange={e=>void run(()=>saveFriendFollows(ownerId,e.target.checked?[...followedAuthors(feed,ownerId),a.id]:followedAuthors(feed,ownerId).filter(id=>id!==a.id)))}/></label>}/></fieldset>}
         {status&&<p className="ff-setting-status" role="status">{status}</p>}</div>

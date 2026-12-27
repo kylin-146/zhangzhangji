@@ -232,7 +232,7 @@ const ALL_COLLABORATION_MAKERS: CollaborationMakerDefinition[] = [
       "caseSensitive": false, "matchWholeWords": false
     }
   } }
-}`, '每个作品块代表一个分组。category 是安装到糯米机时的分组名。新作使用糯米机 v1 JSON，将条目写在 worldbook.entries。新建条目省略 uid，comment 作为本机标题。改编导入作品时保留原有的 uid，使原注释仅用于编辑。position 的 0 至 6 依次表示角色设定前、角色设定后、作者注释顶部、作者注释底部、聊天记录指定深度、示例消息前、示例消息后。只有 position=4 时 role 才使用 0/System、1/User、2/Assistant。常驻条目 constant=true 且 key=[]，关键词条目 constant=false 并填写 key。'),
+}`, '每个作品块代表一个分组。category 是安装到蟑蟑机时的分组名。新作使用蟑蟑机 v1 JSON，将条目写在 worldbook.entries。新建条目省略 uid，comment 作为本机标题。改编导入作品时保留原有的 uid，使原注释仅用于编辑。position 的 0 至 6 依次表示角色设定前、角色设定后、作者注释顶部、作者注释底部、聊天记录指定深度、示例消息前、示例消息后。只有 position=4 时 role 才使用 0/System、1/User、2/Assistant。常驻条目 constant=true 且 key=[]，关键词条目 constant=false 并填写 key。'),
   },
   {
     kind: 'custom-app', label: 'App 制作', shortLabel: 'App', target: 'global', accent: '#0284c7',

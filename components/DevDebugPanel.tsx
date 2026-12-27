@@ -391,7 +391,7 @@ const DevDebugPanel: React.FC = () => {
             content: text,
             fileName: `devdebug-log-${__BUILD_BRANCH__}-${stamp}.json`,
             mimeType: 'application/json;charset=utf-8',
-            shareTitle: 'SullyOS·糯米机 调试日志',
+            shareTitle: 'SullyOS·蟑蟑机 调试日志',
         });
     };
     // 收起时拖浮球，展开时拖标题栏，两者共用同一套拖动逻辑，只是约束尺寸不同。

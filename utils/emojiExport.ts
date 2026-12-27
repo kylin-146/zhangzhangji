@@ -3,6 +3,7 @@ import type { Emoji, EmojiCategory } from '../types';
 import { getBlobForRef, isBlobRef } from './blobRef';
 import { fetchBlobForShare } from './shareExport';
 import { stickerLink } from './emojiOriginals';
+import { getEmojiSemanticDescription } from './emojiSemantics';
 
 const safeName = (name: string) => name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/[. ]+$/g, '').slice(0, 100) || '表情';
 
@@ -24,7 +25,7 @@ export const packManifest = 'sully-stickers.json';
 export async function prepareEmojiExport(emojis: Emoji[], title = '表情包', groups?: EmojiCategory[], signal = new AbortController().signal) {
     if (!emojis.length) throw new Error('没有可下载的表情');
     const zip = createBackupArchive();
-    const manifest: (({path:string} | {url:string}) & {name:string; group:string})[] = [];
+    const manifest: (({path:string} | {url:string}) & {name:string; group:string; description?:string})[] = [];
     let hasLinks = false;
     const groupNames = new Map(groups?.map(g => [g.id,g.name]));
     const used = new Set<string>();
@@ -32,7 +33,12 @@ export async function prepareEmojiExport(emojis: Emoji[], title = '表情包', g
     let render: ReturnType<typeof import('./desktopPet/exportOriginal').createOriginalRenderer> | undefined;
     for (const emoji of emojis) {
         signal.throwIfAborted();
-        const label = { name: emoji.name, group: groupNames.get(emoji.categoryId || 'default') || '默认' };
+        const description = getEmojiSemanticDescription(emoji);
+        const label = {
+            name: emoji.name,
+            group: groupNames.get(emoji.categoryId || 'default') || '默认',
+            ...(description ? { description } : {}),
+        };
         const link = stickerLink(emoji);
         if (link) {
             hasLinks = true;

@@ -929,6 +929,43 @@ describe('优化资源存储（一次性批量迁移）', () => {
         expect(r.converted).toBe(1);
     });
 
+    it('表情库：优化只换存储地址，画面语义、内容哈希和桌宠造型源都保留', async () => {
+        const chibiSource = { version: 1 as const, projectRef: 'blobref:project', pose: 'wave', sully: true };
+        await DB.saveEmoji('本地表情', TINY_PNG, 'cat-1');
+        await DB.putStoreRows('emojis', [{
+            name: '本地表情', url: TINY_PNG, categoryId: 'cat-1',
+            semanticDescription: '一只橘猫从门后探出半个脑袋',
+            contentHash: 'hash-original', chibiSource, builtIn: true,
+            backupSourceUrl: 'https://example.test/original.png',
+        }]);
+
+        await optimizeResourceStorage();
+
+        const local = (await DB.getEmojis()).find(e => e.name === '本地表情')!;
+        expect(isBlobRef(local.url)).toBe(true);
+        expect(local).toMatchObject({
+            categoryId: 'cat-1',
+            semanticDescription: '一只橘猫从门后探出半个脑袋',
+            contentHash: 'hash-original',
+            chibiSource,
+            builtIn: true,
+            backupSourceUrl: 'https://example.test/original.png',
+        });
+    });
+
+    it('真正换图（saveEmoji 全量替换）会清空旧画面语义和图片派生字段', async () => {
+        await DB.putStoreRows('emojis', [{
+            name: '换图表情', url: 'https://old.test/a.gif', categoryId: 'cat-1',
+            semanticDescription: '旧画面', contentHash: 'hash-old',
+            chibiSource: { version: 1, projectRef: 'blobref:old', pose: 'wave', sully: false },
+        }]);
+
+        await DB.saveEmoji('换图表情', 'https://new.test/b.gif', 'cat-2');
+
+        const replaced = (await DB.getEmojis()).find(e => e.name === '换图表情')!;
+        expect(replaced).toEqual({ name: '换图表情', url: 'https://new.test/b.gif', categoryId: 'cat-2' });
+    });
+
     it('聊天图与表情库独占引用的 Blob 不会被孤儿 GC 删掉（两面都必须在 GC 引用面清单里）', async () => {
         const msgId = await seedMessage('image', TINY_PNG);
         await DB.saveEmoji('本地表情', TINY_JPEG, undefined);

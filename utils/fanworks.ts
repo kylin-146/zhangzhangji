@@ -16,6 +16,7 @@ export interface Fanwork {
     characterId?: string;
     title: string;
     body: string;
+    coverImage?: string;
     tags: string[];
     status: 'draft' | 'published';
     createdAt: number;
@@ -72,7 +73,7 @@ async function mutate(id: string, change: (previous: Fanwork | null) => Fanwork 
     });
 }
 
-export async function saveFanwork(input: Pick<Fanwork, 'title' | 'body' | 'tags' | 'author' | 'authorName' | 'characterId'>, status: Fanwork['status'], id?: string): Promise<Fanwork> {
+export async function saveFanwork(input: Pick<Fanwork, 'title' | 'body' | 'coverImage' | 'tags' | 'author' | 'authorName' | 'characterId'>, status: Fanwork['status'], id?: string): Promise<Fanwork> {
     const title = input.title.trim().slice(0, 100);
     const body = input.body.trim().slice(0, 30000);
     if (status === 'published' && (!title || !body)) throw new Error('请填写标题和正文');
@@ -83,7 +84,7 @@ export async function saveFanwork(input: Pick<Fanwork, 'title' | 'body' | 'tags'
         if (previous && authorKey(previous.author) !== authorKey(input.author)) throw new Error('只能编辑自己的作品');
         const now = Date.now();
         return {
-            id: workId, title, body, tags: input.tags.map(tag => tag.trim().slice(0, 24)).filter(Boolean).slice(0, 8),
+            id: workId, title, body, ...(input.coverImage?.trim() ? { coverImage: input.coverImage.trim() } : {}), tags: input.tags.map(tag => tag.trim().slice(0, 24)).filter(Boolean).slice(0, 8),
             author: input.author, authorName: input.authorName, characterId: input.characterId,
             status, createdAt: previous?.createdAt ?? now, updatedAt: now,
             publishedAt: status === 'published' ? (previous?.publishedAt ?? now) : undefined,

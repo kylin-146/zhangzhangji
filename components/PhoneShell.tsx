@@ -1,4 +1,5 @@
 import RecalledSoundNotice from './os/RecalledSoundNotice';
+import MessageNoticeBanner from './os/MessageNoticeBanner';
 import UsageReminder from './os/UsageReminder';
 import FirstUseGuide from './FirstUseGuide';
 import DeploymentNotice from './os/DeploymentNotice';
@@ -20,18 +21,19 @@ import StatusBar from './os/StatusBar';
 import FriendFeedNotification from './os/FriendFeedNotification';
 import OptionalOverlayBoundary from './os/OptionalOverlayBoundary';
 import { SARModuleMonitor } from './sar/SARModuleMonitor';
-import Launcher from '../apps/Launcher';
+import HomeScreen from '../apps/HomeScreen';
 import { CompanionSessionSlot } from './companion/CompanionSessionSlot';
 import CompanionLockChrome from './os/CompanionLockChrome';
 import { loadCompanionFrameStyle } from './os/companionFrameStyles';
 import { createPreloadableLazy, type PreloadableLazy } from './os/preloadableLazy';
 import { setVisibleTimeout } from '../utils/visibleTimeout';
 import { isUserSpaceArrival, finishUserSpaceTransition, cancelUserSpaceTransition } from '../utils/userSpaceTransition';
+import { installDeviceAppearanceListeners, readDeviceAppearance } from '../utils/deviceAppearance';
 
-// 按需懒加载各 App —— 切到对应 App 时才下载/解析其代码块，首屏只加载 Launcher 与外壳，
+// 按需懒加载各 App —— 切到对应 App 时才下载/解析其代码块，首屏只加载首屏入口与外壳，
 // 大体积 App（MemoryPalace / VRWorld / Songwriting 等）不再压在主包里。
 // 默认导出直接 lazy；命名导出（SpecialMomentsApp）用 .then 适配成 { default }。
-// Launcher 保持静态导入：桌面常驻、需要秒开，不走懒加载。
+// 首屏入口保持静态导入：自由首屏 / 经典桌面二选一，常驻、需要秒开，不走懒加载。
 //
 // App 在用户打开/按下图标时立即加载；性能与网络条件合适时，桌面稳定后也会低优先级串行预热。
 // 绝不能在冷启动阶段并发扫完整个列表：低端设备会同时下载、解压和解析几十个 chunk，
@@ -40,6 +42,7 @@ const lazyApp = createPreloadableLazy;
 
 const Settings = lazyApp(() => import('../apps/Settings'));
 const Character = lazyApp(() => import('../apps/Character'));
+const WeChat = lazyApp(() => import('../apps/WeChatApp'));
 const Chat = lazyApp(() => import('../apps/Chat'));
 const GroupChat = lazyApp(() => import('../apps/GroupChat'));
 const RoleChatApp = lazyApp(() => import('../apps/RoleChatApp'));
@@ -47,7 +50,12 @@ const WalletApp = lazyApp(() => import('../apps/WalletApp'));
 const RelationshipsApp = lazyApp(() => import('../apps/RelationshipsApp'));
 const SecondhandApp = lazyApp(() => import('../apps/SecondhandApp'));
 const FanworksApp = lazyApp(() => import('../apps/FanworksApp'));
-const CityHousingApp = lazyApp(() => import('../apps/CityHousingApp'));
+const CityHousingApp = lazyApp(() => import('../apps/City58App'));
+const MeituanApp = lazyApp(() => import('../apps/MeituanApp'));
+const TaobaoApp = lazyApp(() => import('../apps/TaobaoApp'));
+const StickerApp = lazyApp(() => import('../apps/StickerApp'));
+const PixelFarmApp = lazyApp(() => import('../apps/PixelFarmApp'));
+const WardrobeApp = lazyApp(() => import('../apps/WardrobeApp'));
 const ThemeMaker = lazyApp(() => import('./chat/LegacyBubbleMakerEntry'));
 const Appearance = lazyApp(() => import('../apps/Appearance'));
 const Gallery = lazyApp(() => import('../apps/Gallery'));
@@ -55,19 +63,23 @@ const SpaceManager = lazyApp(() => import('../apps/SpaceManager'));
 const DateApp = lazyApp(() => import('../apps/DateApp'));
 const UserApp = lazyApp(() => import('../apps/UserApp'));
 const LifeRecordApp = lazyApp(() => import('../apps/LifeRecordApp'));
+const HospitalApp = lazyApp(() => import('../apps/HospitalApp'));
 const JournalApp = lazyApp(() => import('../apps/JournalApp'));
 const ScheduleApp = lazyApp(() => import('../apps/ScheduleApp'));
 const RoomApp = lazyApp(() => import('../apps/RoomApp'));
+const A04CookingApp = lazyApp(() => import('../apps/A04CookingApp'));
 const CheckPhone = lazyApp(() => import('../apps/CheckPhone'));
 const DesktopPetApp = lazyApp(() => import('../apps/DesktopPetApp'));
 const DesktopPetOverlay = React.lazy(() => import('./desktopPet/DesktopPetOverlay'));
-const FriendFeedApp = lazyApp(() => import('../apps/FriendFeedApp'));
+const WeiboApp = lazyApp(() => import('../apps/WeiboApp'));
+const ForumApp = lazyApp(() => import('../apps/ForumApp'));
 const SocialApp = lazyApp(() => import('../apps/SocialApp'));
 const StudyApp = lazyApp(() => import('../apps/StudyApp'));
 const FAQApp = lazyApp(() => import('../apps/FAQApp'));
 const GameApp = lazyApp(() => import('../apps/GameApp'));
+const GameHallApp = lazyApp(() => import('../apps/GameHallApp'));
 const CharacterCardPoolApp = lazyApp(() => import('../apps/CharacterCardPoolApp'));
-const XiaoshoujiLiveApp = lazyApp(() => import('../apps/A02LiveApp'));
+const XiaoshoujiLiveApp = lazyApp(() => import('../apps/BilibiliApp'));
 const XiaoshoujiDiningApp = lazyApp(() => import('../apps/A02DiningApp'));
 const WorldbookApp = lazyApp(() => import('../apps/WorldbookApp'));
 const NovelApp = lazyApp(() => import('../apps/NovelApp'));
@@ -96,9 +108,9 @@ const SpecialMomentsApp = lazyApp(() => import('./ValentineEvent').then(m => ({ 
 // 仅供「桌面稳定后的空闲串行预热」。严格 await 前一个再取下一个，且任何用户操作都会停止队列。
 // 高频 App 在前；低端设备/省流量/2G 由 shouldUseIdleAppPreload 整体跳过。
 const APP_IDLE_PRELOAD_ORDER: PreloadableLazy[] = [
-  Chat, Character, Settings, Appearance, GroupChat, RoomApp, CheckPhone,
-  JournalApp, ScheduleApp, SocialApp, MusicApp, CallApp, Gallery, DateApp, UserApp, LifeRecordApp,
-  StudyApp, GameApp, NovelApp, BankApp, WorldbookApp, MemoryPalaceApp, HandbookApp,
+  Chat, Character, Settings, Appearance, GroupChat, RoomApp, A04CookingApp, CheckPhone,
+  JournalApp, ScheduleApp, SocialApp, MusicApp, CallApp, Gallery, DateApp, UserApp, LifeRecordApp, HospitalApp,
+  StudyApp, GameApp, GameHallApp, NovelApp, BankApp, WorldbookApp, MemoryPalaceApp, HandbookApp,
   VRWorldApp, WorldHomeApp, LifeSimApp, SongwritingApp, GuidebookApp, FAQApp, HotNewsApp,
   XhsStockApp, XhsFreeRoamApp, BrowserApp, VoiceDesignerApp, ThemeMaker, QQBridge,
   SpecialMomentsApp, CharCreatorDevApp,
@@ -115,17 +127,24 @@ const APP_BY_ID: Partial<Record<AppID, PreloadableLazy>> = {
   [AppID.SpaceManager]: SpaceManager,
   [AppID.Settings]: Settings, [AppID.Character]: Character, [AppID.Chat]: Chat,
   [AppID.GroupChat]: GroupChat, [AppID.ThemeMaker]: ThemeMaker, [AppID.Appearance]: Appearance,
-  [AppID.RoleChat]: RoleChatApp, [AppID.Wallet]: WalletApp,
+  [AppID.WeChat]: WeChat, [AppID.RoleChat]: RoleChatApp, [AppID.Wallet]: WalletApp,
   [AppID.Relationships]: RelationshipsApp,
   [AppID.Secondhand]: SecondhandApp,
   [AppID.Fanworks]: FanworksApp,
   [AppID.CityHousing]: CityHousingApp,
+  [AppID.Meituan]: MeituanApp,
+  [AppID.Taobao]: TaobaoApp,
+  [AppID.Stickers]: StickerApp,
+  [AppID.Farm]: PixelFarmApp,
+  [AppID.Wardrobe]: WardrobeApp,
   [AppID.Gallery]: Gallery, [AppID.Date]: DateApp, [AppID.User]: UserApp, [AppID.LifeRecord]: LifeRecordApp,
-  [AppID.Journal]: JournalApp, [AppID.Schedule]: ScheduleApp, [AppID.Room]: RoomApp,
+  [AppID.Journal]: JournalApp, [AppID.Schedule]: ScheduleApp, [AppID.Room]: RoomApp, [AppID.Cooking]: A04CookingApp,
+  [AppID.Hospital]: HospitalApp,
   [AppID.CheckPhone]: CheckPhone, [AppID.Social]: SocialApp, [AppID.Study]: StudyApp,
   [AppID.DesktopPet]: DesktopPetApp,
-  [AppID.FriendFeed]: FriendFeedApp,
-  [AppID.FAQ]: FAQApp, [AppID.Game]: GameApp, [AppID.CharacterCardPool]: CharacterCardPoolApp, [AppID.Worldbook]: WorldbookApp,
+  [AppID.FriendFeed]: WeiboApp,
+  [AppID.Forum]: ForumApp,
+  [AppID.FAQ]: FAQApp, [AppID.Game]: GameApp, [AppID.GameHall]: GameHallApp, [AppID.CharacterCardPool]: CharacterCardPoolApp, [AppID.Worldbook]: WorldbookApp,
   [AppID.XiaoshoujiLive]: XiaoshoujiLiveApp, [AppID.XiaoshoujiDining]: XiaoshoujiDiningApp,
   [AppID.Novel]: NovelApp, [AppID.Bank]: BankApp, [AppID.XhsStock]: XhsStockApp,
   [AppID.XhsFreeRoam]: XhsFreeRoamApp, [AppID.Browser]: BrowserApp, [AppID.Songwriting]: SongwritingApp,
@@ -163,13 +182,14 @@ import AppErrorBoundary from './os/AppErrorBoundary';
 import AppLockScreen from './os/AppLockScreen';
 import { findAppLock, useAppLocks } from '../utils/appLock';
 import GlobalMiniPlayer from './os/GlobalMiniPlayer';
+import MarketIsland from './os/MarketIsland';
 import NavigationBall from './os/NavigationBall';
 import PersonaSimIndicator from './os/PersonaSimIndicator';
 import DreamSimIndicator from './os/DreamSimIndicator';
 import CloudGenIndicator from './os/CloudGenIndicator';
 import CloudGenSheet from './os/CloudGenSheet';
 import ErrorDialog from './os/ErrorDialog';
-import BootSequence from './os/BootSequence';
+
 import { setAppPayloadWarmer, shouldUseIdleAppPreload } from './os/appPreload';
 import { errorDetails } from '../utils/errorSelfCheck';
 import { isBrowserBackGuardState, listenForAppBrowserBack } from '../utils/browserBackGuard';
@@ -306,13 +326,13 @@ const DisclaimerPopup: React.FC<{ onAccept: () => void }> = ({ onAccept }) => (
       {/* Header */}
       <div className="pt-7 pb-3 px-6 text-center">
         <h2 className="text-lg font-extrabold text-slate-800">使用与授权说明</h2>
-        <p className="text-[11px] text-slate-400 mt-1">SullyOS · 糯米机</p>
+        <p className="text-[11px] text-slate-400 mt-1">SullyOS · 蟑蟑机</p>
       </div>
 
       {/* Content */}
       <div className="px-6 pb-4 max-h-[55vh] overflow-y-auto no-scrollbar space-y-3">
         <p className="text-[13px] text-slate-600 leading-relaxed">
-          本项目「SullyOS·糯米机」是一个<strong className="text-slate-800">源码可见、免费使用</strong>的项目。欢迎二改，源码许可不包含官方服务的访问权限。
+          本项目「SullyOS·蟑蟑机」是一个<strong className="text-slate-800">源码可见、免费使用</strong>的项目。欢迎二改，源码许可不包含官方服务的访问权限。
         </p>
         <p className="text-[13px] text-slate-600 leading-relaxed">二改权限通过官方 DC 社区授予，社区不定期开放。社区成员的二改可以自用，也可以分享给别人用：请署名原作（SullyOS）、不作商业用途、换成自己部署的后端，不冒充官方。未经另行许可，不得分发官方原版或以原版打包的整合包。</p>
         <p className="text-[13px] text-slate-600 leading-relaxed">官方服务受后端容量限制，请勿向社区外转发访问入口、邀请信息或下载资源，也请勿自行组织对外推广。二改不包含共享官方后端资源。</p>
@@ -531,6 +551,8 @@ const PhoneShell: React.FC = () => {
   const appLocks = useAppLocks();
   // 通话 App 卸载时不会挂起正在打的电话。进来时没锁的那一次就不再中途换成遮罩页，否则通话直接丢；下次进来再拦。
   const callOpenedUnlockedRef = useRef(false);
+  // 锁屏只认向上滑动；指针事件同时兼容触屏和桌面鼠标拖动。
+  const lockSwipeRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
 
   useEffect(() => {
     if (isDataLoaded) void replayEconomyMemories().catch(error => console.warn('[Economy] 角色记忆补写失败', error));
@@ -561,11 +583,8 @@ const PhoneShell: React.FC = () => {
     else rootStyle.removeProperty('--sully-top-banners');
   }, [topBannerCount]);
 
-  // 冷启动「世界入场」是否已结束。结束前由 BootSequence 接管整屏（同时取代旧的黑屏 spinner）。
+  // 客户要求点击 App 后直接进入，不再展示整机开机动画；新建用户空间仍走原来的数据加载流程。
   const [spaceArrival] = useState(isUserSpaceArrival);
-  const [bootDone, setBootDone] = useState(spaceArrival);
-  // 两套开机动画都以 onDone 为退场计时器的依赖，加载期间的状态更新不能重置计时。
-  const finishBoot = React.useCallback(() => setBootDone(true), []);
   useEffect(() => {
     if (!spaceArrival) return;
     if (deploymentNotice.blocked) {
@@ -576,11 +595,6 @@ const PhoneShell: React.FC = () => {
     if (isLocked) unlock();
     else finishUserSpaceTransition();
   }, [spaceArrival, isDataLoaded, isLocked, deploymentNotice.blocked, deploymentNotice.source, unlock]);
-  const bootAnimationEnabled = theme.bootAnimationEnabled !== false;
-  useEffect(() => {
-    // 本次启动一旦选择跳过，就记为已经完成；用户稍后重新打开开关时不在桌面中途补播。
-    if (!bootAnimationEnabled) setBootDone(true);
-  }, [bootAnimationEnabled]);
 
   // Disclaimer popup for first-time users
   const [showDisclaimer, setShowDisclaimer] = useState(() => {
@@ -698,7 +712,7 @@ const PhoneShell: React.FC = () => {
   // 每次严格等待当前 chunk 下载 + 解析完成，再空一拍取下一个。用户一按屏幕或进入 App，
   // 立刻取消所有尚未开始的任务；已经在飞的一个 import 无法中止，但最多只会与目标 App 并行一个。
   useEffect(() => {
-    if (beforeUpdateBlocked || showUpdateNotification || isLocked || !bootDone || !isDataLoaded || activeApp !== AppID.Launcher) return;
+    if (beforeUpdateBlocked || showUpdateNotification || isLocked || !isDataLoaded || activeApp !== AppID.Launcher) return;
     if (!updateNoticeAsked.current && shouldShowUpdateNotification()) return;
     if (!shouldUseIdleAppPreload() || idlePreloadCursor >= APP_IDLE_PRELOAD_ORDER.length) return;
 
@@ -770,7 +784,7 @@ const PhoneShell: React.FC = () => {
       window.removeEventListener('pointerdown', stopForInteraction, { capture: true });
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [activeApp, bootDone, isDataLoaded, isLocked, beforeUpdateBlocked, showUpdateNotification]);
+  }, [activeApp, isDataLoaded, isLocked, beforeUpdateBlocked, showUpdateNotification]);
 
   // 自动备份：回到前台时到点就不出声地备份一份（iOS 包，docs/auto-backup.md）
   useAutoBackup();
@@ -807,7 +821,7 @@ const PhoneShell: React.FC = () => {
   // 网页带着 ?install-app=<指纹> 打开：解锁、版本公告这些都过了，再进应用管理走链接安装（docs/custom-apps.md「安装的几条路」）。
   // 排在版本公告之后，免得公告盖在安装弹窗上；参数在这一刻读走并从地址栏去掉，刷新不重复触发。
   const installLinkTaken = useRef(false);
-  const installLinkReady = !beforeBackupBlocked && isDataLoaded && !isLocked && (bootDone || !bootAnimationEnabled);
+  const installLinkReady = !beforeBackupBlocked && isDataLoaded && !isLocked;
   useEffect(() => {
     if (installLinkTaken.current || !installLinkReady) return;
     installLinkTaken.current = true;
@@ -971,16 +985,40 @@ const PhoneShell: React.FC = () => {
     });
   }, [theme.wallpaper]);
 
-  // 冷启动：先放「世界入场」cinematic（数据没就绪时它持续呼吸等待，绝不出现 spinner）。
-  // BootSequence 在「数据就绪 + 停留够时长」后推进退场，再交还控制权给下方的锁屏/桌面。
-  if (!bootDone && bootAnimationEnabled) {
-    return <BootSequence dataReady={isDataLoaded} wallpaper={theme.wallpaper} style={theme.bootAnimationStyle} onDone={finishBoot} />;
-  }
-
-  // 兜底：理论上 bootDone 时数据已就绪；万一未就绪（极端慢）退化为最简静态深色屏，不闪 spinner。
-  if (!isDataLoaded) {
-    return <div className="w-full h-full" style={{ background: '#05060f' }} />;
-  }
+  useEffect(() => installDeviceAppearanceListeners(), []);
+  useEffect(() => {
+      if (typeof document === 'undefined') return;
+      document.documentElement.classList.toggle('sully-date-offline', activeApp === AppID.Date);
+      return () => { document.documentElement.classList.remove('sully-date-offline'); };
+  }, [activeApp]);
+  useEffect(() => {
+      if (typeof document === 'undefined' || typeof window === 'undefined') return;
+      const root = document.documentElement;
+      const isTextEntry = (target: EventTarget | null) => target instanceof HTMLElement
+          && (target.matches('input, textarea, select') || target.isContentEditable);
+      const onFocus = (event: FocusEvent) => { if (isTextEntry(event.target)) root.classList.add('sully-keyboard-open'); };
+      const onBlur = () => window.setTimeout(() => {
+          if (!isTextEntry(document.activeElement)) root.classList.remove('sully-keyboard-open');
+      }, 0);
+      document.addEventListener('focusin', onFocus);
+      document.addEventListener('focusout', onBlur);
+      return () => {
+          document.removeEventListener('focusin', onFocus);
+          document.removeEventListener('focusout', onBlur);
+          root.classList.remove('sully-keyboard-open');
+      };
+  }, []);
+  useEffect(() => {
+      if (typeof window === 'undefined' || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+      const onPointerUp = (event: PointerEvent) => {
+          if (!readDeviceAppearance().hapticFeedback) return;
+          const target = event.target instanceof Element ? event.target.closest('button, [role="button"], [role="switch"]') : null;
+          if (!target || (target as HTMLButtonElement).disabled) return;
+          navigator.vibrate(8);
+      };
+      window.addEventListener('pointerup', onPointerUp);
+      return () => window.removeEventListener('pointerup', onPointerUp);
+  }, []);
 
   // Before the lock screen and all startup prompts. The dialog's own mount starts
   // the countdown, so neither the boot animation nor native identity lookup counts.
@@ -1001,6 +1039,14 @@ const PhoneShell: React.FC = () => {
   const petLayer = !startupNoticesBlocked && !errorDialog && sysOperation.status === 'idle' && (
     <OptionalOverlayBoundary key="desktop-pets"><DesktopPetOverlay /></OptionalOverlayBoundary>
   );
+  const unlockFromLockScreen = () => {
+    // Only ask once when permission is still undecided; don't keep poking blocked/denied browsers.
+    // iOS 包不在解锁时申请通知权限（docs/ios-package.md「通知权限在用到时申请」）。
+    if (!IS_IOS_PACKAGE && 'Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+    unlock();
+  };
   if (isLocked) {
     const lockBgImageValue = getBgStyle(theme.lockWallpaper || theme.wallpaper);
     const contentColor = theme.contentColor || '#ffffff';
@@ -1014,19 +1060,32 @@ const PhoneShell: React.FC = () => {
 
         return (
       <div 
-        onClick={() => {
-            // Only ask once when permission is still undecided; don't keep poking blocked/denied browsers.
-            // iOS 包不在解锁时申请通知权限（docs/ios-package.md「通知权限在用到时申请」）。
-            if (!IS_IOS_PACKAGE && 'Notification' in window && Notification.permission === 'default') {
-                Notification.requestPermission();
-            }
-            unlock();
+        role="button"
+        tabIndex={0}
+        aria-label="向上滑动解锁"
+        onPointerDown={(event) => {
+          if (event.pointerType === 'mouse' && event.button !== 0) return;
+          lockSwipeRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+        }}
+        onPointerUp={(event) => {
+          const start = lockSwipeRef.current;
+          lockSwipeRef.current = null;
+          if (!start || start.pointerId !== event.pointerId) return;
+          const dx = event.clientX - start.x;
+          const dy = event.clientY - start.y;
+          if (dy <= -64 && Math.abs(dy) > Math.abs(dx) * 1.15) unlockFromLockScreen();
+        }}
+        onPointerCancel={() => { lockSwipeRef.current = null; }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            unlockFromLockScreen();
+          }
         }}
         className="relative w-full h-full bg-cover bg-center cursor-pointer overflow-hidden group font-light select-none overscroll-none"
-        style={{ backgroundImage: lockBgImageValue, color: contentColor, animation: 'lockReveal 600ms ease-out both' }}
+        style={{ backgroundImage: lockBgImageValue, color: contentColor, touchAction: 'none' }}
       >
-        {/* 锁屏柔和淡入：与开机「世界入场」退场衔接；body 背景本就是壁纸，故是无缝融入而非硬切。 */}
-        <style>{`@keyframes lockReveal{from{opacity:0}to{opacity:1}}`}</style>
         {acnhSkin ? (
             <div className="absolute inset-0 transition-all duration-700 group-hover:opacity-0"
                  style={{ background: 'linear-gradient(180deg, rgba(188,231,245,0.25) 0%, rgba(255,247,176,0.15) 45%, rgba(124,186,76,0.28) 100%)' }} />
@@ -1064,7 +1123,7 @@ const PhoneShell: React.FC = () => {
                    <span>🍃</span><span>无人岛生活</span><span>🍃</span>
                </div>
            ) : (
-               <div className="text-lg tracking-widest opacity-90 mt-2 uppercase text-xs font-bold">SullyOS·糯米机 Simulation</div>
+               <div className="text-lg tracking-widest opacity-90 mt-2 uppercase text-xs font-bold">SullyOS·蟑蟑机 Simulation</div>
            )}
         </div>}
 
@@ -1093,9 +1152,11 @@ const PhoneShell: React.FC = () => {
             </div>
         )}
 
-        {!companionLockFrame && <div className="absolute bottom-12 w-full flex flex-col items-center gap-3 animate-pulse opacity-80 drop-shadow-md">
-          <div className="w-1 h-8 rounded-full bg-gradient-to-b from-transparent to-current"></div>
-          <span className="text-[10px] tracking-widest uppercase font-semibold">Tap to Unlock</span>
+        {!companionLockFrame && <div className="absolute bottom-12 w-full flex flex-col items-center gap-2 opacity-80 drop-shadow-md">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 animate-bounce">
+            <path d="M12 19V5" /><path d="m5 12 7-7 7 7" />
+          </svg>
+          <span className="text-[11px] tracking-[0.22em] font-semibold">向上滑动解锁</span>
         </div>}
       </div>
     );
@@ -1113,6 +1174,7 @@ const PhoneShell: React.FC = () => {
     switch (activeApp) {
       case AppID.Settings: return <Settings />;
       case AppID.Character: return <Character />;
+      case AppID.WeChat: return <WeChat />;
       case AppID.Chat: {
         // 和 Chat 内部同一条规则算出会显示的角色；被锁时 Chat 不能挂载，它一挂载就清未读、跑自动回复。
         const chatCharId = (characters.find(c => c.id === activeCharacterId) || characters[0])?.id;
@@ -1126,6 +1188,11 @@ const PhoneShell: React.FC = () => {
       case AppID.Secondhand: return <SecondhandApp />;
       case AppID.Fanworks: return <FanworksApp />;
       case AppID.CityHousing: return <CityHousingApp />;
+      case AppID.Meituan: return <MeituanApp />;
+      case AppID.Taobao: return <TaobaoApp />;
+      case AppID.Stickers: return <StickerApp />;
+      case AppID.Farm: return <PixelFarmApp />;
+      case AppID.Wardrobe: return <WardrobeApp />;
       case AppID.ThemeMaker: return <ThemeMaker />;
       case AppID.Appearance: return <Appearance />;
       case AppID.Gallery: return <Gallery />;
@@ -1135,15 +1202,19 @@ const PhoneShell: React.FC = () => {
       case AppID.LifeRecord: return <LifeRecordApp />;
       case AppID.Journal: return <JournalApp />; 
       case AppID.Schedule: return <ScheduleApp />;
-      case AppID.Room: return <RoomApp />; 
+      case AppID.Room: return <RoomApp />;
+      case AppID.Cooking: return <A04CookingApp />;
       case AppID.CheckPhone: return <CheckPhone />;
       case AppID.DesktopPet: return <DesktopPetApp />;
-      case AppID.FriendFeed: return <FriendFeedApp />;
+      case AppID.FriendFeed: return <WeiboApp />;
+      case AppID.Forum: return <ForumApp />;
       case AppID.Social: return <SocialApp />;
       case AppID.Study: return <StudyApp />; 
       case AppID.FAQ: return <FAQApp />; 
       case AppID.Game: return <GameApp />; 
+      case AppID.GameHall: return <GameHallApp />;
       case AppID.CharacterCardPool: return <CharacterCardPoolApp />;
+      case AppID.Hospital: return <HospitalApp />;
       case AppID.XiaoshoujiLive: return <XiaoshoujiLiveApp />;
       case AppID.XiaoshoujiDining: return <XiaoshoujiDiningApp />;
       case AppID.Worldbook: return <WorldbookApp />;
@@ -1170,8 +1241,8 @@ const PhoneShell: React.FC = () => {
       case AppID.CustomApp: return <CustomAppRunner />;
       case AppID.AppManager: return <AppManagerApp />;
       case AppID.Launcher:
-        return deferLauncher ? null : <Launcher />;
-      default: return <Launcher />;
+        return deferLauncher ? null : <HomeScreen />;
+      default: return <HomeScreen />;
     }
   };
 
@@ -1247,7 +1318,7 @@ const PhoneShell: React.FC = () => {
               值是当前 App 的 id，桌面（launcher）之外状态栏默认深字 */}
           <div data-sully-foreground-app={activeApp} className="flex-1 relative overflow-hidden" style={{ contain: useIOSStandaloneLayout ? undefined : 'layout style paint' }}>
             <AppErrorBoundary onCloseApp={closeApp} resetKey={`${appStageKey}:${activeCharacterId || 'none'}`}>
-              <Suspense fallback={<AppLoadingFallback key={activeApp} onReturn={closeApp} animationEnabled={theme.appLoadingAnimationEnabled !== false} />}>
+              <Suspense fallback={<AppLoadingFallback key={activeApp} onReturn={closeApp} animationEnabled={false} />}>
                 {/* 统一「淡入」过渡：每次切换 App 时 key 变化 → 重新挂载并淡入，
                     让所有 App 都像个人档案那样「渐变进去」，而非瞬间咚一下。
                     关键：只动 opacity、不做 scale/translate —— 否则会把整棵（常含大量头像图片的）
@@ -1261,7 +1332,7 @@ const PhoneShell: React.FC = () => {
             <CompanionSessionSlot foreground={activeApp === AppID.Companion} resume={() => openApp(AppID.Companion)}
               otherCallBars={Number(Boolean(suspendedCall && activeApp !== AppID.Call)) + Number(Boolean(suspendedDate && activeApp !== AppID.Date))}>
               {retain => <AppErrorBoundary resetKey={AppID.Companion} onCloseApp={() => { retain(false); closeApp(); }}>
-                <Suspense fallback={<AppLoadingFallback onReturn={closeApp} animationEnabled={theme.appLoadingAnimationEnabled !== false}/>}>
+                <Suspense fallback={<AppLoadingFallback onReturn={closeApp} animationEnabled={false}/>}>
                   <CompanionApp foreground={activeApp === AppID.Companion} onRetentionChange={retain}/>
                 </Suspense>
               </AppErrorBoundary>}
@@ -1297,6 +1368,7 @@ const PhoneShell: React.FC = () => {
 
           {/* Overlays: Global Mini Player (when music is playing in background) */}
           <GlobalMiniPlayer />
+          {!isLocked && <MarketIsland />}
           <NavigationBall />
           {petLayer}
           {isDataLoaded && !isLocked && (
@@ -1321,6 +1393,7 @@ const PhoneShell: React.FC = () => {
 
           {/* Overlays: Toasts (Top) */}
           <div data-sully-top-notice={toasts.length > 0 || undefined} className="absolute top-12 left-0 w-full flex flex-col items-center gap-2 pointer-events-none z-[60]">
+              <MessageNoticeBanner />
               {toasts.map(toast => (
                  <div key={toast.id} className="animate-fade-in bg-white/95 px-4 py-3 rounded-2xl shadow-xl border border-black/5 flex items-start gap-3 max-w-[85%] ring-1 ring-white/20">
                      {toast.type === 'success' && <div className="w-2.5 h-2.5 rounded-full bg-green-500 shrink-0"></div>}
@@ -1378,12 +1451,12 @@ const PhoneShell: React.FC = () => {
        )}
 
        <FeedbackInvitation
-         ready={isDataLoaded && !isLocked && (bootDone || !bootAnimationEnabled)}
+         ready={isDataLoaded && !isLocked}
          blocked={activeApp !== AppID.Launcher || !!suspendedCall || !!suspendedDate || !!errorDialog || sysOperation.status !== 'idle' || invitationBlocked}
        />
 
        <BeautyRepoInvitation
-         ready={isDataLoaded && !isLocked && (bootDone || !bootAnimationEnabled)}
+         ready={isDataLoaded && !isLocked}
          blocked={activeApp !== AppID.Launcher || !!suspendedCall || !!suspendedDate || !!errorDialog || sysOperation.status !== 'idle' || invitationBlocked}
        />
        {!beforeBackupBlocked && showAutoBackupSetup && (

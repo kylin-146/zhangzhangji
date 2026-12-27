@@ -17,8 +17,8 @@ export function trackHalloweenFeature(value: unknown): void {
 }
 
 export function trackBibiEntry(value: unknown): void {
-    if (value === 'app') trackEvent('进入哔哔', { 入口: '独立App' });
-    else if (value === 'phone') trackEvent('进入哔哔', { 入口: '家园小手机' });
+    if (value === 'app') trackEvent('进入微博', { 入口: '独立App' });
+    else if (value === 'phone') trackEvent('进入微博', { 入口: '家园蟑蟑机' });
 }
 
 export function trackBibiFeature(value: unknown): void {
@@ -36,5 +36,5 @@ export function trackBibiFeature(value: unknown): void {
         case 'following': feature = '关注列表'; break;
         default: return;
     }
-    trackEvent('打开哔哔功能', { 功能: feature });
+    trackEvent('打开微博功能', { 功能: feature });
 }

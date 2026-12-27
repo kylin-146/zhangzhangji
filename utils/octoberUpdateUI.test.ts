@@ -32,7 +32,7 @@ it('turns through three themes without closing or marking read, and can go back'
     expect(host.querySelector<HTMLButtonElement>('.october-release-actions button')?.disabled).toBe(true);
     click('下一页');expect(host.querySelector('h2')?.textContent).toBe('家里也要过万圣！');
     expect(document.activeElement).toBe(host.querySelector('h2'));
-    click('下一页');expect(host.querySelector('h2')?.textContent).toBe('来哔哔，聊点日常');
+    click('下一页');expect(host.querySelector('h2')?.textContent).toBe('来微博，聊点日常');
     click('上一页');expect(host.querySelector('h2')?.textContent).toBe('家里也要过万圣！');
     expect(done).not.toHaveBeenCalled();expect(localStorage.getItem(OCTOBER_UPDATE_KEY)).toBeNull();expect(trackEvent).toHaveBeenCalledTimes(1);
     expect(host.querySelector('a')).toBeNull();

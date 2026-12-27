@@ -3,6 +3,7 @@ import React, {act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import FriendFeedApp from '../apps/FriendFeedApp';
+import WeiboApp from '../apps/WeiboApp';
 import HomePhone from '../apps/room3d/HomePhone';
 import FriendFeedNotification from '../components/os/FriendFeedNotification';
 import {enqueueFriendUserNotice,friendUserInbox,requestFriendInbox} from './friendFeedInbox';
@@ -32,7 +33,7 @@ const m = vi.hoisted(() => ({close: vi.fn(), open:vi.fn(), userProfile:{name:'�
 ]}));
 vi.mock('../context/OSContext', () => ({useOS: () => ({characters: m.chars, userProfile: m.userProfile, closeApp: m.close, openApp:m.open,
     addToast: vi.fn(), addApiPreset: vi.fn(), updateApiPreset: vi.fn(), removeApiPreset: vi.fn(), saveModels: vi.fn(), availableModels: [],
-    apiPresets:[{id:'bibi-test',name:'哔哔测试预设',config:{baseUrl:'https://bibi.invalid/v1',apiKey:'test-only',model:'test-bibi'}}]})}));
+    apiPresets:[{id:'bibi-test',name:'微博测试预设',config:{baseUrl:'https://bibi.invalid/v1',apiKey:'test-only',model:'test-bibi'}}]})}));
 vi.mock('../utils/homeAnalytics', () => ({trackHomeFeature: vi.fn()}));
 vi.mock('./friendFeedReplies', () => ({runImmediateFriendReplies: vi.fn()}));
 vi.mock('./friendFeedRefresh', () => ({refreshFriendFeed: vi.fn(async()=>({message:'刷新完成',warnings:[]})),refreshFriendWeibo:vi.fn(async()=>({message:'已读取 1 条微博',warnings:[],attempted:1,completed:1}))}));
@@ -45,7 +46,7 @@ async function settle(host: HTMLElement) {
         await act(async () => {await new Promise(resolve => setTimeout(resolve, 10));});
         if (!host.querySelector('.friend-feed-loading,.home-phone-loading')) return;
     }
-    throw new Error('哔哔未完成读取');
+    throw new Error('微博未完成读取');
 }
 async function render(component: React.ReactNode) {
     const host = document.createElement('div'); document.body.append(host); hosts.push(host);
@@ -84,7 +85,7 @@ it('creates user aliases, selects their posting identity and manages per-charact
         expect(field,selector).not.toBeNull();
         await act(async()=>{Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field),'value')!.set!.call(field,value);field.dispatchEvent(new Event(field.tagName==='SELECT'?'change':'input',{bubbles:true}));});
     };
-    await click(host,'哔哔设置');await click(host,'我的账号与小号');await click(host,'添加我的小号');
+    await click(host,'微博设置');await click(host,'我的账号与小号');await click(host,'添加我的小号');
     await changeValue('[aria-label="我的小号 1 账号名"]','午夜电台');
     await changeValue('[aria-label="我的小号 1 公开简介"]','记录深夜听到的歌');
     await click(host,'保存设置');
@@ -130,12 +131,12 @@ it.each(['island','moments','insta','journal','weibo','twitter'] as const)('keep
 it('separates preference pages and returns through sources and connection without exiting the app',async()=>{
     await mutateFriendFeed(feed=>{feed.setupSeen=true;});
     const host=await render(React.createElement(FriendFeedApp));
-    await click(host,'哔哔设置');
+    await click(host,'微博设置');
     expect(host.querySelector('[aria-label="设置目录"]')).not.toBeNull();
     expect(host.querySelector('input,textarea')).toBeNull();
     for (const [name,selector] of [
         ['外观与阅读','.friend-feed-theme-options'], ['互动方式','[aria-label="互动与提示词"]'],
-        ['我的账号与小号','[aria-label="我的哔哔网名"]'],
+        ['我的账号与小号','[aria-label="我的微博网名"]'],
         ['角色与小号','[aria-label="角色账号"]'], ['角色与内容权重','[aria-label="刷新与抽取"]'],
     ]) {
         await click(host,name);
@@ -153,7 +154,7 @@ it('separates preference pages and returns through sources and connection withou
     await click(host,'返回上一级');
     expect(host.querySelector('[aria-label="设置目录"]')).not.toBeNull();expect(scroll.scrollTop).toBe(143);
     await click(host,'重新查看入门引导');await click(host,'选择 API');await click(host,'返回上一级');
-    expect(host.querySelector('[aria-label="哔哔入门引导"]')).not.toBeNull();
+    expect(host.querySelector('[aria-label="微博入门引导"]')).not.toBeNull();
     await act(async()=>{expect(handleLocalBack()).toBe(true);});
     expect(host.querySelector('[aria-label="设置目录"]')).not.toBeNull();
     await click(host,'返回上一级');expect(host.querySelector('[aria-label="设置目录"]')).toBeNull();
@@ -181,7 +182,7 @@ it('syncs the connected profile, then follows the current archive avatar after t
         :JSON.parse(options.body).action==='posts'?{session,posts:[{platform:'weibo',accountId:'123456',externalId:'888888',url:'https://weibo.com/123456/888888',author:'我',text:'我自己发的微博',publishedAt:Date.now()-1000,fetchedAt:Date.now(),truncated:false}],nextPage:null}
         :{session,posts:[{platform:'weibo',accountId:'654321',externalId:'111111',url:'https://weibo.com/654321/111111',author:'关注的人',text:'关注的人发的真实内容',publishedAt:Date.now()-1000,fetchedAt:Date.now(),truncated:false}],nextCursor:null}));vi.stubGlobal('fetch',fetcher);
     const host=await render(React.createElement(FriendFeedApp));
-    await click(host,'哔哔设置');await click(host,'微博与真实内容');
+    await click(host,'微博设置');await click(host,'微博与真实内容');
     await click(host,'同步微博首页');
     await vi.waitFor(async()=>{await act(async()=>{});expect(host.textContent).toContain('已读取 1 条微博，新增 1 条');});
     expect(fetcher.mock.calls.map(([,o])=>JSON.parse(o.body).action).sort()).toEqual(['home','posts','profile']);
@@ -194,7 +195,7 @@ it('syncs the connected profile, then follows the current archive avatar after t
     expect(host.textContent).not.toContain('关注的人发的真实内容');expect(host.textContent).toContain('我自己发的微博');
     expect(host.querySelector(`img[src="${avatar}"]`)).not.toBeNull();
 
-    await click(host,'哔哔设置');await click(host,'微博与真实内容');
+    await click(host,'微博设置');await click(host,'微博与真实内容');
     await click(host,'断开连接');await click(host,'确认断开连接');
     await click(host,'返回上一级');await click(host,'返回上一级');
     const profileAvatar=()=>host.querySelector('.ff-classic-profile .friend-feed-avatar img')?.getAttribute('src');
@@ -209,7 +210,7 @@ it('syncs the connected profile, then follows the current archive avatar after t
 });
 it.each(['disconnected','different account'])('opens a saved feed with the archive avatar when %s',async state=>{
     const cached={uid:'123456',name:'旧微博名',avatar:'https://tvax1.sinaimg.cn/crop/old.jpg'};
-    await mutateFriendFeed(feed=>{feed.settings={...defaultFriendFeedSettings(),weiboProfile:cached,userNickname:'哔哔网名'};});
+    await mutateFriendFeed(feed=>{feed.settings={...defaultFriendFeedSettings(),weiboProfile:cached,userNickname:'微博网名'};});
     expect((await readFriendFeed()).settings?.weiboProfile).toEqual(cached);
     if(state==='different account'){
         const session={version:2,kind:'account',origin:window.location.origin,uid:'654321',expires:Date.now()+60000,cookies:[]};
@@ -219,7 +220,7 @@ it.each(['disconnected','different account'])('opens a saved feed with the archi
     const host=await render(React.createElement(FriendFeedApp));
     const identity=host.querySelector('.ff-cover-profile');
     expect(identity?.querySelector('img')?.getAttribute('src')).toBe(m.userProfile.avatar);
-    expect(identity?.textContent).toContain('哔哔网名');
+    expect(identity?.textContent).toContain('微博网名');
 });
 it('returns to the archive avatar when the active session expires with the feed still open',async()=>{
     const cached={uid:'123456',name:'微博账号',avatar:'https://tvax1.sinaimg.cn/crop/current.jpg'};
@@ -362,8 +363,8 @@ it('allows another real Weibo refresh while the character API is still pending',
 it('keeps nickname edits local to their page and returns from relations to the settings directory',async()=>{
     await saveFriendFeedSettings({...defaultFriendFeedSettings(),userNickname:'橘子汽水',identities:{[m.chars[1].id]:{nickname:'绿灯',tags:[],accounts:[{id:'private-id',name:'半夜吃面',purpose:'匿名日常',tags:[]}]}}});
     const host=await render(React.createElement(FriendFeedApp));
-    await click(host,'哔哔设置');await click(host,'我的账号与小号');
-    const nickname=host.querySelector('[aria-label="我的哔哔网名"]') as HTMLInputElement;
+    await click(host,'微博设置');await click(host,'我的账号与小号');
+    const nickname=host.querySelector('[aria-label="我的微博网名"]') as HTMLInputElement;
     await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(nickname,'新汽水');nickname.dispatchEvent(new Event('input',{bubbles:true}));});
     await click(host,'取消');
     await click(host,'关注与身份关系');
@@ -384,7 +385,7 @@ it('keeps nickname edits local to their page and returns from relations to the s
     await click(host,'返回上一级');
     expect(host.querySelector('[aria-label="设置目录"]')).not.toBeNull();
     await click(host,'我的账号与小号');
-    expect((host.querySelector('[aria-label="我的哔哔网名"]') as HTMLInputElement).value).toBe('橘子汽水');
+    expect((host.querySelector('[aria-label="我的微博网名"]') as HTMLInputElement).value).toBe('橘子汽水');
     await click(host,'取消');expect((await readFriendFeed()).settings?.userNickname).toBe('橘子汽水');
     expect(runImmediateFriendReplies).not.toHaveBeenCalled();expect(refreshFriendFeed).not.toHaveBeenCalled();
 });
@@ -398,7 +399,7 @@ it('opens an alias profile without mixing the owner main posts and retains accou
     ];});await new Promise(r=>setTimeout(r,30));});
     await click(host,'查看半夜吃面的主页');
     expect(host.querySelector('.friend-feed-posts')?.textContent).toContain('深夜的面');expect(host.querySelector('.friend-feed-posts')?.textContent).not.toContain('白天的工作');
-    await click(host,'哔哔设置');await click(host,'更多设置');await click(host,'恢复默认设置');await click(host,'确认恢复默认设置');await click(host,'保存设置');
+    await click(host,'微博设置');await click(host,'更多设置');await click(host,'恢复默认设置');await click(host,'确认恢复默认设置');await click(host,'保存设置');
     expect((await readFriendFeed()).settings?.identities[m.chars[1].id].accounts[0].name).toBe('半夜吃面');
 });
 afterEach(() => {act(() => roots.forEach(r => r.unmount())); hosts.forEach(h => h.remove()); vi.unstubAllGlobals(); vi.clearAllMocks();});
@@ -492,7 +493,7 @@ it.each(['island','moments','insta','journal','weibo','twitter'] as const)('lets
     expect(host.querySelector('form')).toBeNull();
 });
 it('keeps the separate NPC prompt as a settings draft until saved',async()=>{
-    const host=await render(React.createElement(FriendFeedApp));await click(host,'哔哔设置');await click(host,'互动方式');
+    const host=await render(React.createElement(FriendFeedApp));await click(host,'微博设置');await click(host,'互动方式');
     const textarea=[...host.querySelectorAll('textarea')].find(t=>t.closest('label')?.textContent?.includes('路人怎么说话'))!;
     const old=textarea.value;
     await act(async()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')!.set!.call(textarea,'只聊公开的烘焙细节');textarea.dispatchEvent(new Event('input',{bubbles:true}));});
@@ -514,7 +515,7 @@ it.each(['island','moments','insta','journal','weibo','twitter'] as const)('show
         await click(host,'一起来聊0');
         expect(host.textContent).toContain('我的咖啡动态');
         expect(friendUserInbox(await readFriendFeed()).filter(r=>!r.notice.read)).toHaveLength(0);
-        await click(host,'返回上一级');expect(host.querySelector('[aria-label="哔哔互动提醒"]')).not.toBeNull();
+        await click(host,'返回上一级');expect(host.querySelector('[aria-label="微博互动提醒"]')).not.toBeNull();
         expect(runImmediateFriendReplies).not.toHaveBeenCalled();expect(refreshFriendFeed).not.toHaveBeenCalled();
     }finally{visible.mockRestore();}
 });
@@ -523,14 +524,14 @@ it('aggregates global replies into one clickable banner and opens the target aft
     try{
         await seedUserNotices();const banner=await render(React.createElement(FriendFeedNotification));
         await vi.waitFor(()=>expect(banner.textContent).toContain('收到了 3 条新互动'));
-        expect(banner.querySelectorAll('[aria-label="哔哔新互动提醒"]')).toHaveLength(1);
+        expect(banner.querySelectorAll('[aria-label="微博新互动提醒"]')).toHaveLength(1);
         expect(friendUserInbox(await readFriendFeed()).every(r=>r.notice.announced&&!r.notice.read)).toBe(true);
-        await click(banner,'哔哔 · 新回复');expect(m.open).toHaveBeenCalledWith(AppID.FriendFeed);
+        await click(banner,'微博 · 新回复');expect(m.open).toHaveBeenCalledWith(AppID.FriendFeed);
         const host=await render(React.createElement(FriendFeedApp));
         expect(host.textContent).toContain('我的咖啡动态');expect(host.textContent).toContain('一起来聊0');
         expect(host.querySelector('[data-highlighted=true]')?.textContent).toContain('一起来聊');
-        await click(host,'返回上一级');expect(host.querySelector('[aria-label="哔哔互动提醒"]')).not.toBeNull();
-        await act(async()=>{requestFriendInbox();});expect(host.querySelector('[aria-label="哔哔互动提醒"]')).not.toBeNull();
+        await click(host,'返回上一级');expect(host.querySelector('[aria-label="微博互动提醒"]')).not.toBeNull();
+        await act(async()=>{requestFriendInbox();});expect(host.querySelector('[aria-label="微博互动提醒"]')).not.toBeNull();
         expect(runImmediateFriendReplies).not.toHaveBeenCalled();expect(refreshFriendFeed).not.toHaveBeenCalled();
     }finally{visible.mockRestore();}
 });
@@ -538,7 +539,7 @@ it('shows setup once without calling a model, persists dismissal and reopens it 
     const clock=vi.spyOn(performance,'now').mockReturnValue(0);
     try{
     const host=await render(React.createElement(FriendFeedApp));
-    expect(host.querySelector('[aria-label="哔哔入门引导"]')).not.toBeNull();
+    expect(host.querySelector('[aria-label="微博入门引导"]')).not.toBeNull();
     expect(host.textContent).toContain('0/2 位参与角色');
     expect(runImmediateFriendReplies).not.toHaveBeenCalled();expect(refreshFriendFeed).not.toHaveBeenCalled();
     const confirm=host.querySelector('.ff-setup > button') as HTMLButtonElement;
@@ -547,23 +548,23 @@ it('shows setup once without calling a model, persists dismissal and reopens it 
     clock.mockReturnValue(10_000);
     await act(async()=>{await new Promise(resolve=>setTimeout(resolve,300));});
     await click(host,'知道了，开始逛');expect((await readFriendFeed()).setupSeen).toBe(true);
-    expect(host.querySelector('[aria-label="哔哔入门引导"]')).toBeNull();
-    await click(host,'哔哔设置');await click(host,'重新查看入门引导');
-    expect(host.querySelector('[aria-label="哔哔入门引导"]')).not.toBeNull();
+    expect(host.querySelector('[aria-label="微博入门引导"]')).toBeNull();
+    await click(host,'微博设置');await click(host,'重新查看入门引导');
+    expect(host.querySelector('[aria-label="微博入门引导"]')).not.toBeNull();
     expect((host.querySelector('.ff-setup > button') as HTMLButtonElement).disabled).toBe(true);
     }finally{clock.mockRestore();}
 });
 it('keeps API setup inside Bibi, discards incomplete custom drafts on back and targets the relevant preference section',async()=>{
     const host=await render(React.createElement(FriendFeedApp));
     await click(host,'选择 API');
-    expect(host.querySelector('[aria-label="哔哔 API 配置"]')).not.toBeNull();
+    expect(host.querySelector('[aria-label="微博 API 配置"]')).not.toBeNull();
     await click(host,'单独填写配置');
     await vi.waitFor(()=>expect(host.querySelector('[data-api-field="base-url"] input')).not.toBeNull());
     const urlInput=host.querySelector('[data-api-field="base-url"] input') as HTMLInputElement;
     await act(async()=>{urlInput.focus(); Object.getOwnPropertyDescriptor(Object.getPrototypeOf(urlInput),'value')!.set!.call(urlInput,'https://half.invalid/v1');urlInput.dispatchEvent(new Event('input',{bubbles:true}));});
     await click(host,'返回上一级');
     expect(await readFriendFeedApi()).toBeNull();
-    expect(host.querySelector('[aria-label="哔哔入门引导"]')).not.toBeNull();
+    expect(host.querySelector('[aria-label="微博入门引导"]')).not.toBeNull();
     await click(host,'调整朋友');
     expect(document.activeElement).toBe(host.querySelector('[data-setup-section="accounts"]'));
     await click(host,'取消');await click(host,'设置互动');
@@ -574,11 +575,11 @@ it('auto-saves an independent preset immediately and retains it when appearance 
     const host=await render(React.createElement(FriendFeedApp));
     await click(host,'选择 API');
     await act(async () => host.querySelector<HTMLButtonElement>('.api-preset-trigger')!.click());
-    await click(host,'哔哔测试预设');
+    await click(host,'微博测试预设');
     expect(await readFriendFeedApi()).toMatchObject({model:'test-bibi',apiKey:'test-only',presetId:'bibi-test'});
     await click(host,'返回上一级');
-    expect(host.textContent).toContain('已使用哔哔独立 API');
-    await click(host,'哔哔设置');await click(host,'外观与阅读');await click(host,'保存设置');
+    expect(host.textContent).toContain('已使用微博独立 API');
+    await click(host,'微博设置');await click(host,'外观与阅读');await click(host,'保存设置');
     expect(await readFriendFeedApi()).toMatchObject({model:'test-bibi',presetId:'bibi-test'});
     expect(JSON.stringify(await readFriendFeed())).not.toContain('test-only');
 });
@@ -627,20 +628,20 @@ it('shares a post to the selected character, keeps the full snapshot and returns
     await click(host,'完成');expect(host.querySelector('.ff-post-detail')).not.toBeNull();
 });
 it('registers a standalone app and shows the same persisted circle inside the home phone', async () => {
-    expect(INSTALLED_APPS.find(a => a.id === AppID.FriendFeed)?.name).toBe('哔哔');
+    expect(INSTALLED_APPS.find(a => a.id === AppID.FriendFeed)?.name).toBe('微博');
     const circleId = await saveFriendCircle({name: '下班后的客厅', description: '', memberIds: [m.chars[0].id]});
     await publishFriendPost(circleId, '小雨', '咖啡好了');
     const desktop = await render(React.createElement(FriendFeedApp));
     const phone = await render(React.createElement(HomePhone, {editor: editor as any, characterId: m.chars[0].id, onOpenChange: vi.fn()}));
-    await click(phone, '打开小手机');
+    await click(phone, '打开蟑蟑机');
     expect(phone.textContent).toContain('信息'); expect(phone.textContent).toContain('拍照');
-    await click(phone, '哔哔');
+    await click(phone, '微博');
     expect(phone.textContent).toContain('咖啡好了');
     expect(desktop.textContent).toContain('咖啡好了');
     expect(desktop.textContent).not.toContain('和你');
     expect(desktop.querySelector('.friend-feed-member-faces')).toBeNull();
     expect(desktop.textContent).not.toContain('管理生活圈');
-    await click(desktop, '哔哔设置');
+    await click(desktop, '微博设置');
     expect(desktop.textContent).toContain('角色与小号');
     await click(desktop, '返回上一级');
     await act(async () => {await publishFriendPost(circleId, '小雨', '新的一条'); await new Promise(resolve => setTimeout(resolve, 15));});
@@ -683,7 +684,7 @@ it('previews settings locally, discards cancelled edits and shares saved prefere
     await saveFriendCircle({name: '客厅', description: '', memberIds: [m.chars[0].id]});
     const desktop = await render(React.createElement(FriendFeedApp));
     const embedded = await render(React.createElement(FriendFeedApp, {embedded: true, initialCharacterId: m.chars[0].id}));
-    await click(desktop, '哔哔设置');await click(desktop, '外观与阅读');
+    await click(desktop, '微博设置');await click(desktop, '外观与阅读');
     expect(desktop.textContent).toContain('微信朋友圈');
     expect(desktop.textContent).toContain('Ins 风格');
     expect(desktop.textContent).toContain('蓝墨杂志');
@@ -706,7 +707,7 @@ it('previews settings locally, discards cancelled edits and shares saved prefere
     expect(embedded.querySelector('.friend-feed')?.getAttribute('data-layout')).toBe('compact');
     expect(embedded.querySelector('.friend-feed')?.getAttribute('data-theme')).toBe('island');
     expect((await readFriendFeed()).settings?.theme).toBe('moments');
-    await click(embedded, '哔哔设置');await click(embedded, '外观与阅读');
+    await click(embedded, '微博设置');await click(embedded, '外观与阅读');
     expect(embedded.querySelector('input[name=feed-theme]')).toBeNull();
     await click(embedded, '取消');await click(embedded, '更多设置');await click(embedded, '恢复默认设置');await click(embedded, '确认恢复默认设置');
     await click(embedded, '保存设置');
@@ -762,7 +763,7 @@ it('always starts immediate replies and retains their saved comment when the API
     expect(host.textContent).not.toContain('现在接话');
     expect(host.textContent).not.toContain('搭主 API 便车');
     await click(host,'返回上一级');
-    await click(host, '哔哔设置');
+    await click(host, '微博设置');
     await click(host,'互动方式');expect(host.textContent).toContain('立即调用一次对话 API'); expect(host.textContent).toContain('让路人也来串场');
 });
 
@@ -774,7 +775,7 @@ it('hides paid import controls while keeping imported sources readable and old k
     const host = await render(React.createElement(FriendFeedApp));
     await click(host, '朋友动态');
     expect(host.textContent).toContain('真实咖啡帖子'); expect(host.textContent).not.toContain('粘贴链接导入');
-    await click(host, '哔哔设置');
+    await click(host, '微博设置');
     await click(host, '更多设置');
     expect(host.querySelector('input[type=password]')).toBeNull();
     expect(host.textContent).not.toContain('注册 TikHub');
@@ -807,14 +808,14 @@ it.each(['island','moments','insta','journal','weibo','twitter'] as const)('hide
             {id:'repost',circleId,authorId:m.chars[1].id,authorName:'小绿',text:'自己的转发感想',createdAt:Date.now(),audienceIds:m.chars.map(c=>c.id),comments:[],source});});
     const host=await render(React.createElement(FriendFeedApp));
     expect(host.textContent).toContain('同步的原帖');
-    const toggleReal=async()=>{await click(host,'哔哔设置');await click(host,'微博与真实内容');await act(async()=>{(Array.from(host.querySelectorAll('label')).find(l=>l.textContent?.startsWith('隐藏真实微博帖子'))!.querySelector('input') as HTMLInputElement).click();await new Promise(r=>setTimeout(r,30));});await click(host,'返回上一级');await click(host,'返回上一级');};
+    const toggleReal=async()=>{await click(host,'微博设置');await click(host,'微博与真实内容');await act(async()=>{(Array.from(host.querySelectorAll('label')).find(l=>l.textContent?.startsWith('隐藏真实微博帖子'))!.querySelector('input') as HTMLInputElement).click();await new Promise(r=>setTimeout(r,30));});await click(host,'返回上一级');await click(host,'返回上一级');};
     expect(host.querySelector('[aria-label="更多动态选项"]')).toBeNull();
     await toggleReal();expect(host.textContent).not.toContain('同步的原帖');expect(host.textContent).toContain('自己的转发感想');
     const feed=await readFriendFeed();expect(feed.posts).toHaveLength(2);expect(feed.settings?.realContentEnabled).toBe(true);
     await toggleReal();expect(host.textContent).toContain('同步的原帖');
 });
 it('saves three aliases and per-character refresh weights without a model request',async()=>{
-    const host=await render(React.createElement(FriendFeedApp));await click(host,'哔哔设置');await click(host,'角色与小号');
+    const host=await render(React.createElement(FriendFeedApp));await click(host,'微博设置');await click(host,'角色与小号');
     for(let i=0;i<3;i++)await click(host,'添加小号');
     const add=[...host.querySelectorAll('button')].find(b=>b.textContent?.includes('添加小号'))!;expect(add.disabled).toBe(true);
     await click(host,'保存设置');await click(host,'角色与内容权重');
@@ -922,4 +923,36 @@ it.each(['island','moments','insta','journal','weibo','twitter'] as const)('edit
     await click(host,'删除小白的评论');await confirmDialog(host,'取消');expect((await readFriendFeed()).posts[0].comments).toHaveLength(1);
     await click(host,'删除小白的评论');await confirmDialog(host,'删除');await vi.waitFor(async()=>expect((await readFriendFeed()).posts[0].comments).toHaveLength(0));
     expect(host.querySelector('.ff-post-detail')).not.toBeNull();expect(runImmediateFriendReplies).not.toHaveBeenCalled();
+});
+
+it('opens the separate Weibo app with the reference-style feed, full post detail and profile tabs',async()=>{
+    expect(INSTALLED_APPS.find(app=>app.id===AppID.FriendFeed)?.name).toBe('微博');
+    const host=await render(React.createElement(WeiboApp));
+    await vi.waitFor(()=>expect(host.querySelector('[data-weibo-app]')).not.toBeNull());
+    await vi.waitFor(()=>expect(host.querySelector('[aria-label="刷新微博"]')).not.toBeNull());
+    expect(host.querySelector('[aria-label="微博设置"]')).not.toBeNull();
+    expect(host.textContent).toContain('生成帖子');
+    for (const label of ['首页','发现','消息','我']) expect(host.querySelector(`[aria-label="${label}"]`)).not.toBeNull();
+    expect(host.querySelector('[aria-label="视频"]')).toBeNull();
+    await vi.waitFor(()=>expect(host.textContent).toContain('推荐'));
+    await click(host,'推荐');
+    await vi.waitFor(()=>expect(host.textContent).toContain('【环球速览】'));
+    await click(host,'【环球速览】多国气象部门发布强降雨预警');
+    expect(host.querySelector('section[aria-label="微博正文"]')).not.toBeNull();
+    const input=host.querySelector<HTMLInputElement>('[aria-label="写评论"]');
+    expect(input).not.toBeNull();
+    await act(async()=>{
+        const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!;
+        setter.call(input!,'微博界面验收评论');
+        input!.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    await click(host,'发送评论');
+    expect(host.querySelector('section[aria-label="微博正文"]')?.textContent).toContain('微博界面验收评论');
+    expect(host.querySelector<HTMLInputElement>('[aria-label="写评论"]')?.value).toBe('');
+    await click(host,'返回微博首页');
+    expect(host.querySelector('section[aria-label="微博正文"]')).toBeNull();
+    await click(host,'发现');
+    await vi.waitFor(()=>expect(host.textContent).toContain('微博热搜'));
+    await click(host,'我');
+    await vi.waitFor(()=>expect(host.textContent).toContain('我的钱包'));
 });

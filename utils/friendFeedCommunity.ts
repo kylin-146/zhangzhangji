@@ -2,6 +2,7 @@ import type {CharacterProfile} from '../types';
 import type {FriendFeedState, FriendPost} from './friendFeed';
 import {friendAccountRef, followsFriendPost, knowsFriendAccount} from './friendFeedGraph';
 import {friendAccounts, type FriendFeedSettings} from './friendFeedSettings';
+import {friendPostRelationshipKnown, friendRelationshipContext} from './friendFeedSocial';
 
 export function weightedFriendPick<T>(entries:{value:T;weight:number}[],random=Math.random):T|undefined {
     const eligible=entries.filter(e=>Number.isFinite(e.weight)&&e.weight>0),total=eligible.reduce((n,e)=>n+e.weight,0);
@@ -26,16 +27,18 @@ export function friendCommentPool(characters:CharacterProfile[],post:FriendPost,
     const related=eligible.filter(c=>c.id!==post.authorId&&(
         ((!feed||!!account&&knowsFriendAccount(feed,c.id,account))&&(owner?.phoneState?.contacts?.some(r=>r.kind==='real'&&r.linkedCharId===c.id&&r.status==='friend') ||
         c.phoneState?.contacts?.some(r=>r.kind==='real'&&r.linkedCharId===post.authorId&&r.status==='friend'))) ||
+        friendPostRelationshipKnown(c,post,feed) ||
         friendCommunityTags(settings,c).some(t=>topics.has(t))));
     if(related.length)return related;
     const followers=feed?eligible.filter(c=>followsFriendPost(feed,c.id,post)):[];
     return followers.length?[...new Set([...(owner&&eligible.includes(owner)?[owner]:[]),...followers])]:eligible;
 }
-export function friendCommunityPrompt(settings:FriendFeedSettings,char:CharacterProfile) {
+export function friendCommunityPrompt(settings:FriendFeedSettings,char:CharacterProfile,characters:Pick<CharacterProfile,'id'|'name'>[]=[],user?:{name?:string}) {
     const contacts=(char.phoneState?.contacts||[]).filter(c=>c.kind==='npc'&&c.status==='friend').slice(0,12);
     const known=(char.phoneState?.contacts||[]).filter(c=>c.kind==='real'&&c.status==='friend').slice(0,30);
     return '共同话题像开放的兴趣俱乐部，不是隔离的群。同话题不等于已经认识，不编造共同经历。你参与的话题：'+JSON.stringify(friendCommunityTags(settings,char))+
         '\n你自己的既有关系（按角色 ID 识人，仅影响你自己的态度，不主动公开关系隐私）：'+JSON.stringify(known.map(c=>({authorId:c.linkedCharId,name:c.name,identity:c.identity,affinity:c.affinity})))+
         '\n你自己的 NPC 联系人（名字沿用，只有公开身份可用于互动，不泄露私聊或备注）：'+JSON.stringify(contacts.map(c=>({name:c.name,identity:c.identity})))+
-        '\n相关路人优先从这些联系人、已加载世界书与本人公开生活中衍生；纯路人与这些关系无关。';
+        '\n相关路人优先从这些联系人、已加载世界书与本人公开生活中衍生；纯路人与这些关系无关。'
+        +friendRelationshipContext(char,characters,user);
 }

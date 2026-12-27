@@ -18,6 +18,7 @@ import { initAnalytics } from './utils/analytics';
 import { installLocalGenInterruptionWatch } from './utils/localGenInterruption';
 import { Capacitor } from '@capacitor/core';
 import { IS_IOS_PACKAGE } from './utils/iosPackage';
+import { getAndroidNativePushTransport } from './utils/androidPushTransport';
 import { RELEASE_CHANNEL, watchCanaryBootHealth } from './utils/releaseChannel';
 import { legalDocFromSearch, needsLegalConsent } from './utils/legalConsent';
 import LegalConsentGate from './components/legal/LegalConsentGate';
@@ -39,8 +40,17 @@ const startApp = () => {
   if (import.meta.env.VITE_AMSG_NATIVE_PUSH === 'true' && Capacitor.isNativePlatform()) {
     void databaseReady.then(async () => {
       if (Capacitor.getPlatform() === 'android') {
-        const { initUnifiedPushRuntime } = await import('./utils/unifiedPushRuntime');
-        await initUnifiedPushRuntime();
+        // The build flag is enabled only for an APK packaged with its Firebase config.
+        // Keep the existing UnifiedPush transport for other Android builds.
+        if (getAndroidNativePushTransport() === 'fcm') {
+          console.info('[ActiveMsg] Android 推送通道：同 APK FCM');
+          const { initNativeAmsgPush } = await import('./utils/nativeAmsgPush');
+          await initNativeAmsgPush();
+        } else {
+          console.info('[ActiveMsg] Android 推送通道：UnifiedPush（未开启 VITE_AMSG_ANDROID_FCM=true）');
+          const { initUnifiedPushRuntime } = await import('./utils/unifiedPushRuntime');
+          await initUnifiedPushRuntime();
+        }
       } else {
         const { initNativeAmsgPush } = await import('./utils/nativeAmsgPush');
         await initNativeAmsgPush();

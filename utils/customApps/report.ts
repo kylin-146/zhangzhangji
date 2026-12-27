@@ -29,7 +29,7 @@ export const REPORT_TARGET_TEXT: Record<CustomAppWriteTarget, string> = {
   'bank.transaction': '银行收支',
   'life.record': '生活记录',
   'calendar.anniversary': '纪念日',
-  'feed.post': '哔哔动态',
+  'feed.post': '微博动态',
 };
 
 /** 被拒的那次写入：入口和内容原文。 */

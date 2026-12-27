@@ -172,7 +172,7 @@ import {
   SUBSCRIBE_SETTLE_MS,
   type SubscribeFailureKind,
 } from './pushSubscribeShared';
-import { isUnifiedPushPlatform } from './unifiedPushPlugin';
+import { getAndroidNativePushTransport, isAndroidNativePlatform } from './androidPushTransport';
 import { ensureIosNativeSubscription, getIosNativePushStatus, isIosNativePushPlatform } from './iosNativePush';
 import {
   buildThirdPartyClickUrl,
@@ -185,7 +185,7 @@ import {
 export const NATIVE_PUSH_TOKEN_STORAGE_KEY = 'amsg2_fcm_token_v1';
 const nativePushBuildEnabled = () => import.meta.env.VITE_AMSG_NATIVE_PUSH === 'true';
 const readNativePushToken = () => nativePushBuildEnabled() && typeof localStorage !== 'undefined'
-  && !isUnifiedPushPlatform()
+  && getAndroidNativePushTransport() !== 'unified-push'
   ? localStorage.getItem(NATIVE_PUSH_TOKEN_STORAGE_KEY)?.trim() || ''
   : '';
 
@@ -195,7 +195,7 @@ export interface ActiveMsg2PushStatus {
   hasSubscription: boolean;
   vapidConfigured: boolean;
   detail?: string;
-  transport?: 'web-push' | 'unified-push' | 'third-party' | 'apns';
+  transport?: 'web-push' | 'unified-push' | 'third-party' | 'apns' | 'fcm';
   distributor?: string | null;
   needsDistributor?: boolean;
   thirdPartyProvider?: ThirdPartyPushProvider;
@@ -1320,6 +1320,7 @@ export const buildFirePack = async (
     library.all,
     library.categories,
     char.id,
+    char.fixedStickerGroupId,
   );
   // 近史排版与本地私聊同一份：模板里放不下原图，有识图描述就用描述（开了表情识图的角色
   // 连表情一起），剧情副本错序兜底一致；随后像本地那样剥掉历史里的双语译文。
@@ -1347,7 +1348,8 @@ export const buildFirePack = async (
     undefined,
     // 模板是现在打好、到点才渲染的，凡是「打包这一刻」的状态都不烤进去。
     // 具体拿掉哪些块、到点由谁补，见 ChatPrompts.PromptBuildOptions 上的表。
-    { forFirePack: true },
+    // 主动消息 2.0 的回程会走 activeMsgRuntime 的真实后处理，因此也允许角色发图。
+    { forFirePack: true, aiImageChat: true },
   );
   const outputStyle = buildChatOutputStylePrompt({
     charName: char.name,
@@ -2704,6 +2706,9 @@ export const ActiveMsgClient = {
   },
   async registerNativePushToken(token: string): Promise<void> {
     if (!nativePushBuildEnabled()) throw new Error('当前构建未开启 Capacitor 原生推送');
+    if (getAndroidNativePushTransport() === 'unified-push') {
+      throw new Error('当前 Android 构建走 UnifiedPush，不能登记 FCM token');
+    }
     const value = token.trim();
     if (!value) throw new Error('FCM registration token 为空');
     const config = await ensureWorkerReady();
@@ -2782,7 +2787,43 @@ export const ActiveMsgClient = {
         };
       }
     }
-    if (isUnifiedPushPlatform()) {
+    const androidTransport = getAndroidNativePushTransport();
+    if (androidTransport === 'fcm') {
+      const storedToken = readNativePushToken();
+      try {
+        const { getNativeAmsgPushStatus } = await import('./nativeAmsgPush');
+        const status = await getNativeAmsgPushStatus();
+        const localEndpoint = storedToken ? `fcm:${storedToken}` : null;
+        return {
+          supported: status.permission !== 'unsupported',
+          permission: status.permission,
+          hasSubscription: Boolean(localEndpoint),
+          vapidConfigured: workerConfigured,
+          transport: 'fcm',
+          localEndpoint,
+          detail: status.permission === 'denied'
+            ? '系统没有允许这个 App 发送通知，请到手机的「设置 → 通知」里打开。'
+            : status.permission === 'unsupported'
+              ? `FCM 状态暂时读不到：${status.detail || '原生桥不可用'}`
+              : !workerConfigured
+                ? '请先填写 Worker 地址。'
+                : !localEndpoint
+                  ? '尚未取得 FCM token，请确认通知权限并重开 App。'
+                  : undefined,
+        };
+      } catch (error) {
+        return {
+          supported: false,
+          permission: 'unsupported',
+          hasSubscription: Boolean(storedToken),
+          vapidConfigured: workerConfigured,
+          transport: 'fcm',
+          localEndpoint: storedToken ? `fcm:${storedToken}` : null,
+          detail: `FCM 状态暂时读不到：${(error as Error)?.message || error}`,
+        };
+      }
+    }
+    if (androidTransport === 'unified-push') {
       try {
         const { getUnifiedPushStatus } = await import('./unifiedPushPlugin');
         const status = await getUnifiedPushStatus();
@@ -2868,7 +2909,15 @@ export const ActiveMsgClient = {
 
     if (isIosNativePushPlatform()) return ensureIosNativeOrThrow();
 
-    if (isUnifiedPushPlatform()) {
+    const androidTransport = getAndroidNativePushTransport();
+    if (androidTransport === 'fcm') {
+      const token = readNativePushToken();
+      if (!token) {
+        throw withFailKind(new Error('尚未取得 FCM token。请允许通知并重开 App 后再试。'), '权限被拒');
+      }
+      return { endpoint: `fcm:${token}` };
+    }
+    if (androidTransport === 'unified-push') {
       const config = await ensureWorkerReady();
       const client = createClient(config);
       const vapidPublicKey = await fetchWorkerVapidKey(client);
@@ -3004,7 +3053,7 @@ export const ActiveMsgClient = {
   async resetPushSubscription(): Promise<void> {
     const globalConfig = await ensureGlobalReady();
     const iosNative = globalConfig.pushMode !== 'third-party' && isIosNativePushPlatform();
-    if (globalConfig.pushMode === 'third-party' || isUnifiedPushPlatform() || iosNative) {
+    if (globalConfig.pushMode === 'third-party' || isAndroidNativePlatform() || iosNative) {
       const config = await ensureWorkerReady();
       const client = await initializeClient(config);
       try {
@@ -3047,7 +3096,7 @@ export const ActiveMsgClient = {
    */
   async deepResetPushSubscription(): Promise<void> {
     const globalConfig = await ensureGlobalReady();
-    if (globalConfig.pushMode === 'third-party' || isUnifiedPushPlatform() || isIosNativePushPlatform()) {
+    if (globalConfig.pushMode === 'third-party' || isAndroidNativePlatform() || isIosNativePushPlatform()) {
       await this.resetPushSubscription();
       return;
     }
@@ -3124,7 +3173,19 @@ export const ActiveMsgClient = {
       }
     }
 
-    if (isUnifiedPushPlatform()) {
+    const androidTransport = getAndroidNativePushTransport();
+    if (androidTransport === 'fcm') {
+      try {
+        if (!readNativePushToken()) return 'skipped';
+        await this.registerPushSubscription();
+        return 'registered';
+      } catch (error) {
+        console.warn('[ActiveMsg] 连接后补登记 FCM 推送订阅失败', error);
+        return 'failed';
+      }
+    }
+
+    if (androidTransport === 'unified-push') {
       try {
         const { readUnifiedPushSubscription } = await import('./unifiedPushPlugin');
         const subscription = await readUnifiedPushSubscription();
@@ -3241,9 +3302,12 @@ export const ActiveMsgClient = {
       // 「重新连接并验证」是用户显式的一次对表，按特性位存的能力位也当场探准，别等下次握手。
       // 排在保存之后：上面那句写的是握手前的配置快照，探测结论放它前面会被原样盖回去。
       await this.probeWorkerFeatures();
-      await this.reconcilePushSubscription();
+      const reconcile = await this.reconcilePushSubscription();
       const nativeToken = config.pushMode === 'third-party' ? '' : readNativePushToken();
-      if (nativeToken) await this.registerNativePushToken(nativeToken);
+      // FCM reconcile already wrote the same token to the Worker; do not PUT it twice.
+      if (nativeToken && !(getAndroidNativePushTransport() === 'fcm' && reconcile === 'registered')) {
+        await this.registerNativePushToken(nativeToken);
+      }
     })();
     tail.catch(() => {});
     try {
@@ -3561,8 +3625,16 @@ export const ActiveMsgClient = {
     assertWriteCurrent();
     // 任务体不带订阅，worker 到点读用户级那一份——所以建任务前先把它登记上去。
     const nativeToken = globalConfig.pushMode === 'third-party' ? '' : readNativePushToken();
-    if (nativeToken) await this.registerNativePushToken(nativeToken);
-    else await this.registerPushSubscription();
+    if (getAndroidNativePushTransport() === 'fcm' && globalConfig.pushMode !== 'third-party') {
+      if (!nativeToken) {
+        throw withFailKind(new Error('尚未取得 FCM token，无法排程主动消息。请允许通知并重开 App 后再试。'), '没拿到订阅');
+      }
+      await this.registerNativePushToken(nativeToken);
+    } else if (nativeToken) {
+      await this.registerNativePushToken(nativeToken);
+    } else {
+      await this.registerPushSubscription();
+    }
 
     // 数量封顶：待触发任务（不含被替换的那个）排满就拒绝，让角色/用户先清。名额用户可调，
     // 用户和角色共用（见 amsgLimits 的 maxActiveTasks）。
@@ -3826,6 +3898,19 @@ export const ActiveMsgClient = {
     const outcome = await this.probeBackgroundJobSupportDetailed();
     if (outcome !== 'supported') return outcome;
     return backgroundJobProbe?.cloudGen ? 'supported' : 'unsupported';
+  },
+
+  /** A10 角色后台活动的 Worker 版本确认：旧 Worker 收到设置也不会排程。 */
+  async probeA10ActivitySupport(): Promise<boolean> {
+    try {
+      const config = await ensureWorkerReady();
+      const { status, body } = await fetchWithAuthRaw(
+        'config-check', config, { method: 'GET' }, '角色后台活动能力探测',
+      );
+      return status === 200 && body?.success === true && body?.data?.a10Activity === true;
+    } catch {
+      return false;
+    }
   },
 
   /**

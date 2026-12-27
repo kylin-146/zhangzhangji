@@ -1,7 +1,8 @@
 {
   "appId": "com.aetheros.simulator",
-  "appName": "SullyOS·糯米机",
+  "appName": "SullyOS·蟑蟑机",
   "webDir": "dist",
+  "backgroundColor": "#00000000",
   "server": {
     "androidScheme": "https",
     "cleartext": true

@@ -7,8 +7,8 @@
 `utils/deploymentSource.ts` 将来源分成 `official`、`unofficial`、`unknown`，不请求网络，不上传地址、签名或用户数据。
 
 - 网页官方域名精确匹配：`qegj567-cloud.github.io`、`sully-os-nu.vercel.app`、`friedsully.com`。不放行整个平台或任意子域名。
-- 其他公开域名展示「当前使用的糯米机版本是非官方／二改版本」。
-- `localhost`、`.localhost`、`.local`、无点主机名、IP 地址、文件或无法解析的地址展示「无法确认当前使用的糯米机是否为官方版本」。
+- 其他公开域名展示「当前使用的蟑蟑机版本是非官方／二改版本」。
+- `localhost`、`.localhost`、`.local`、无点主机名、IP 地址、文件或无法解析的地址展示「无法确认当前使用的蟑蟑机是否为官方版本」。
 - 原生 Android 优先读取现有 `ApkInstaller.getInstalledInfo`，同时核对包名与签名证书 SHA-256，不使用 WebView 的 `localhost` 或分支名判断。包名或有效指纹不匹配为非官方；插件缺失、读取失败、指纹无效、超过 3 秒未返回或其他原生平台均为无法确认。
 - 原生 iOS 读取 App 内的本地插件 `AppIdentity.getInfo`（`ios/App/App/AppIdentityPlugin.swift`，由 `MainViewController` 注册），核对包名 `com.friedsully.os` 与实际签名的团队编号。团队编号取自钥匙串默认访问组的前缀：默认访问组来自签名里的 `application-identifier` 权限，格式是「团队编号.包名」，重新签名后跟着变；Info.plist 里的值是构建时写死的，不能用来认签名。包名不对或团队编号不在登记名单里为非官方；模拟器、未签名、读取失败、团队编号格式不对或超过 3 秒未返回为无法确认。
 - iOS 官方团队编号名单（`OFFICIAL_IOS_TEAM_IDS`）目前为空，登记之前所有 iOS 包都判为非官方：照常展示来源提醒，不上报使用统计，不能使用官方中转。

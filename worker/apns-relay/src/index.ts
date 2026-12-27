@@ -36,7 +36,7 @@ const TOKEN_BUCKET_SECONDS = 30 * 60;
 const PRODUCTION = 'https://api.push.apple.com';
 const SANDBOX = 'https://api.sandbox.push.apple.com';
 // 通知服务扩展解密失败时，用户看到的就是这条兜底文字。
-const FALLBACK_ALERT = { title: '糯米机', body: '收到一条新消息' };
+const FALLBACK_ALERT = { title: '蟑蟑机', body: '收到一条新消息' };
 
 const encoder = new TextEncoder();
 

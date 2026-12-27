@@ -1,574 +1,341 @@
-import { ApiSecretInput } from '../components/settings/ApiInput';
-
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOS } from '../context/OSContext';
-import { processImage } from '../utils/file';
-import { safeResponseJson } from '../utils/safeApi';
+import { useLocalBackHandler } from '../hooks/useLocalBackHandler';
 import { parseSnippetHtml } from '../utils/searchSnippet';
-import { packageHas } from '../utils/iosPackage';
-import Modal from '../components/os/Modal';
-import BackButton from '../components/os/BackButton';
-import Switch from '../components/os/Switch';
-import { Camera, ImageSquare, GlobeSimple, MagnifyingGlass, Lightning } from '@phosphor-icons/react';
+import { DB } from '../utils/db';
+import { generateBrowserPage, generateBrowserSearch } from '../utils/browserAi';
+import {
+    browserOwnerData, parseBrowserState, readBrowserState, saveBrowserState,
+    truncateOwnerData, updateBrowserOwner, type BrowserBookmark,
+    type BrowserPageSnapshot, type BrowserSearchHit, type BrowserSearchRecord,
+    type BrowserState, type BrowserVisit,
+} from '../utils/browserStore';
+import {
+    ArrowLeft, ArrowRight, ArrowClockwise, BookmarkSimple, CheckCircle, ClockCounterClockwise, GlobeSimple, MagnifyingGlass,
+    ShareNetwork, Sparkle, SpinnerGap, Star, Trash, WarningCircle, X,
+} from '@phosphor-icons/react';
 
-const TWEMOJI_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72';
-const twemojiUrl = (codepoint: string) => `${TWEMOJI_BASE}/${codepoint}.png`;
+type BrowserTab = 'browse' | 'history' | 'bookmarks';
+type BrowserScreen = 'tabs' | 'search' | 'page';
 
-// --- Simple Markdown Renderer for Web Content ---
-const WebRenderer: React.FC<{ content: string }> = ({ content }) => {
-    // Basic cleaning and rendering logic
-    const lines = content.split('\n');
-    return (
-        <div className="space-y-4 text-slate-800 leading-relaxed font-sans text-sm">
-            {lines.map((line, i) => {
-                const trimmed = line.trim();
-                if (!trimmed) return <div key={i} className="h-2" />;
-                
-                // Headers
-                if (trimmed.startsWith('# ')) return <h1 key={i} className="text-2xl font-bold text-black mt-4 border-b pb-2">{trimmed.slice(2)}</h1>;
-                if (trimmed.startsWith('## ')) return <h2 key={i} className="text-xl font-bold text-slate-900 mt-3">{trimmed.slice(3)}</h2>;
-                if (trimmed.startsWith('### ')) return <h3 key={i} className="text-lg font-bold text-slate-800 mt-2">{trimmed.slice(4)}</h3>;
-                
-                // Specialized: Note Card (Xiaohongshu style simulation)
-                // Detected by format: [NOTE_CARD|Title|Author|Likes]
-                const noteMatch = trimmed.match(/\[NOTE_CARD\|(.*?)\|(.*?)\|(.*?)\]/);
-                if (noteMatch) {
-                    return (
-                        <div key={i} className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden mb-4 inline-block w-[48%] mr-[2%] align-top break-inside-avoid">
-                            <div className="aspect-[3/4] bg-slate-200 w-full flex items-center justify-center text-slate-400"><Camera size={48} /></div>
-                            <div className="p-2">
-                                <div className="font-bold text-slate-800 text-xs line-clamp-2 mb-2">{noteMatch[1]}</div>
-                                <div className="flex justify-between items-center">
-                                    <div className="flex items-center gap-1">
-                                        <div className="w-4 h-4 rounded-full bg-slate-300"></div>
-                                        <span className="text-[10px] text-slate-500 truncate w-12">{noteMatch[2]}</span>
-                                    </div>
-                                    <div className="flex items-center gap-0.5 text-slate-400">
-                                        <span className="text-[10px] flex items-center gap-0.5"><img src={twemojiUrl('2764')} alt="heart" className="w-3 h-3 inline" /> {noteMatch[3]}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    );
-                }
+function isLikelyUrl(value: string): boolean {
+    return /^https?:\/\//i.test(value) || (/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(value) && !/\s/.test(value));
+}
 
-                // Specialized: Video Card (Bilibili style simulation)
-                // Detected by format: [VIDEO_CARD|Title|Uploader|Views]
-                const videoMatch = trimmed.match(/\[VIDEO_CARD\|(.*?)\|(.*?)\|(.*?)\]/);
-                if (videoMatch) {
-                    return (
-                        <div key={i} className="flex gap-3 mb-3 bg-white p-2 rounded-lg shadow-sm border border-slate-100">
-                            <div className="w-32 aspect-video bg-slate-800 rounded-md flex items-center justify-center text-white shrink-0 relative">
-                                <span className="text-xl">▶</span>
-                                <div className="absolute bottom-1 right-1 text-[8px] bg-black/60 px-1 rounded">12:34</div>
-                            </div>
-                            <div className="flex-1 flex flex-col justify-between py-1">
-                                <div className="text-sm text-slate-800 line-clamp-2 leading-tight">{videoMatch[1]}</div>
-                                <div className="text-[10px] text-slate-400 flex flex-col gap-0.5">
-                                    <span className="flex items-center gap-1">UP <span className="text-slate-500">{videoMatch[2]}</span></span>
-                                    <span>▶ {videoMatch[3]}</span>
-                                </div>
-                            </div>
-                        </div>
-                    );
-                }
+function normalizeUrl(value: string): string {
+    return /^https?:\/\//i.test(value) ? value : `https://${value}`;
+}
 
-                // Links (Simulated style)
-                if (trimmed.startsWith('- [') || trimmed.startsWith('* [')) {
-                    // Extract Link text and url part (roughly)
-                    const match = trimmed.match(/\[(.*?)\]\((.*?)\)/);
-                    if (match) {
-                        return (
-                            <div key={i} className="py-3 px-3 bg-white rounded-lg border border-slate-100 shadow-sm mb-2 hover:shadow-md transition-shadow">
-                                <div className="text-blue-600 font-medium cursor-pointer hover:underline text-sm mb-1">{match[1]}</div>
-                                <div className="text-green-700 text-[10px] truncate opacity-60 mb-1">{match[2]}</div>
-                                <div className="text-slate-500 text-xs line-clamp-2 leading-normal">{trimmed.replace(match[0], '').replace(/^[-*]\s*/, '')}</div>
-                            </div>
-                        );
-                    }
-                }
+export default function BrowserApp() {
+    const { closeApp, characters, apiConfig, addToast } = useOS();
+    const [state, setState] = useState<BrowserState>(() => parseBrowserState(null));
+    const stateRef = useRef(state);
+    const [loaded, setLoaded] = useState(false);
+    const [tab, setTab] = useState<BrowserTab>('browse');
+    const [screen, setScreen] = useState<BrowserScreen>('tabs');
+    const [returnScreen, setReturnScreen] = useState<'tabs' | 'search'>('tabs');
+    const [queryInput, setQueryInput] = useState('');
+    const [results, setResults] = useState<BrowserSearchHit[]>([]);
+    const [currentPage, setCurrentPage] = useState<BrowserPageSnapshot | null>(null);
+    const [loading, setLoading] = useState<'search' | 'page' | null>(null);
+    const [error, setError] = useState('');
+    const [shareOpen, setShareOpen] = useState(false);
+    const [selectedCharacters, setSelectedCharacters] = useState<string[]>([]);
+    const [shareBusy, setShareBusy] = useState(false);
 
-                // List Items
-                if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-                    return <div key={i} className="flex gap-2 pl-2"><span className="text-slate-400">•</span><span>{trimmed.slice(2)}</span></div>;
-                }
+    const owner = 'player';
+    const ownerData = useMemo(() => browserOwnerData(state, owner), [state]);
+    const currentBookmark = currentPage ? ownerData.bookmarks.find(bookmark => bookmark.url === currentPage.url) : undefined;
 
-                // Images (Markdown)
-                const imgMatch = trimmed.match(/!\[(.*?)\]\((.*?)\)/);
-                if (imgMatch) {
-                    return (
-                        <div key={i} className="my-4 bg-slate-100 rounded-lg overflow-hidden border border-slate-200">
-                            {/* Placeholder for images since AI can't generate real URLs reliably without tool use */}
-                            <div className="h-40 flex items-center justify-center bg-slate-200 text-slate-400 gap-2 flex-col">
-                                <ImageSquare size={28} />
-                                <span className="text-xs text-slate-500">{imgMatch[1] || '外部图片'}</span>
-                            </div>
-                        </div>
-                    );
-                }
+    const commit = useCallback(async (updater: (previous: BrowserState) => BrowserState) => {
+        const next = updater(stateRef.current);
+        stateRef.current = next;
+        setState(next);
+        await saveBrowserState(next);
+    }, []);
 
-                // Separator
-                if (trimmed === '---') return <hr key={i} className="border-t border-slate-200 my-4" />;
-
-                return <p key={i}>{trimmed}</p>;
-            })}
-        </div>
-    );
-};
-
-const BrowserApp: React.FC = () => {
-    const { closeApp, apiConfig, addToast } = useOS();
-    
-    // Browser State
-    const [urlInput, setUrlInput] = useState('');
-    const [currentUrl, setCurrentUrl] = useState('home://start');
-    const [pageTitle, setPageTitle] = useState('新标签页');
-    const [content, setContent] = useState('');
-    const [searchResults, setSearchResults] = useState<any[] | null>(null); // New: Store raw search results
-    const [isLoading, setIsLoading] = useState(false);
-    const [history, setHistory] = useState<string[]>(['home://start']);
-    const [historyIndex, setHistoryIndex] = useState(0);
-    const [isRealNet, setIsRealNet] = useState(false); // Status indicator
-    
-    // Settings State
-    const [showSettings, setShowSettings] = useState(false);
-    const [braveKey, setBraveKey] = useState(localStorage.getItem('browser_brave_key') || '');
-    const [useRealSearch, setUseRealSearch] = useState(localStorage.getItem('browser_use_real_search') === 'true');
-
-    // Refs
-    const scrollRef = useRef<HTMLDivElement>(null);
-
-    // Initial Load
     useEffect(() => {
-        if (currentUrl === 'home://start') {
-            setContent(""); 
-            setSearchResults(null);
-            setPageTitle("新标签页");
-            setIsRealNet(false);
-        }
-    }, [currentUrl]);
+        let alive = true;
+        readBrowserState().then(next => {
+            if (!alive) return;
+            stateRef.current = next; setState(next); setLoaded(true);
+        }).catch(() => { if (alive) setLoaded(true); });
+        return () => { alive = false; };
+    }, []);
 
-    // 取消 / 点遮罩：丢掉没保存的改动，回到已存的配置
-    const closeSettings = () => {
-        setBraveKey(localStorage.getItem('browser_brave_key') || '');
-        setUseRealSearch(localStorage.getItem('browser_use_real_search') === 'true');
-        setShowSettings(false);
-    };
+    useLocalBackHandler(() => {
+        if (shareOpen) { setShareOpen(false); return true; }
+        if (screen === 'page') { setScreen(returnScreen); setError(''); return true; }
+        if (screen === 'search') { setScreen('tabs'); setError(''); return true; }
+        if (tab !== 'browse') { setTab('browse'); return true; }
+        closeApp();
+        return true;
+    }, 35, true);
 
-    const handleSaveSettings = () => {
-        localStorage.setItem('browser_brave_key', braveKey);
-        localStorage.setItem('browser_use_real_search', String(useRealSearch));
-        setShowSettings(false);
-        addToast('浏览器设置已保存', 'success');
-    };
+    function searchMessage(cause: unknown): string {
+        return cause instanceof Error ? cause.message : '网页请求失败，请稍后重试';
+    }
 
-    // --- Navigation Logic ---
+    async function addSearchRecord(query: string, hits: BrowserSearchHit[]): Promise<void> {
+        const record: BrowserSearchRecord = { id: crypto.randomUUID(), ownerId: owner, query, createdAt: Date.now(), results: hits };
+        await commit(previous => updateBrowserOwner(previous, owner, current => truncateOwnerData({ ...current, searches: [...current.searches, record] })));
+    }
 
-    const navigate = (url: string, newEntry: boolean = true) => {
-        let targetUrl = url;
-        
-        // Smart URL handling
-        if (!targetUrl.includes('.') && !targetUrl.includes('://')) {
-            // Treat as search
-            targetUrl = `https://www.google.com/search?q=${encodeURIComponent(targetUrl)}`;
-        } else if (!targetUrl.startsWith('http') && !targetUrl.startsWith('home://')) {
-            targetUrl = `https://${targetUrl}`;
-        }
-
-        setCurrentUrl(targetUrl);
-        setUrlInput(targetUrl);
-        
-        if (newEntry) {
-            const newHistory = history.slice(0, historyIndex + 1);
-            newHistory.push(targetUrl);
-            setHistory(newHistory);
-            setHistoryIndex(newHistory.length - 1);
-        }
-
-        if (targetUrl === 'home://start') {
-            setPageTitle("新标签页");
-            setContent("");
-            setSearchResults(null);
-            return;
-        }
-
-        loadPageContent(targetUrl);
-    };
-
-    const handleBack = () => {
-        if (historyIndex > 0) {
-            const prevIndex = historyIndex - 1;
-            setHistoryIndex(prevIndex);
-            const prevUrl = history[prevIndex];
-            setCurrentUrl(prevUrl);
-            setUrlInput(prevUrl);
-            if (prevUrl === 'home://start') {
-                setPageTitle("新标签页");
-                setContent("");
-                setSearchResults(null);
-            } else {
-                loadPageContent(prevUrl);
-            }
-        }
-    };
-
-    const handleForward = () => {
-        if (historyIndex < history.length - 1) {
-            const nextIndex = historyIndex + 1;
-            setHistoryIndex(nextIndex);
-            const nextUrl = history[nextIndex];
-            setCurrentUrl(nextUrl);
-            setUrlInput(nextUrl);
-            loadPageContent(nextUrl);
-        }
-    };
-
-    const handleRefresh = () => {
-        loadPageContent(currentUrl);
-    };
-
-    // --- Content Loader ---
-
-    const loadPageContent = async (url: string) => {
-        if (!apiConfig.apiKey) {
-            addToast('请先在设置中配置 API Key', 'error');
-            return;
-        }
-
-        setIsLoading(true);
-        setIsRealNet(false); 
-        setSearchResults(null); // Clear previous results
-        setContent(''); // Clear previous content
-        
-        // Scroll to top
-        if (scrollRef.current) scrollRef.current.scrollTop = 0;
-
+    async function runSearch(rawQuery?: string): Promise<void> {
+        if (loading) return;
+        const text = (rawQuery ?? queryInput).trim().slice(0, 120);
+        if (!text) return;
+        setQueryInput(text); setError(''); setScreen('search'); setResults([]); setLoading('search');
         try {
-            const isSearch = url.includes('search?q=');
-            
-            // Experimental: Real Search (Skip AI Brain)
-            if (isSearch && useRealSearch && braveKey) {
-                const query = decodeURIComponent(url.split('q=')[1] || '');
-                try {
-                    // Attempt to fetch from Brave Search
-                    const res = await fetch(`https://api.search.brave.com/res/v1/web/search?q=${query}&count=10`, {
-                        headers: {
-                            'Accept': 'application/json',
-                            'X-Subscription-Token': braveKey
-                        }
-                    });
-                    
-                    if (res.ok) {
-                        const data = await safeResponseJson(res);
-                        const results = data.web?.results || [];
-                        
-                        setSearchResults(results); // RAW RESULTS
-                        setIsRealNet(true);
-                        setPageTitle(`${query} - 搜索`);
-                        setIsLoading(false);
-                        return; // STOP HERE! NO AI.
-                    }
-                } catch (e) {
-                    console.warn("Real search failed, falling back to AI simulation", e);
-                }
-            }
+            const hits = await generateBrowserSearch(text, apiConfig);
+            setResults(hits);
+            await addSearchRecord(text, hits);
+        } catch (cause) {
+            setError(searchMessage(cause));
+        } finally { setLoading(null); }
+    }
 
-            // Fallback / AI Simulation for Pages
-            // Determine Context for AI
-            const isXiaohongshu = url.includes('xiaohongshu') || url.includes('小红书');
-            const isBilibili = url.includes('bilibili') || url.includes('哔哩哔哩');
-            
-            let systemPrompt = `You are a text-based web browser simulator. 
-Your task is to generate the content of the webpage the user is visiting based on the URL.
-Current URL: "${url}"`;
+    async function openUrl(rawUrl: string, title?: string, summary = ''): Promise<void> {
+        if (loading) return;
+        const url = normalizeUrl(rawUrl.trim());
+        setError(''); setLoading('page'); setReturnScreen(screen === 'search' ? 'search' : 'tabs'); setCurrentPage(null); setScreen('page');
+        try {
+            const page = await generateBrowserPage({ title: title || url, url, domain: rawUrl.includes('://') ? new URL(url).hostname.replace(/^www\./, '') : rawUrl.split('/')[0], description: summary }, apiConfig);
+            setCurrentPage(page);
+            const visit: BrowserVisit = { id: crypto.randomUUID(), ownerId: owner, title: page.title, url: page.url, domain: page.domain, summary: page.summary, source: screen === 'search' ? 'search' : 'url', visitedAt: Date.now(), page };
+            await commit(previous => updateBrowserOwner(previous, owner, current => truncateOwnerData({ ...current, visits: [...current.visits, visit] })));
+        } catch (cause) {
+            setError(searchMessage(cause));
+            setScreen(returnScreen === 'search' && results.length ? 'search' : 'tabs');
+        } finally { setLoading(null); }
+    }
 
-            // Special Styling Instructions
-            if (isXiaohongshu) {
-                systemPrompt += `\n\n### Special Mode: Xiaohongshu (Little Red Book)
-You are simulating a social media feed. 
-Use a specialized format for posts: \`[NOTE_CARD|Title|Author Name|Likes Count]\`.
-Generate 6-8 varied, realistic lifestyle posts (fashion, food, travel, tech) relevant to the context.`;
-            } else if (isBilibili) {
-                systemPrompt += `\n\n### Special Mode: Bilibili (Video Site)
-You are simulating a video platform feed.
-Use a specialized format for videos: \`[VIDEO_CARD|Video Title|Uploader Name|View Count]\`.
-Generate 5-6 realistic video entries (anime, tech, gaming, daily).`;
-            }
+    async function openSearchHit(hit: BrowserSearchHit): Promise<void> {
+        if (loading) return;
+        setError(''); setLoading('page'); setReturnScreen('search'); setCurrentPage(null); setScreen('page');
+        try {
+            const page = await generateBrowserPage(hit, apiConfig);
+            setCurrentPage(page);
+            const visit: BrowserVisit = { id: crypto.randomUUID(), ownerId: owner, title: page.title, url: page.url, domain: page.domain, summary: page.summary, source: 'search', visitedAt: Date.now(), page };
+            await commit(previous => updateBrowserOwner(previous, owner, current => truncateOwnerData({ ...current, visits: [...current.visits, visit] })));
+        } catch (cause) {
+            setError(searchMessage(cause));
+            setScreen('search');
+        } finally { setLoading(null); }
+    }
 
-            systemPrompt += `\n\n### Rules
-1. **Format**: Use Markdown.
-2. **Links**: Include links \`[Link Text](URL)\`.
-3. **Tone**: Match the website's tone.
-4. **Language**: Match the language of the query/URL (Chinese default for .cn/Chinese queries).
-`;
+    function openSearchRecord(record: BrowserSearchRecord) {
+        setQueryInput(record.query); setResults(record.results); setError(''); setScreen('search');
+    }
 
-            let userPrompt = "";
-            if (isSearch) {
-                userPrompt = `Simulate a search result page for: "${decodeURIComponent(url.split('q=')[1] || '')}". 
-Generate realistic results linking to hypothetical URLs.`;
-            } else {
-                userPrompt = `Simulate the full webpage content for: "${url}". Make it detailed and realistic.`;
-            }
-
-            const response = await fetch(`${apiConfig.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiConfig.apiKey}` },
-                body: JSON.stringify({
-                    model: apiConfig.model,
-                    messages: [
-                        { role: "system", content: systemPrompt },
-                        { role: "user", content: userPrompt }
-                    ],
-                    temperature: 0.6,
-                    max_tokens: 4000
-                }),
-                __sullyMeta: { appId: 'browser', appName: '浏览器', purpose: '生成虚拟网页' },
-            } as RequestInit);
-
-            if (!response.ok) throw new Error('网络请求失败');
-            
-            const data = await safeResponseJson(response, undefined, { fixedOutputLimit: true });
-            const raw = data.choices[0].message.content;
-            
-            // Parse Title and Content
-            const parts = raw.split('\n');
-            let title = url;
-            let body = raw;
-
-            // Simple title extraction if AI followed implicit structure
-            if (parts[0].startsWith('# ')) {
-                title = parts[0].replace('# ', '').trim();
-            }
-
-            setPageTitle(title);
-            setContent(body);
-
-        } catch (e: any) {
-            setContent(`# 无法访问此网站\n\n**错误信息**: ${e.message}\n\n请检查网络连接或 API 设置。`);
-            setPageTitle("Error");
-        } finally {
-            setIsLoading(false);
+    async function openVisit(visit: BrowserVisit) {
+        if (visit.page) {
+            setCurrentPage(visit.page); setError(''); setReturnScreen('tabs'); setScreen('page');
+            return;
         }
-    };
+        setError(''); setLoading('page'); setReturnScreen('tabs'); setCurrentPage(null); setScreen('page');
+        try {
+            const page = await generateBrowserPage({ title: visit.title, url: visit.url, domain: visit.domain, description: visit.summary }, apiConfig);
+            setCurrentPage(page);
+            await commit(previous => updateBrowserOwner(previous, owner, current => truncateOwnerData({
+                ...current, visits: current.visits.map(item => item.id === visit.id ? { ...item, page } : item),
+            })));
+        } catch (cause) { setError(searchMessage(cause)); setScreen('tabs'); } finally { setLoading(null); }
+    }
 
-    // --- Renderers ---
+    async function toggleBookmark(page: BrowserPageSnapshot): Promise<void> {
+        const existing = ownerData.bookmarks.find(bookmark => bookmark.url === page.url);
+        if (existing) {
+            await commit(previous => updateBrowserOwner(previous, owner, current => truncateOwnerData({ ...current, bookmarks: current.bookmarks.filter(bookmark => bookmark.id !== existing.id) })));
+            addToast('已取消收藏', 'success');
+            return;
+        }
+        const bookmark: BrowserBookmark = { id: crypto.randomUUID(), ownerId: owner, title: page.title, url: page.url, domain: page.domain, summary: page.summary, savedAt: Date.now(), page };
+        await commit(previous => updateBrowserOwner(previous, owner, current => truncateOwnerData({ ...current, bookmarks: [...current.bookmarks, bookmark] })));
+        addToast('已收藏到浏览器', 'success');
+    }
 
-    const renderSearchResults = () => {
-        if (!searchResults) return null;
-        return (
-            <div className="space-y-4 animate-fade-in pb-10">
-                {searchResults.map((item: any, idx: number) => {
-                    const hostname = new URL(item.url).hostname;
-                    return (
-                        <div 
-                            key={idx} 
-                            onClick={() => navigate(item.url)} 
-                            className="bg-white p-4 rounded-xl shadow-sm border border-slate-100 cursor-pointer active:scale-[0.98] transition-all hover:shadow-md"
-                        >
-                            <div className="flex items-center gap-2 text-[10px] text-slate-500 mb-1.5">
-                                {item.profile?.img ? (
-                                    <img src={item.profile.img} className="w-4 h-4 rounded-full object-cover"/>
-                                ) : (
-                                    <div className="w-4 h-4 rounded-full bg-slate-100 flex items-center justify-center font-bold text-slate-400 text-[8px]">
-                                        {hostname[0].toUpperCase()}
-                                    </div>
-                                )}
-                                <span className="font-medium text-slate-700">{item.profile?.name || hostname}</span>
-                                <span className="text-slate-300">•</span>
-                                <span className="truncate max-w-[150px] opacity-70">{item.url}</span>
-                            </div>
-                            
-                            <div className="flex gap-4">
-                                <div className="flex-1 min-w-0">
-                                    <h3 className="text-sm font-bold text-blue-600 mb-1.5 leading-snug line-clamp-2 hover:underline">{item.title}</h3>
-                                    <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
-                                        {item.age && <span className="text-slate-400 mr-1">{item.age} —</span>}
-                                        {/* 摘要是第三方接口给的 HTML，只取文字和加粗，不直接注入 */}
-                                        <span>{parseSnippetHtml(item.description).map((seg, i) => seg.bold ? <strong key={i}>{seg.text}</strong> : seg.text)}</span>
-                                    </p>
-                                </div>
-                                {item.thumbnail?.src && (
-                                    <img src={item.thumbnail.src} className="w-24 h-24 object-cover rounded-lg bg-slate-50 shrink-0 border border-slate-100" loading="lazy" />
-                                )}
-                            </div>
-                        </div>
-                    );
-                })}
-                <div className="text-center text-[10px] text-slate-300 pt-4 pb-8">
-                    Results provided by Brave Search
-                </div>
-            </div>
-        );
-    };
+    async function openBookmark(bookmark: BrowserBookmark) {
+        if (bookmark.page) { setCurrentPage(bookmark.page); setError(''); setReturnScreen('tabs'); setScreen('page'); return; }
+        await openUrl(bookmark.url, bookmark.title, bookmark.summary);
+    }
 
-    const renderStartPage = () => (
-        <div className="flex flex-col items-center justify-center h-full pb-20 p-4 animate-fade-in">
-            <div className="text-5xl font-bold text-slate-300 mb-8 flex flex-col items-center gap-2">
-                <GlobeSimple size={48} className="text-slate-300" />
-                <span className="text-2xl tracking-widest uppercase">Sully Browser</span>
-            </div>
-            
-            <div className="w-full max-w-sm">
-                <form 
-                    onSubmit={(e) => { e.preventDefault(); navigate(urlInput); }}
-                    className="relative group"
-                >
-                    <input 
-                        value={urlInput}
-                        onChange={(e) => setUrlInput(e.target.value)}
-                        placeholder="搜索或输入网址"
-                        className="w-full bg-slate-100 border border-slate-200 rounded-full py-4 pl-12 pr-4 shadow-sm focus:shadow-md focus:bg-white focus:border-blue-300 outline-none transition-all text-slate-700"
-                        autoFocus
-                    />
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
-                    </div>
+    async function removeBookmark(bookmarkId: string): Promise<void> {
+        await commit(previous => updateBrowserOwner(previous, owner, current => truncateOwnerData({ ...current, bookmarks: current.bookmarks.filter(bookmark => bookmark.id !== bookmarkId) })));
+        addToast('已删除收藏', 'success');
+    }
+
+    async function clearHistory(): Promise<void> {
+        await commit(previous => updateBrowserOwner(previous, owner, current => ({ ...current, searches: [], visits: [] })));
+        addToast('浏览器历史已清空', 'success');
+    }
+
+    function openShare() {
+        if (!currentPage) return;
+        setSelectedCharacters([]); setShareOpen(true);
+    }
+
+    async function sendShare(): Promise<void> {
+        if (!currentPage || shareBusy || selectedCharacters.length === 0) return;
+        setShareBusy(true);
+        try {
+            const page = currentPage;
+            const sentAt = Date.now();
+            for (const characterId of selectedCharacters) {
+                const character = characters.find(item => item.id === characterId);
+                if (!character) continue;
+                const itemId = crypto.randomUUID();
+                const content = `我在浏览器看到这个网站，分享给你：\n《${page.title}》\n${page.url}\n${page.summary}`;
+                try {
+                    await DB.saveMessageOnce(`browser-share:${itemId}:${characterId}`, {
+                        charId: characterId, role: 'user', type: 'text', content, timestamp: sentAt,
+                        metadata: { source: 'browser-share', browserShare: { title: page.title, url: page.url, domain: page.domain, summary: page.summary } },
+                    });
+                } catch {
+                    addToast(`发给${character.name}的聊天消息保存失败`, 'error');
+                    continue;
+                }
+                await commit(previous => updateBrowserOwner(previous, characterId, current => truncateOwnerData({
+                    ...current,
+                    inbox: [...current.inbox, { id: itemId, ownerId: characterId, fromId: owner, title: page.title, url: page.url, domain: page.domain, summary: page.summary, sentAt, page }],
+                })));
+            }
+            addToast(`已分享给 ${selectedCharacters.length} 位角色`, 'success');
+            setShareOpen(false);
+        } finally { setShareBusy(false); }
+    }
+
+    function openTab(next: BrowserTab) {
+        setTab(next); setScreen('tabs'); setError('');
+    }
+
+    function submitQuery() {
+        if (loading) return;
+        const text = queryInput.trim();
+        if (!text) return;
+        if (isLikelyUrl(text)) void openUrl(text);
+        else void runSearch(text);
+    }
+
+    function renderHome() {
+        return <div className="space-y-4 px-4 pb-6 pt-5">
+            <section className="rounded-3xl bg-[linear-gradient(135deg,#EEF2FF_0%,#E0F2FE_100%)] p-5">
+                <div className="flex items-center gap-2 text-indigo-500"><Sparkle size={21} weight="fill" /><span className="text-xs font-semibold uppercase tracking-[0.25em]">AI Browser</span></div>
+                <h2 className="mt-2 text-[25px] font-semibold leading-tight text-slate-900">想搜什么，<br />让网页自己长出来。</h2>
+                <p className="mt-2 text-xs leading-5 text-slate-500">输入一个词或网址，搜索结果和网页内容会由 AI 按场景生成；收藏和分享都会保存在这台手机里。</p>
+                <form onSubmit={event => { event.preventDefault(); if (loaded) submitQuery(); }} className="mt-4 flex items-center gap-2 rounded-2xl bg-white p-2 shadow-sm">
+                    <MagnifyingGlass size={18} className="ml-1 shrink-0 text-slate-400" />
+                    <input value={queryInput} onChange={event => setQueryInput(event.target.value)} placeholder="搜索或输入网址" className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400" />
+                    <button type="submit" aria-label="搜索" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-indigo-500 text-white"><ArrowRight size={18} /></button>
                 </form>
-            </div>
+            </section>
+            <section className="rounded-2xl bg-white p-4 shadow-sm">
+                <h3 className="text-sm font-semibold">最近搜索</h3>
+                {ownerData.searches.length === 0 ? <p className="mt-2 text-xs text-slate-400">还没有搜索记录，输入关键词开始。</p> : <div className="mt-3 flex flex-wrap gap-2">{ownerData.searches.slice(-6).reverse().map(record => <button key={record.id} type="button" onClick={() => openSearchRecord(record)} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs text-slate-600">{record.query}</button>)}</div>}
+                <button type="button" onClick={() => { setTab('history'); setScreen('tabs'); }} className="mt-3 text-xs text-indigo-500">查看全部历史</button>
+            </section>
+            <section className="rounded-2xl bg-white p-4 shadow-sm">
+                <h3 className="text-sm font-semibold">最近收藏</h3>
+                {ownerData.bookmarks.length === 0 ? <p className="mt-2 text-xs text-slate-400">打开一个网站后，点右上角的星标即可收藏。</p> : <div className="mt-2 space-y-2">{ownerData.bookmarks.slice(-3).reverse().map(bookmark => <button key={bookmark.id} type="button" onClick={() => void openBookmark(bookmark)} className="flex w-full items-center gap-3 rounded-xl bg-slate-50 p-3 text-left"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-indigo-500"><Star size={16} weight="fill" /></span><span className="min-w-0"><span className="block truncate text-xs font-medium text-slate-700">{bookmark.title}</span><span className="mt-0.5 block truncate text-[10px] text-slate-400">{bookmark.domain}</span></span></button>)}</div>}
+            </section>
+        </div>;
+    }
 
-            <div className="grid grid-cols-4 gap-6 mt-12 w-full max-w-sm px-4">
-                {[
-                    { name: 'Google', icon: twemojiUrl('1f50d'), url: 'google.com' },
-                    { name: 'Bilibili', icon: twemojiUrl('1f4fa'), url: 'bilibili.com' },
-                    { name: 'RedBook', icon: twemojiUrl('1f4d5'), url: 'xiaohongshu.com' },
-                    { name: 'Sully', icon: twemojiUrl('1f431'), url: 'sully.personal.blog' },
-                ].map((site) => (
-                    <button
-                        key={site.name}
-                        onClick={() => navigate(site.url)}
-                        className="flex flex-col items-center gap-2 group"
-                    >
-                        <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center shadow-sm border border-slate-100 group-hover:scale-110 transition-transform group-active:scale-95">
-                            <img src={site.icon} alt={site.name} className="w-6 h-6" />
-                        </div>
-                        <span className="text-[10px] text-slate-500 font-medium">{site.name}</span>
-                    </button>
-                ))}
-            </div>
-            
-            <div className="mt-12 text-center">
-                <button 
-                    onClick={() => setShowSettings(true)}
-                    className="text-xs text-slate-400 flex items-center gap-1 hover:text-blue-500 transition-colors"
-                >
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3 h-3"><path fillRule="evenodd" d="M7.84 1.804A1 1 0 0 1 8.82 1h2.36a1 1 0 0 1 .98.804l.331 1.652a6.993 6.993 0 0 1 1.929 1.115l1.598-.54a1 1 0 0 1 1.186.447l1.18 2.044a1 1 0 0 1-.205 1.251l-1.267 1.113a7.047 7.047 0 0 1 0 2.228l1.267 1.113a1 1 0 0 1 .206 1.25l-1.18 2.045a1 1 0 0 1-1.187.447l-1.598-.54a6.993 6.993 0 0 1-1.929 1.115l-.33 1.652a1 1 0 0 1-.98.804H8.82a1 1 0 0 1-.98-.804l-.331-1.652a6.993 6.993 0 0 1-1.929-1.115l-1.598.54a1 1 0 0 1-1.186-.447l-1.18-2.044a1 1 0 0 1 .205-1.251l1.267-1.114a7.05 7.05 0 0 1 0-2.227L1.821 7.773a1 1 0 0 1-.206-1.25l1.18-2.045a1 1 0 0 1 1.187-.447l1.598.54A6.992 6.992 0 0 1 7.51 3.456l.33-1.652ZM10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" clipRule="evenodd" /></svg>
-                    配置真实搜索引擎
-                </button>
-            </div>
-        </div>
-    );
+    function renderHistory() {
+        const searches = [...ownerData.searches].reverse().slice(0, 30);
+        const visits = [...ownerData.visits].reverse().slice(0, 30);
+        return <div className="space-y-4 px-4 pb-6 pt-4">
+            {searches.length > 0 || visits.length > 0 ? <div className="flex justify-end"><button type="button" onClick={() => void clearHistory()} className="flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[11px] text-slate-400 shadow-sm"><Trash size={13} />清空历史</button></div> : <div className="rounded-2xl bg-white px-4 py-10 text-center shadow-sm"><ClockCounterClockwise size={34} className="mx-auto text-slate-300" /><p className="mt-3 text-sm text-slate-500">还没有浏览历史</p></div>}
+            {searches.length > 0 && <section className="rounded-2xl bg-white p-4 shadow-sm"><h3 className="flex items-center gap-2 text-sm font-semibold"><MagnifyingGlass size={17} className="text-indigo-500" />搜索记录</h3><div className="mt-2 space-y-1">{searches.map(record => <button key={record.id} type="button" onClick={() => openSearchRecord(record)} className="flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-left active:bg-slate-50"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-500"><MagnifyingGlass size={15} /></span><span className="min-w-0 flex-1"><span className="block truncate text-sm text-slate-700">{record.query}</span><span className="mt-0.5 block text-[10px] text-slate-400">{new Date(record.createdAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · {record.results.length} 条结果</span></span></button>)}</div></section>}
+            {visits.length > 0 && <section className="rounded-2xl bg-white p-4 shadow-sm"><h3 className="flex items-center gap-2 text-sm font-semibold"><GlobeSimple size={17} className="text-indigo-500" />访问记录</h3><div className="mt-2 space-y-1">{visits.map(visit => <button key={visit.id} type="button" onClick={() => void openVisit(visit)} className="flex w-full items-start gap-3 rounded-xl px-1 py-2.5 text-left active:bg-slate-50"><span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-500"><GlobeSimple size={15} /></span><span className="min-w-0 flex-1"><span className="block truncate text-sm text-slate-700">{visit.title}</span><span className="mt-0.5 block truncate text-[10px] text-slate-400">{visit.domain} · {new Date(visit.visitedAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></span></button>)}</div></section>}
+        </div>;
+    }
 
-    return (
-        <div className="h-full w-full bg-white flex flex-col font-sans relative">
-            {/* Top Bar (Address) */}
-            <div className="bg-slate-50 border-b border-slate-200 shrink-0 z-20 sticky top-0 shadow-sm" style={{ paddingTop: 'var(--chrome-top)' }}>
-              <div className="flex flex-col px-4 pt-2 pb-3">
-                {/* Controls Row */}
-                <div className="flex justify-between items-center mb-2">
-                    <BackButton onClick={closeApp} className="text-slate-600" />
-                    
-                    <div className="flex items-center gap-1.5 overflow-hidden">
-                        {/* Status Indicator */}
-                        <div className={`w-2 h-2 rounded-full ${isRealNet ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]' : 'bg-slate-300'}`}></div>
-                        <div className="text-xs font-bold text-slate-800 truncate max-w-[150px]">{pageTitle}</div>
-                    </div>
-                    
-                    <div className="flex items-center gap-2">
-                        <button onClick={() => setShowSettings(true)} className="text-slate-400 hover:text-slate-600 p-1 rounded-full bg-slate-200/50">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 1 1 0-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 0 1-1.44-4.282m3.102.069a18.03 18.03 0 0 1-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 0 1 8.835 2.535M10.34 6.66a23.847 23.847 0 0 0 8.835-2.535m0 0A23.74 23.74 0 0 0 18.795 3m.38 1.125a23.91 23.91 0 0 1 1.014 5.795 23.92 23.92 0 0 1-1.012 5.795m0-11.589a23.849 23.849 0 0 1-4.92 8.192m4.92-8.192a23.856 23.856 0 0 1 4.92 8.192m0 0a23.856 23.856 0 0 1-4.92 8.192m4.92-8.192a23.91 23.91 0 0 1-1.014 5.795m0-11.589A23.849 23.849 0 0 1 18.795 21M6.75 12h.75" /></svg>
-                        </button>
-                        <button onClick={handleRefresh} className={`text-slate-400 hover:text-slate-600 p-1 rounded-full ${isLoading ? 'animate-spin text-blue-500' : ''}`}>
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
-                        </button>
-                    </div>
-                </div>
-                
-                {/* Address Input */}
-                <form 
-                    onSubmit={(e) => { e.preventDefault(); navigate(urlInput); }}
-                    className="flex items-center gap-2 bg-slate-200/50 rounded-xl px-3 py-2 transition-all focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100 focus-within:shadow-sm"
-                >
-                    <div className="text-slate-400">
-                        {currentUrl.startsWith('https') ? 
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className={`w-3 h-3 ${isRealNet ? 'text-green-600' : 'text-slate-400'}`}><path fillRule="evenodd" d="M10 2a.75.75 0 0 1 .75.75v.506a5.001 5.001 0 0 1 .533.025c.947.1 1.95.217 2.883.534.364.124.699.27.995.45.353.214.673.475.775.833.08.277.086.598-.037.84a2.532 2.532 0 0 1-.397.643c-.456.602-1.393.896-1.921 1.018a9.497 9.497 0 0 1-1.077.177 10.37 10.37 0 0 1-1.753.072V17.25h1.75a.75.75 0 0 1 0 1.5h-5a.75.75 0 0 1 0-1.5h1.75v-9.39a10.37 10.37 0 0 1-1.754-.073 9.497 9.497 0 0 1-1.076-.176c-.528-.122-1.465-.416-1.92-.1.018a2.532 2.532 0 0 1-.398-.644c-.122-.242-.116-.563-.036-.84.102-.358.422-.619.775-.833.296-.18.63-.326.995-.45.933-.317 1.936-.434 2.883-.534A5.001 5.001 0 0 1 9.25 3.256V2.75A.75.75 0 0 1 10 2Z" clipRule="evenodd" /></svg> 
-                            : <MagnifyingGlass size={12} weight="bold" />
-                        }
-                    </div>
-                    <input 
-                        className="flex-1 bg-transparent text-sm outline-none text-slate-700 placeholder:text-slate-400"
-                        value={urlInput}
-                        onChange={(e) => setUrlInput(e.target.value)}
-                        onFocus={() => { if(currentUrl === 'home://start') setUrlInput(''); }}
-                        placeholder="搜索或输入网址"
-                    />
-                </form>
-              </div>
+    function renderBookmarks() {
+        return <div className="space-y-3 px-4 pb-6 pt-4">
+            {ownerData.bookmarks.length === 0 ? <div className="rounded-2xl bg-white px-4 py-10 text-center shadow-sm"><Star size={34} className="mx-auto text-slate-300" /><p className="mt-3 text-sm text-slate-500">还没有收藏网站</p><p className="mt-1 text-xs text-slate-400">打开网站后点星标，记录会出现在这里。</p></div> : ownerData.bookmarks.slice().reverse().map(bookmark => <div key={bookmark.id} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
+                <button type="button" onClick={() => void openBookmark(bookmark)} className="min-w-0 flex-1 text-left"><span className="block truncate text-sm font-medium text-slate-800">{bookmark.title}</span><span className="mt-1 block truncate text-[11px] text-indigo-500">{bookmark.domain}</span><span className="mt-1 block line-clamp-2 text-xs leading-5 text-slate-400">{bookmark.summary}</span></button>
+                <button type="button" aria-label="删除收藏" onClick={() => void removeBookmark(bookmark.id)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-400"><X size={16} /></button>
+            </div>)}
+        </div>;
+    }
+
+    function renderSearch() {
+        return <div className="pb-6">
+            {loading === 'search' && <div className="flex items-center gap-2 px-4 pt-4 text-xs text-slate-400"><SpinnerGap size={16} className="animate-spin" />AI 正在生成搜索结果…</div>}
+            {loading === 'page' && <div className="mx-4 mt-4 flex items-center gap-2 rounded-2xl bg-indigo-50 px-3 py-3 text-xs text-indigo-600"><SpinnerGap size={16} className="animate-spin" />AI 正在生成网页…</div>}
+            {error && <div role="alert" className="mx-4 mt-4 flex items-start gap-2 rounded-2xl bg-rose-50 px-3 py-3 text-xs leading-5 text-rose-700"><WarningCircle size={17} className="mt-0.5 shrink-0" />{error}</div>}
+            {!loading && results.length === 0 && <div className="px-4 py-10 text-center"><GlobeSimple size={34} className="mx-auto text-slate-300" /><p className="mt-3 text-sm text-slate-500">没有找到结果</p></div>}
+            <div className="space-y-3 px-4 pt-4">{results.map(item => <button key={`${item.url}-${item.title}`} type="button" onClick={() => void openSearchHit(item)} className="block w-full rounded-2xl bg-white p-4 text-left shadow-sm active:bg-slate-50">
+                <div className="flex items-center gap-2 text-[10px] text-slate-400"><span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-indigo-50 text-[8px] font-bold text-indigo-500">{item.domain.slice(0, 1).toUpperCase()}</span><span className="truncate text-slate-600">{item.domain}</span><span className="truncate text-slate-300">· {item.url}</span></div>
+                <h3 className="mt-2 text-[15px] font-semibold leading-6 text-indigo-600">{item.title}</h3>
+                <p className="mt-1 text-xs leading-5 text-slate-500">{parseSnippetHtml(item.description).map((seg, index) => seg.bold ? <strong key={index}>{seg.text}</strong> : seg.text)}</p>
+            </button>)}</div>
+            {!loading && results.length > 0 && <p className="px-4 pt-3 text-center text-[10px] text-slate-300">搜索结果由 AI 模拟生成</p>}
+        </div>;
+    }
+
+    function renderPage() {
+        if (!currentPage) {
+            return <div className="flex flex-col items-center justify-center px-4 py-16 text-center"><SpinnerGap size={28} className="animate-spin text-indigo-500" /><p className="mt-3 text-sm text-slate-500">AI 正在生成网页…</p></div>;
+        }
+        const page = currentPage;
+        return <div className="pb-8">
+            <div className="border-b border-slate-100 bg-white px-4 py-4">
+                <h1 className="text-[22px] font-semibold leading-8 text-slate-900">{page.title}</h1>
+                <p className="mt-1 truncate text-[11px] text-indigo-500">{page.domain} · {page.url}</p>
+                {page.summary && <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-500">{page.summary}</p>}
             </div>
+            <article className="space-y-5 px-4 pt-5">
+                {page.sections.map((section, index) => <section key={`${section.heading || 'section'}-${index}`}>
+                    {section.heading && <h2 className="text-[17px] font-semibold leading-6 text-slate-900">{section.heading}</h2>}
+                    {section.text && <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-slate-600">{section.text}</p>}
+                    {section.bullets && section.bullets.length > 0 && <ul className="mt-2 space-y-1.5">{section.bullets.map((bullet, bulletIndex) => <li key={bulletIndex} className="flex gap-2 text-sm leading-6 text-slate-600"><span className="text-indigo-400">•</span><span>{bullet}</span></li>)}</ul>}
+                </section>)}
+                {page.links.length > 0 && <section className="rounded-2xl bg-white p-4 shadow-sm"><h2 className="text-sm font-semibold text-slate-800">相关阅读</h2><div className="mt-2 divide-y divide-slate-100">{page.links.map(link => <button key={`${link.url}-${link.title}`} type="button" onClick={() => void openUrl(link.url, link.title)} className="flex w-full items-center gap-2 py-3 text-left text-sm text-indigo-600"><GlobeSimple size={15} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{link.title}</span></button>)}</div></section>}
+            </article>
+        </div>;
+    }
 
-            {/* Main Content */}
-            <div ref={scrollRef} className="flex-1 overflow-y-auto no-scrollbar relative bg-white">
-                {isLoading && (
-                    <div className="absolute top-0 left-0 w-full h-1 bg-blue-100 overflow-hidden z-20">
-                        <div className="h-full bg-blue-500 animate-progress origin-left"></div>
-                    </div>
-                )}
-                
-                {currentUrl === 'home://start' ? renderStartPage() : (
-                    <div className="p-4 pb-24 min-h-full">
-                        {isRealNet && !searchResults && <div className="text-[10px] text-green-600 font-bold bg-green-50 p-2 rounded mb-4 flex items-center gap-2 border border-green-100"><Lightning size={12} weight="fill" /> 已连接 Brave Search 实时网络</div>}
-                        
-                        {searchResults ? renderSearchResults() : (
-                            <WebRenderer content={content} />
-                        )}
-                    </div>
-                )}
+    function renderContent() {
+        if (!loaded) return <div className="flex flex-1 items-center justify-center gap-2 py-20 text-sm text-slate-400"><SpinnerGap size={18} className="animate-spin" />正在读取浏览器…</div>;
+        if (screen === 'search') return renderSearch();
+        if (screen === 'page') return renderPage();
+        if (tab === 'history') return renderHistory();
+        if (tab === 'bookmarks') return renderBookmarks();
+        return renderHome();
+    }
+
+    const navItems: Array<{ id: BrowserTab; label: string }> = [
+        { id: 'browse', label: '浏览' }, { id: 'history', label: '历史' }, { id: 'bookmarks', label: '收藏' },
+    ];
+
+    return <main className="flex h-full min-h-0 flex-col bg-[#F7F8FC] text-slate-900" style={{ paddingTop: 'var(--chrome-top)', paddingBottom: 'var(--safe-bottom)' }}>
+        {screen === 'search' ? <header className="flex shrink-0 items-center gap-2 border-b border-slate-100 bg-white px-2 py-2">
+            <button type="button" aria-label="返回" onClick={() => { setScreen('tabs'); setError(''); }} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500"><ArrowLeft size={20} /></button>
+            <form onSubmit={event => { event.preventDefault(); submitQuery(); }} className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5"><MagnifyingGlass size={16} className="shrink-0 text-slate-400" /><input value={queryInput} onChange={event => setQueryInput(event.target.value)} placeholder="搜索或输入网址" className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none placeholder:text-slate-400" /></form>
+            <button type="button" aria-label="重新搜索" disabled={loading !== null} onClick={() => void runSearch()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-indigo-500 disabled:opacity-40"><ArrowClockwise size={19} /></button>
+        </header> : screen === 'page' ? <header className="flex shrink-0 items-center gap-1 border-b border-slate-100 bg-white px-2 py-2">
+            <button type="button" aria-label="返回" onClick={() => { setScreen(returnScreen); setError(''); }} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500"><ArrowLeft size={20} /></button>
+            <div className="min-w-0 flex-1 rounded-full bg-slate-100 px-3 py-2 text-xs text-slate-500"><span className="block truncate">{currentPage ? currentPage.url : '正在生成网页…'}</span></div>
+            <button type="button" aria-label={currentBookmark ? '取消收藏' : '收藏网站'} disabled={!currentPage} onClick={() => currentPage && void toggleBookmark(currentPage)} className={`grid h-10 w-10 shrink-0 place-items-center rounded-full disabled:opacity-30 ${currentBookmark ? 'text-amber-400' : 'text-slate-400'}`}><BookmarkSimple size={21} weight={currentBookmark ? 'fill' : 'regular'} /></button>
+            <button type="button" aria-label="分享给角色" disabled={!currentPage} onClick={openShare} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-400 disabled:opacity-30"><ShareNetwork size={20} /></button>
+        </header> : <header className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-white px-4 py-3">
+            <div className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-xl bg-indigo-50 text-indigo-500"><GlobeSimple size={19} /></span><div><h1 className="text-base font-semibold">{tab === 'browse' ? '浏览器' : tab === 'history' ? '历史' : '收藏'}</h1><p className="text-[10px] text-slate-400">{tab === 'browse' ? 'AI 自动生成搜索结果' : tab === 'history' ? '这台手机里留下的搜索与访问' : '收藏的网站和分享记录'}</p></div></div>
+
+        </header>}
+        <div className="min-h-0 flex-1 overflow-y-auto">{renderContent()}</div>
+        {screen === 'tabs' && <nav className="grid shrink-0 grid-cols-3 border-t border-slate-200 bg-white px-4 pb-1 pt-1" aria-label="浏览器主导航">{navItems.map(item => <button key={item.id} type="button" aria-current={tab === item.id ? 'page' : undefined} onClick={() => openTab(item.id)} className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] ${tab === item.id ? 'font-semibold text-indigo-600' : 'text-slate-400'}`}>{item.id === 'browse' ? <GlobeSimple size={22} /> : item.id === 'history' ? <ClockCounterClockwise size={22} /> : <Star size={22} />}{item.label}</button>)}</nav>}
+        {shareOpen && currentPage && <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/35" role="dialog" aria-modal="true" aria-label="分享给角色" onClick={() => setShareOpen(false)}>
+            <div className="w-full max-w-lg rounded-t-[28px] bg-white px-5 pb-7 pt-5 shadow-2xl" onClick={event => event.stopPropagation()}>
+                <div className="flex items-center justify-between"><div><h2 className="text-lg font-semibold">分享给角色</h2><p className="mt-1 text-xs text-slate-400">网站会发送到角色私聊，并记在 TA 的浏览器收到记录里。</p></div><button type="button" aria-label="关闭分享" onClick={() => setShareOpen(false)} className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-500"><X size={18} /></button></div>
+                <p className="mt-4 truncate rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500">{currentPage.title}</p>
+                {characters.length === 0 ? <p className="mt-4 text-sm text-slate-400">还没有可以分享的角色。</p> : <div className="mt-3 max-h-64 space-y-2 overflow-y-auto">{characters.map(character => {
+                    const selected = selectedCharacters.includes(character.id);
+                    return <button key={character.id} type="button" aria-pressed={selected} onClick={() => setSelectedCharacters(previous => selected ? previous.filter(id => id !== character.id) : [...previous, character.id])} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left ${selected ? 'bg-indigo-50' : 'bg-slate-50'}`}><span className="grid h-9 w-9 place-items-center rounded-full bg-white text-xs font-bold text-indigo-500">{character.name.slice(0, 1)}</span><span className="min-w-0 flex-1 truncate text-sm text-slate-700">{character.name}</span><span className={`grid h-5 w-5 place-items-center rounded-full border ${selected ? 'border-indigo-500 bg-indigo-500 text-white' : 'border-slate-300 text-transparent'}`}><CheckCircle size={15} weight="fill" /></span></button>;
+                })}</div>}
+                <div className="mt-4 flex gap-2"><button type="button" onClick={() => setShareOpen(false)} className="min-h-11 flex-1 rounded-xl bg-slate-100 text-sm text-slate-600">取消</button><button type="button" disabled={shareBusy || selectedCharacters.length === 0} onClick={() => void sendShare()} className="min-h-11 flex-[2] rounded-xl bg-indigo-500 text-sm font-semibold text-white disabled:opacity-40">{shareBusy ? '正在分享…' : `分享给 ${selectedCharacters.length || ''} 位角色`}</button></div>
             </div>
-
-            {/* Bottom Toolbar */}
-            <div className="h-12 bg-slate-50 border-t border-slate-200 flex justify-between items-center px-6 pb-safe shrink-0 z-20">
-                <button onClick={handleBack} disabled={historyIndex <= 0} className="p-2 text-slate-500 disabled:opacity-30 active:scale-90 transition-transform"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg></button>
-                <button onClick={handleForward} disabled={historyIndex >= history.length - 1} className="p-2 text-slate-500 disabled:opacity-30 active:scale-90 transition-transform rotate-180"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg></button>
-                <button className="p-2 text-slate-500 active:scale-90 transition-transform"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" /></svg></button>
-                <button onClick={() => navigate('home://start')} className="p-2 text-slate-500 active:scale-90 transition-transform"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125-1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg></button>
-                <button className="p-2 text-slate-500 active:scale-90 transition-transform"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M16.5 3.75V16.5L12 14.25 7.5 16.5V3.75m9 0H18A2.25 2.25 0 0 1 20.25 6v12A2.25 2.25 0 0 1 18 20.25H6A2.25 2.25 0 0 1 3.75 18V6A2.25 2.25 0 0 1 6 3.75h1.5m9 0h-9" /></svg></button>
-            </div>
-
-            {/* Settings Modal */}
-            <Modal 
-                isOpen={showSettings} 
-                title="网络设置" 
-                onClose={closeSettings}
-                footer={<>
-                    <button onClick={closeSettings} className="flex-1 py-3 bg-slate-100 text-slate-500 font-bold rounded-2xl">取消</button>
-                    <button onClick={handleSaveSettings} className="flex-1 py-3 bg-primary hover:bg-primary-focus text-white font-bold rounded-2xl">保存配置</button>
-                </>}
-            >
-                <div className="space-y-4">
-                    <div>
-                        <label className="text-xs font-bold text-slate-400 uppercase mb-2 block">Brave Search 密钥</label>
-                        <ApiSecretInput
-                            name="brave-search-api-key"
-                            value={braveKey} 
-                            onApply={setBraveKey}
-                            placeholder="BSA-..." 
-                            className="w-full bg-slate-100 rounded-xl px-4 py-3 text-sm focus:outline-blue-500 font-mono" 
-                        />
-                        <p className="text-[10px] text-slate-400 mt-2 leading-relaxed bg-slate-50 p-2 rounded">
-                            <span className="font-bold">注意：</span> 配置 Key 后可搜索现实世界的内容（如B站{packageHas('xiaohongshu') ? '、小红书' : ''}）。<br/>
-                            但页面由 AI 重新排版呈现，可能和原网站不一样。
-                        </p>
-                    </div>
-                    <div className="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
-                        <div className="flex-1">
-                            <span className="text-sm font-bold text-slate-700 block">启用真实搜索</span>
-                            <span className="text-[10px] text-slate-400 block">搜真实网络内容；搜不到时改由 AI 模拟生成。</span>
-                        </div>
-                        <Switch checked={useRealSearch} onChange={setUseRealSearch} aria-label="启用真实搜索" />
-                    </div>
-                </div>
-            </Modal>
-        </div>
-    );
-};
-
-export default BrowserApp;
+        </div>}
+    </main>;
+}

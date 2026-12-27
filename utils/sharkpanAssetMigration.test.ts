@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { rewriteSharkpanUrls, SHARKPAN_ASSET_MAP } from './sharkpanAssetMigration';
+import { DB } from './db';
+import { migrateSharkpanAssets, rewriteSharkpanUrls, SHARKPAN_ASSET_MAP } from './sharkpanAssetMigration';
 
 const JSD = 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/';
 
@@ -39,5 +40,30 @@ describe('rewriteSharkpanUrls', () => {
         expect(Object.values(SHARKPAN_ASSET_MAP).every(u => u.startsWith(JSD))).toBe(true);
         // 确保不含用户不迁的 bank 背景
         expect(Object.keys(SHARKPAN_ASSET_MAP)).not.toContain('https://sharkpan.xyz/f/5n1gSj/bg.png');
+    });
+
+    it('真实迁移只替换图床地址，画面语义、内容哈希和桌宠造型源不丢', async () => {
+        const oldUrl = 'https://sharkpan.xyz/f/pWg6HQ/night.png';
+        const newUrl = SHARKPAN_ASSET_MAP[oldUrl];
+        const chibiSource = { version: 1 as const, projectRef: 'blobref:project', pose: 'wave', sully: true };
+        await DB.putStoreRows('emojis', [{
+            name: '鲨盘表情', url: oldUrl, categoryId: 'cat-sharkpan',
+            semanticDescription: '夜空下挥手的橘猫', contentHash: 'hash-sharkpan',
+            chibiSource, builtIn: true, backupSourceUrl: 'https://example.test/original.png',
+        }]);
+        localStorage.removeItem('sharkpan_assets_migrated_v1');
+
+        await migrateSharkpanAssets();
+
+        const migrated = (await DB.getEmojis()).find(e => e.name === '鲨盘表情')!;
+        expect(migrated).toMatchObject({
+            url: newUrl,
+            categoryId: 'cat-sharkpan',
+            semanticDescription: '夜空下挥手的橘猫',
+            contentHash: 'hash-sharkpan',
+            chibiSource,
+            builtIn: true,
+            backupSourceUrl: 'https://example.test/original.png',
+        });
     });
 });

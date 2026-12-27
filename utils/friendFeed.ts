@@ -10,7 +10,8 @@ import type {CharacterProfile} from '../types';
 import type {CustomAppWriteOrigin} from './customApps/types';
 import {friendAccounts, resolveFriendFeedSettings, type FriendFeedSettings} from './friendFeedSettings';
 import {friendCommentPool, friendRelationshipBlocked, weightedFriendPick} from './friendFeedCommunity';
-import {addFriendFeedNote, announceFriendFeedHistory} from './friendFeedNotes';
+import {announceFriendFeedHistory} from './friendFeedNotes';
+import {addFriendSocialInteractionMemories, friendPostInteractionWeight} from './friendFeedSocial';
 import type {FriendUserNotice} from './friendFeedInbox';
 import {isFriendFeedSource, type FriendFeedSource} from './friendFeedSource';
 import {friendFeedWidgetDigest} from './launcherWidgetData/archive';
@@ -47,6 +48,8 @@ export interface FriendComment {
     initiatedBy?: CustomAppWriteOrigin;
 }
 export interface FriendPost extends FriendComment {
+    /** 蟑蟑机图文稿件：跟随本动态的用户、图片和备份范围。 */
+    submission?: {title: string; segments: string[]};
     discussionRevision?: number;
     removedCommentKeys?: string[];
     imageCards?:FriendImageCard[];
@@ -85,7 +88,7 @@ function normalizeReplyJobs(state: FriendFeedState) {
 export interface FriendFeedState {version: 1; setupSeen?: boolean; publicFeed?: boolean; archivedCircles?: FriendCircle[];
     accountGraph?:FriendAccountGraph;
     userInbox?:FriendUserNotice[];
-    refreshLease?: {id: string; until: number}; circles: FriendCircle[]; posts: FriendPost[]; settings?: FriendFeedSettings; replyJobs?: FriendReplyJob[];
+    refreshLease?: {id: string; until: number}; lastSocialVisitAt?: number; circles: FriendCircle[]; posts: FriendPost[]; settings?: FriendFeedSettings; replyJobs?: FriendReplyJob[];
     follows?:Record<string,string[]>; notices?:FriendNotice[]; weiboBindings?:FriendWeiboBinding[]; weiboStreams?:FriendWeiboStream[]; syncLimit?:number; hiddenSources?:string[]}
 export const PUBLIC_FRIEND_FEED = 'public';
 /** Keep the legacy groups as archive metadata; post IDs, comments and memories never change. */
@@ -123,7 +126,7 @@ export const emptyFriendFeed = (): FriendFeedState => ({version: 1, circles: [],
 export function parseFriendFeed(raw: string | null): FriendFeedState {
     if (!raw) return emptyFriendFeed();
     const data = JSON.parse(raw);
-    if(data.accountGraph!==undefined&&!validFriendGraph(data.accountGraph))throw new Error('哔哔账号关系无法读取，请保留备份');
+    if(data.accountGraph!==undefined&&!validFriendGraph(data.accountGraph))throw new Error('微博账号关系无法读取，请保留备份');
     const text = (s: unknown) => typeof s === 'string';
     const time = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 8.64e15;
     const ids = (a: unknown): a is string[] => Array.isArray(a) && a.every(text);
@@ -137,6 +140,10 @@ export function parseFriendFeed(raw: string | null): FriendFeedState {
             && ids(c.memberIds) && time(c.createdAt) && (c.interactionPrompt === undefined || text(c.interactionPrompt))
             && (c.realContentEnabled === undefined || typeof c.realContentEnabled === 'boolean'))
         || !data.posts.every((p: any) => comment(p) && text(p.circleId) && ids(p.audienceIds)
+            && (p.submission === undefined || p.submission && typeof p.submission === 'object' && !Array.isArray(p.submission)
+                && text(p.submission.title) && p.submission.title.trim().length > 0 && p.submission.title.length <= 80
+                && Array.isArray(p.submission.segments) && p.submission.segments.length >= 1 && p.submission.segments.length <= 40
+                && p.submission.segments.every((s: unknown) => text(s) && s.trim().length > 0 && s.length <= 200))
             &&(p.imageCards===undefined||validFriendImageCards(p.imageCards))
             && (p.images === undefined || Array.isArray(p.images) && p.images.length <= FRIEND_POST_IMAGE_LIMIT
                 && p.images.every((i: any) => i && (isLocalFriendImage(i.url) || i.url === '') && i.thumbnail === i.url))
@@ -154,25 +161,25 @@ export function parseFriendFeed(raw: string | null): FriendFeedState {
             && (j.delivery === undefined || j.delivery === 'immediate')
             && (j.done === undefined || typeof j.done === 'boolean')
             && (j.lease === undefined || (text(j.lease.id) && time(j.lease.until))))))) {
-        throw new Error('哔哔数据无法读取，请保留备份后重试');
+        throw new Error('微博数据无法读取，请保留备份后重试');
     }
-    if (data.publicFeed !== undefined && typeof data.publicFeed !== 'boolean' || data.refreshLease !== undefined && (!text(data.refreshLease?.id) || !time(data.refreshLease?.until))) throw new Error('哔哔刷新状态无法读取');
-    if (data.follows !== undefined && (!data.follows || typeof data.follows !== 'object' || Array.isArray(data.follows) || !Object.values(data.follows).every(ids))) throw new Error('哔哔关注数据无法读取');
+    if (data.publicFeed !== undefined && typeof data.publicFeed !== 'boolean' || data.refreshLease !== undefined && (!text(data.refreshLease?.id) || !time(data.refreshLease?.until)) || data.lastSocialVisitAt !== undefined && (!time(data.lastSocialVisitAt) || data.lastSocialVisitAt < 0)) throw new Error('微博刷新状态无法读取');
+    if (data.follows !== undefined && (!data.follows || typeof data.follows !== 'object' || Array.isArray(data.follows) || !Object.values(data.follows).every(ids))) throw new Error('微博关注数据无法读取');
     if (data.notices !== undefined && (!Array.isArray(data.notices) || !data.notices.every((n:any)=>n && text(n.id) && text(n.charId) && text(n.postId) && time(n.createdAt)
-        && (n.done===undefined || typeof n.done==='boolean') && (n.lease===undefined || text(n.lease.id) && time(n.lease.until))))) throw new Error('哔哔通知数据无法读取');
+        && (n.done===undefined || typeof n.done==='boolean') && (n.lease===undefined || text(n.lease.id) && time(n.lease.until))))) throw new Error('微博通知数据无法读取');
     if (data.weiboBindings !== undefined && (!Array.isArray(data.weiboBindings) || !data.weiboBindings.every((b:any)=>b && text(b.ownerId) && /^\d{4,25}$/.test(b.uid)
-        && typeof b.enabled==='boolean' && text(b.generation) && time(b.since)))) throw new Error('哔哔微博绑定无法读取');
-    if (data.weiboStreams !== undefined && (!Array.isArray(data.weiboStreams) || !data.weiboStreams.every((b:any)=>b && text(b.circleId) && typeof b.enabled==='boolean' && text(b.generation) && time(b.since)))) throw new Error('哔哔微博关注流无法读取');
-    if (data.hiddenSources!==undefined && !ids(data.hiddenSources)) throw new Error('哔哔来源屏蔽数据无法读取');
+        && typeof b.enabled==='boolean' && text(b.generation) && time(b.since)))) throw new Error('微博微博绑定无法读取');
+    if (data.weiboStreams !== undefined && (!Array.isArray(data.weiboStreams) || !data.weiboStreams.every((b:any)=>b && text(b.circleId) && typeof b.enabled==='boolean' && text(b.generation) && time(b.since)))) throw new Error('微博微博关注流无法读取');
+    if (data.hiddenSources!==undefined && !ids(data.hiddenSources)) throw new Error('微博来源屏蔽数据无法读取');
     if(data.userInbox!==undefined&&(!Array.isArray(data.userInbox)||!data.userInbox.every((n:any)=>n&&text(n.id)&&text(n.postId)&&text(n.commentId)&&time(n.createdAt)
-        &&['post','reply'].includes(n.kind)&&(n.read===undefined||typeof n.read==='boolean')&&(n.announced===undefined||typeof n.announced==='boolean'))))throw new Error('哔哔收件提醒无法读取');
+        &&['post','reply'].includes(n.kind)&&(n.read===undefined||typeof n.read==='boolean')&&(n.announced===undefined||typeof n.announced==='boolean'))))throw new Error('微博收件提醒无法读取');
     normalizeReplyJobs(data);
     return data;
 }
 
 export async function saveFriendFeedSettings(settings: FriendFeedSettings) {
     if (typeof settings.interactionPrompt !== 'string' || settings.interactionPrompt.length > 3000)
-        throw new Error('哔哔提示词最多 3000 字');
+        throw new Error('微博提示词最多 3000 字');
     if(settings.npcPrompt!==undefined&&(typeof settings.npcPrompt!=='string'||settings.npcPrompt.length>3000))throw new Error('路人提示词最多 3000 字');
     const user=await DB.getUserProfile();
     await mutate(state => {
@@ -245,13 +252,13 @@ export async function mutateFriendFeed(update: (state: FriendFeedState, characte
                     normalizePublicFriendFeed(state, chars.result);
                     update(state, chars.result, tx);
                     normalizePublicFriendFeed(state, chars.result);
-                    // 桌面「哔哔新动态」只读这份摘要，跟整份数据同一行、同一个事务写（utils/launcherWidgetReads/archive.ts）
+                    // 桌面「微博新动态」只读这份摘要，跟整份数据同一行、同一个事务写（utils/launcherWidgetReads/archive.ts）
                     assets.put({id: FRIEND_FEED_KEY, data: JSON.stringify(state), widgetDigest: friendFeedWidgetDigest(state)});
                 } catch (error) { failure = error; tx.abort(); }
             };
         };
         tx.oncomplete = () => resolve();
-        tx.onerror = tx.onabort = () => reject(failure || tx.error || new Error('哔哔保存失败，请重试'));
+        tx.onerror = tx.onabort = () => reject(failure || tx.error || new Error('微博保存失败，请重试'));
     });
     announceFriendFeedChanged();
 }
@@ -303,7 +310,9 @@ export async function importFriendSource(circleId: string, source: FriendFeedSou
     });
     return id;
 }
-export async function publishFriendPost(circleId: string, authorName: string, body: string, id = createLocalId(), images: FriendFeedImage[] = [], accountId='main', initiatedBy?: CustomAppWriteOrigin) {
+export async function publishFriendPost(circleId: string, authorName: string, body: string, id = createLocalId(), images: FriendFeedImage[] = [], accountId='main', initiatedBy?: CustomAppWriteOrigin, submission?: FriendPost['submission']) {
+    if (submission && (!submission.title.trim() || submission.title.length > 80 || !submission.segments.length || submission.segments.length > 40
+        || submission.segments.some(s => !s.trim() || s.length > 200) || images.length !== 1)) throw new Error('图文稿件需要标题、单张图片和 1–40 段文字');
     if (images.length > FRIEND_POST_IMAGE_LIMIT || !images.every(i => i && isLocalFriendImage(i.url) && i.thumbnail === i.url)) throw new Error('动态最多添加 9 张本地图片');
     if (!body.trim() && !images.length) throw new Error('请写点什么或添加图片');
     await mutate((state, characters) => {
@@ -318,7 +327,8 @@ export async function publishFriendPost(circleId: string, authorName: string, bo
         if(!account)throw new Error('这个发言账号已停用，请重新选择');
         state.posts.push({id, circleId: circle.id, authorId: 'user', accountId:account.id, accountTags:account.tags, authorName: cleanText(account.name, 100, '名字'),
             text: body.trim() ? cleanText(body, FRIEND_POST_TEXT_LIMIT, '动态') : '', createdAt: Date.now(), audienceIds, comments: [],
-            ...(images.length ? {images: images.map(i => ({...i}))} : {}), ...(initiatedBy ? {initiatedBy} : {})});
+            ...(images.length ? {images: images.map(i => ({...i}))} : {}), ...(initiatedBy ? {initiatedBy} : {}),
+             ...(submission ? {submission: {title: submission.title.trim(), segments: submission.segments.map(s => s.trim())}} : {})});
         enqueueFriendNotices(state, state.posts.at(-1)!);
     });
     return id;
@@ -342,23 +352,24 @@ export async function commentOnFriendPost(postId: string, authorName: string, bo
             text: cleanText(body, FRIEND_COMMENT_TEXT_LIMIT, '评论'), createdAt: Date.now(),...replyTo});
         const eligible = characters.filter(c => friendPostsForCharacter(state, c.id).some(p => p.id === postId));
         const owner = eligible.find(c => c.id === post.authorId && post.authorKind !== 'npc');
-        if (owner) {
-            addFriendFeedNote(tx, owner.id, {kind: 'received', postId, commentId: id, postAuthor: post.authorName,
-                accountName: post.accountId && post.accountId !== 'main' ? post.authorName : undefined,
-                postExcerpt: friendFeedExcerpt(friendPostText(post)), comment: `${authorName}：${body.trim()}${local||original?`（回复 @${(local||original)!.authorName}）`:''}`, source: post.source});
-            changed.push(owner.id);
-        }
+        // 互动本身和双方各自的记忆卡同事务落库；没参与的角色不会拿到卡。
+        changed.push(...addFriendSocialInteractionMemories(tx, {
+            eventId: id, kind: local || original ? 'reply' : 'comment',
+            actorId: 'user', actorName: authorName,
+            postId, postAuthorId: post.authorId, postAuthor: post.authorName,
+            postExcerpt: friendFeedExcerpt(friendPostText(post)), text: body.trim(),
+            postAccountName: post.accountId && post.accountId !== 'main' ? post.authorName : undefined,
+            ...(local ? {replyTo: {authorId: local.authorId, authorName: local.authorName, text: local.text}}
+                : original ? {replyTo: {authorName: original.authorName, text: original.text}} : {}),
+            source: post.source,
+        }, eligible));
         // Roll once at publication, then persist the cast; retries never reroll it.
         const settings=resolveFriendFeedSettings(state.settings);
         const addressed=local&&eligible.find(c=>c.id===local.authorId);
-        if(addressed&&addressed.id!==owner?.id){
-            addFriendFeedNote(tx,addressed.id,{kind:'replied',postId,commentId:id,postAuthor:post.authorName,postExcerpt:friendFeedExcerpt(friendPostText(post)),
-                replyTo:local.text,comment:`${authorName}：${body.trim()}`,source:post.source});changed.push(addressed.id);
-        }
         const pool=friendCommentPool(eligible,post,settings,state);
         const ordered=owner&&pool.includes(owner)?[owner,...pool.filter(c=>c.id!==owner.id)]:pool;
         const executor=addressed&&(settings.characterWeights[addressed.id]??10)>0&&!friendRelationshipBlocked(addressed,owner)?addressed
-            :weightedFriendPick(ordered.map(c=>({value:c,weight:settings.characterWeights[c.id]??10})),random);
+            :weightedFriendPick(ordered.map(c=>({value:c,weight:friendPostInteractionWeight(c,post,state,settings.characterWeights[c.id]??10)})),random);
         const npcCount=settings.npcEnabled&&executor?.phoneState?.allowFictionalContacts!==false?3+Math.min(3,Math.max(0,Math.floor(random()*4))):0;
         const replySelf=random()<.8||!npcCount;
         const jobs=executor?[{id:`${id}:${executor.id}`,postId,triggerId:id,charId:executor.id,replySelf,npcCount,createdAt:post.comments.at(-1)!.createdAt,delivery:'immediate' as const}]:[];

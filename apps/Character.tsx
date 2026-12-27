@@ -1,8 +1,10 @@
 import CharacterLinkActions from '../components/character/CharacterLinkActions';
+import NpcBatchModal from '../components/character/NpcBatchModal';
 import CharacterApiPanel from '../components/character/CharacterApiPanel';
 import CharacterSettingsSection from '../components/character/CharacterSettingsSection';
 import ProfileTextField from '../components/character/ProfileTextField';
 import CharacterStatsPanel from '../components/character/CharacterStatsPanel';
+import CharacterAppearancePanel from '../components/character/CharacterAppearancePanel';
 import { characterRemark } from '../utils/characterRemark';
 import { useLocalBackHandler } from '../hooks/useLocalBackHandler';
 import { loadCharacterContextMessages } from '../utils/chatContextRange';
@@ -141,7 +143,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
           return next;
       });
   };
-  const [detailTab, setDetailTab] = useState<'identity' | 'memory' | 'impression' | 'plates' | 'chibi' | 'stats'>(() => launchIntent?.openChibiStudio ? 'chibi' : 'identity');
+  const [detailTab, setDetailTab] = useState<'identity' | 'appearance' | 'memory' | 'impression' | 'plates' | 'chibi' | 'stats'>(() => launchIntent?.openChibiStudio ? 'chibi' : 'identity');
   // QQ捏人工坊（手办柜）全屏覆盖层
   const [showChibiStudio, setShowChibiStudio] = useState(() => !!launchIntent?.openChibiStudio);
   const [editingId, setEditingId] = useState<string | null>(() => profileCharacterId || launchIntent?.charId || null);
@@ -182,6 +184,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
   const editingIdRef = useRef<string | null>(null);
   
   // Modals
+  const [showNpcModal, setShowNpcModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [showBatchModal, setShowBatchModal] = useState(false); 
@@ -1192,7 +1195,7 @@ ${isInitialGeneration ? `
               data = JSON.parse(await readShareText(file, 'character'));
               if (data?.type !== 'sully_character_card') throw new Error();
           } catch {
-              throw new Error('糯米机仅支持导入糯米机专用格式角色卡，无法导入酒馆角色卡。');
+              throw new Error('蟑蟑机仅支持导入蟑蟑机专用格式角色卡，无法导入酒馆角色卡。');
           }
 
           // 导入侧同样剥离凭据 / 美化 / 语言 / 运行时状态：即便对方给的是旧版
@@ -1347,7 +1350,7 @@ ${isInitialGeneration ? `
                                            </div>
                                        );
                                    })}
-                                   <CharacterLinkActions onCreate={handleAddCharacter} />
+                                   <CharacterLinkActions onCreate={handleAddCharacter} onBatchNpc={() => setShowNpcModal(true)} />
                                </>
                            );
                        }
@@ -1369,7 +1372,7 @@ ${isInitialGeneration ? `
                                        }}
                                    />
                                ))}
-                               <CharacterLinkActions onCreate={handleAddCharacter} />
+                               <CharacterLinkActions onCreate={handleAddCharacter} onBatchNpc={() => setShowNpcModal(true)} />
                                {totalPages > 1 && (
                                    <div className="flex items-center justify-center gap-3 pt-2 shrink-0">
                                        <button onClick={() => setCharPage(Math.max(0, page - 1))} disabled={page === 0}
@@ -1404,6 +1407,7 @@ ${isInitialGeneration ? `
                    </div>
                    <OverflowRow className="flex gap-5 overflow-x-auto whitespace-nowrap no-scrollbar [&>button]:shrink-0 text-sm font-medium text-slate-400 pl-1">
                        <button onClick={() => { setDetailTab('identity'); trackEvent('切换角色详情标签页', { tab: 'identity' }); }} className={`pb-2 transition-colors relative ${detailTab === 'identity' ? 'text-slate-800' : ''}`}>设定{detailTab === 'identity' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full"></div>}</button>
+                       <button onClick={() => { setDetailTab('appearance'); trackEvent('切换角色详情标签页', { tab: 'appearance' }); }} className={`pb-2 transition-colors relative ${detailTab === 'appearance' ? 'text-slate-800' : ''}`}>生图与外貌{detailTab === 'appearance' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full"></div>}</button>
                        <button onClick={() => { setDetailTab('memory'); trackEvent('切换角色详情标签页', { tab: 'memory' }); }} className={`pb-2 transition-colors relative ${detailTab === 'memory' ? 'text-slate-800' : ''}`}>记忆 ({(formData.memories || []).length}){detailTab === 'memory' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full"></div>}</button>
                        <button onClick={() => { setDetailTab('impression'); trackEvent('切换角色详情标签页', { tab: 'impression' }); }} className={`pb-2 transition-colors relative ${detailTab === 'impression' ? 'text-slate-800' : ''}`}>印象{detailTab === 'impression' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full"></div>}</button>
                        <button onClick={() => { setDetailTab('plates'); trackEvent('切换角色详情标签页', { tab: 'plates' }); }} className={`pb-2 transition-colors relative ${detailTab === 'plates' ? 'text-slate-800' : ''}`}>门牌{detailTab === 'plates' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary rounded-full"></div>}</button>
@@ -1925,6 +1929,7 @@ ${isInitialGeneration ? `
                        </div>
                    )}
                    
+                   {detailTab === 'appearance' && <CharacterAppearancePanel characterId={formData.id} characterName={formData.name} characterDescription={formData.description} />}
                    {detailTab === 'memory' && (
                        <div className="space-y-4 animate-fade-in">
                            <CharacterSettingsSection title="记忆设置">
@@ -2347,6 +2352,7 @@ ${isInitialGeneration ? `
                 </p>
             </div>
         </Modal>
+        <NpcBatchModal isOpen={showNpcModal} onClose={() => setShowNpcModal(false)} />
         {confirmDialog}
     </div>
   );

@@ -120,7 +120,7 @@ describe('世界书生效场景 · 存取', () => {
         expect(toMountedWorldbook({ id: 'y', title: 'y', content: 'c', category: 'g', createdAt: 0, updatedAt: 0 }).scenes).toBeUndefined();
     });
 
-    it('糯米机导出往返保留 scenes（含 []），酒馆文件不读这个字段', async () => {
+    it('蟑蟑机导出往返保留 scenes（含 []），酒馆文件不读这个字段', async () => {
         const { serializeSullyWorldbook, parseStandardWorldbook } = await import('./worldbook');
         const base = { title: 't', content: 'c', category: 'g', createdAt: 0, updatedAt: 0 };
         const outing = getWorldbookSceneRows('offline').find(row => row.label === '同行')!;

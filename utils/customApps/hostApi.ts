@@ -100,7 +100,7 @@ export interface CustomAppHostData {
   canSpeak(characterId: string): boolean;
   /** 用这个角色的音色合成一段语音，返回宿主播放用的地址。地址不交给 App。 */
   synthesizeSpeech(request: { characterId: string; text: string; signal: AbortSignal }): Promise<string>;
-  /** 写之前的检查（角色还在不在、哔哔打开过没有），不满足抛 HostApiError。在消耗名额、弹确认之前跑。 */
+  /** 写之前的检查（角色还在不在、微博打开过没有），不满足抛 HostApiError。在消耗名额、弹确认之前跑。 */
   checkWrite(target: CustomAppWriteTarget, characterId: string | undefined): Promise<void>;
   /** 执行一次写入并记账，返回这笔写入的编号。 */
   write(request: CustomAppWriteRequest): Promise<string>;
@@ -706,7 +706,7 @@ export function createCustomAppHost(options: CustomAppHostOptions) {
           throw error;
         }
       }
-      // 注定写不成的（角色已经被删、哔哔没打开过）在这里就拒：不弹确认、不消耗名额
+      // 注定写不成的（角色已经被删、微博没打开过）在这里就拒：不弹确认、不消耗名额
       await data.checkWrite(purpose.target, characterId);
       // 用户触发的每笔写入消耗一次点按给的名额：点一下最多写一笔。没有名额直接拒，确认框不弹。
       if (purpose.trigger === 'user' && !takeWriteQuota(taps)) throw new HostApiError('not_user_triggered');

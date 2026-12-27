@@ -202,6 +202,7 @@ export default function StickerImportPanel({
                 }
                 try {
                     const stored = url.startsWith('data:') ? await migrateDataUrlToRef(url) : url;
+                    // 粘贴链接是同名覆盖，属于真正换图：显式走替换入口，旧画面语义不保留。
                     await DB.saveEmoji(name, stored, destination && destination !== 'default' ? destination : undefined);
                     saved++;
                 } catch {
@@ -398,7 +399,7 @@ export default function StickerImportPanel({
                 <span>压缩较大的静态图片</span>
                 <Switch aria-label="压缩较大的静态图片" checked={compress} disabled={busy || rows.some(r => r.done)} onChange={setCompress} />
             </label>
-            <p>省空间模式会缩小较大的静态照片和 PNG，保留透明背景。动图和从糯米机导出的 ZIP 会保留原文件。</p>
+            <p>省空间模式会缩小较大的静态照片和 PNG，保留透明背景。动图和从蟑蟑机导出的 ZIP 会保留原文件。</p>
             {!rows.length && !busy && (
                 <p>可以一次选择多张。默认沿用文件名，导入后仍可改名或选择「看图起名」。</p>
             )}

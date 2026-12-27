@@ -15,12 +15,12 @@ createRoot(document.getElementById('root')!).render(<>
     .tile{width:68px;height:68px;border-radius:34%;display:grid;place-items:center;background:#82d5bb}.tile>div{width:78%;height:78%}.w-full{width:100%}.h-full{height:100%}.ordinary{background:#e6e7df;border-radius:18px}.ordinary>div{width:50%;height:50%}.caption{font-size:11px;text-align:center;margin-top:6px;font-weight:600}.phone{background:#f1e5c9;border-radius:17px;width:58px;height:58px;display:grid;place-items:center}.small{font-size:16px;font-weight:700}
     @media(max-width:560px){main{padding:24px 18px}.hero{gap:14px}.hero svg{width:170px;height:170px}.island-hero{background:#82d5bb;border-radius:34%;display:grid;place-items:center;padding:14px}.hero h1{font-size:40px}.hero p{font-size:12px}.contexts{gap:6px}.sample{gap:6px}.tile{width:52px;height:52px}}
   `}</style>
-  <main><header><b>哔哔</b><span>小话痨，来啦。</span></header>
+  <main><header><b>微博</b><span>小话痨，来啦。</span></header>
     <section className="hero"><div className="island-hero"><BibiIcon variant="island"/></div><div><h1>哔——</h1><p>个头不大，话可不少。<br/>正在很认真地胡说八道。</p></div></section>
     <section className="contexts">
-      <div><div className="sample"><div><div className="tile ordinary"><div><DesktopIcon className="w-full h-full"/></div></div><div className="caption">哔哔</div></div></div><div className="label">默认桌面 · 单色线条</div></div>
-      <div><div className="sample"><div><div className="tile"><div>{getAcnhIcon(AppID.FriendFeed)}</div></div><div className="caption">哔哔</div></div></div><div className="label">森间手记 · 无勾线</div></div>
-      <div><div className="sample"><div><div className="phone"><BibiIcon variant="island" size={40}/></div><div className="caption">哔哔</div></div></div><div className="label">小屋手机 · 无勾线</div></div>
+      <div><div className="sample"><div><div className="tile ordinary"><div><DesktopIcon className="w-full h-full"/></div></div><div className="caption">微博</div></div></div><div className="label">默认桌面 · 单色线条</div></div>
+      <div><div className="sample"><div><div className="tile"><div>{getAcnhIcon(AppID.FriendFeed)}</div></div><div className="caption">微博</div></div></div><div className="label">森间手记 · 无勾线</div></div>
+      <div><div className="sample"><div><div className="phone"><BibiIcon variant="island" size={40}/></div><div className="caption">微博</div></div></div><div className="label">小屋手机 · 无勾线</div></div>
     </section>
   </main>
 </>);

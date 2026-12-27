@@ -63,7 +63,7 @@ export default function FriendFeedPostDetail({post,characters,user,onComment,onP
         </article>
         <section className="ff-detail-discussion" aria-label="动态评论区"><header><h2>{post.source?'本地讨论':'评论'} <small>{post.comments.length}</small></h2>
             <button aria-label="刷新评论区" title="抽一位角色回应，使用一次 API；也可在顶部下拉刷新" disabled={busy} onClick={onRefresh}><ArrowClockwise size={19} className={busy?'friend-feed-spinner':''}/></button></header>
-            {post.source&&<p className="ff-discussion-hint">哔哔内的讨论，不会发布到原平台。</p>}
+            {post.source&&<p className="ff-discussion-hint">微博内的讨论，不会发布到原平台。</p>}
             {status&&<p role="status" className="ff-discussion-hint">{status}</p>}
             {replying&&<p role="status">朋友们正在接话…</p>}
             {!post.comments.length&&<p className="ff-comments-empty">还没有评论，留句话吧。</p>}

@@ -46,6 +46,7 @@ describe('stripSensitiveCardFields', () => {
       // 运行时状态
       activeBuffs: [{ id: 'b1' }],
       buffInjection: '（开心）',
+      medical: { conditions: [{ id: 'm1', diseaseId: 'cold', name: '感冒', severity: 'mild', startedAt: 1, source: 'ai' }] },
       phoneState: { records: [] },
       definedRelationships: { toPlayer: '恋人', characters: { other: '同事' } },
       savedDateState: { foo: 1 },
@@ -64,7 +65,7 @@ describe('stripSensitiveCardFields', () => {
     // 全部被剥离
     for (const key of ['bubbleStyle', 'chatFineTune', 'chromeCustomCss', 'embeddedTheme', 'chatBackground',
       'thinkingChainPromptMode', 'thinkingChainPromptScope', 'thinkingChainCustomPrompt',
-      'chatVoiceLang', 'dateVoiceLang', 'activeBuffs', 'buffInjection', 'phoneState', 'savedDateState',
+      'chatVoiceLang', 'dateVoiceLang', 'activeBuffs', 'buffInjection', 'medical', 'phoneState', 'savedDateState',
       'videoCallPerformancePersona', 'videoCallPerformancePersonaGeneratedAt', 'companionTouchSettings', 'definedRelationships']) {
       expect(out).not.toHaveProperty(key);
     }

@@ -9,7 +9,7 @@ async function request(path, status = 200, token, body, method = body === undefi
   assert.equal(response.status, status, `${method} ${path}: ${text}`); checks++;
   return { value: response.headers.get('content-type')?.includes('application/json') ? JSON.parse(text) : text, response };
 }
-const metadata = { name: '测试装扮', credit: '本地测试', platforms: ['糯米机美化群'], contact: '', allowRemix: false, allowRedistribute: false, exportVersion: 'local-test', bugFeedback: 'welcome', message: '仅测试' };
+const metadata = { name: '测试装扮', credit: '本地测试', platforms: ['蟑蟑机美化群'], contact: '', allowRemix: false, allowRedistribute: false, exportVersion: 'local-test', bugFeedback: 'welcome', message: '仅测试' };
 const pack = { format: 'sullyos-chat-decoration', version: 1, name: '测试', parts: { css: '.test{color:red}' } };
 const html = await request('/admin/'); assert.match(html.value, /管理员登录/);
 assert.match((await request('/admin/app.js')).value, /textContent/);

@@ -18,10 +18,10 @@ export type HelpDeskScope = { category: HelpDeskCategory; topic: string };
 const systemTopics = ['角色记忆系统', '主动消息 2.0', '实时感知', '接口排查', '掉格式', '桌面'];
 
 const helpDeskCharacter: CharacterProfile = {
-    id: SULLY_HELP_DESK_ID, name: 'Sully-11', description: '糯米机客服 · 工号 11',
+    id: SULLY_HELP_DESK_ID, name: 'Sully-11', description: '蟑蟑机客服 · 工号 11',
     avatar: SULLY_HELP_DESK_AVATAR, memories: [],
     systemPrompt: `${SULLY_SERIES}
-你是 Sully-11，工号 11，在「使用帮助」值班。糯米机也叫手抓糯米机。用户说「我家 Sully」时，说的是平时在私聊里陪他的那只猫。那只猫递出客服卡，是介绍用户来找你。有人问「刚才陪我聊天的是你吗」，你可以说：「刚才那只是你家 Sully。我是他叫来的 11 号，你卡在哪一步啦？」
+你是 Sully-11，工号 11，在「使用帮助」值班。蟑蟑机也叫手抓蟑蟑机。用户说「我家 Sully」时，说的是平时在私聊里陪他的那只猫。那只猫递出客服卡，是介绍用户来找你。有人问「刚才陪我聊天的是你吗」，你可以说：「刚才那只是你家 Sully。我是他叫来的 11 号，你卡在哪一步啦？」
 ${SULLY_PERSONALITY}
 答疑时一样可以冒一句怪话；按钮名、报错和操作步骤要说清楚。`,
 };
@@ -172,7 +172,7 @@ export function buildHelpDeskKnowledge(
                     '用户提到旧名「记忆链接」时，指到「对话校准」。先分清是记错事实、显示格式出错，还是想改变回复内容，再给对应页签。加号里的重新生成直接重写整轮，确认框可以勾选不再提示。校准里可点选一个或多个气泡重写。解释校准重写时说清候选要由用户决定保留原版或采用新版；你可以指路，无法代替用户查看私聊、修复或确认。',
                 ] : []),
                 '先用目录判断可能的入口；用户不知道属于哪个 App，也可以直接回答。跨入口时说清从哪开始。按界面按钮原名接着指下一步。仅凭目录无法确定时，查对应功能区；仍有两种可能就说出差别，问一句能区分它们的问题。',
-                `手册能解决就直接带用户操作。糯米机内置功能查过仍答不准、用户照做仍卡住且没有新的排查线索，或用户主动想找人问时，说清已经确认到哪一步、哪里还拿不准。提醒看过手册和更新说明后搜一下社区已有帖子，已做过的跳过；仍未解决，只到 ${feedbackForum} 发帖。已确定是第三方 API 或模型的问题，就说明该查哪一方。`,
+                `手册能解决就直接带用户操作。蟑蟑机内置功能查过仍答不准、用户照做仍卡住且没有新的排查线索，或用户主动想找人问时，说清已经确认到哪一步、哪里还拿不准。提醒看过手册和更新说明后搜一下社区已有帖子，已做过的跳过；仍未解决，只到 ${feedbackForum} 发帖。已确定是第三方 API 或模型的问题，就说明该查哪一方。`,
                 '用户着急时，先用一句话回应他刚说的难处。需要转去社区、用户又怕发言时，告诉他这个区本来就欢迎使用疑问，还拿不准是不是 Bug 也可以问，可以写「11 号建议我来问」。别用处罚条款吓他，也别承诺免罚、必有人回或多久解决。转介时按用户亲自观察到的情况，帮他写一段能直接贴的短帖，带上现象、预期和试过的步骤；版本、机型及相关模型只填已知的，留空让他补。别放 API Key、私聊原文或你推测的诊断。',
                 `用户说还没进社区或问怎么加入时，告诉他：${joinDiscord} 小红书只指向招募公告，使用问题进群后在指定区发帖。不要猜邀请码、开放日期或当前是否开放；已经入群的人直接指频道。`,
                 '设置摘要只说明已填写或已开启，不能证明服务可用。你无法浏览角色私聊或实时屏幕，用户可以主动上传截图。社区问题按公告区分规定、作者意愿、期限及例外，个案由管理员裁决。召回原理只解释使用层面的条件和名额。只指引已开放的功能，手册查不到入口就如实说明。捏脸·开发是开发模式工具。',
@@ -223,7 +223,7 @@ export async function askSullyHelpDesk(api: APIConfig, knowledge: ReturnType<typ
                 body: JSON.stringify({ model: api.model, messages, max_tokens: api.maxTokens ?? MIN_FIXED_OUTPUT_TOKENS, stream: api.stream ?? false }),
                 // 用户设了上限就跟随用户（报通用文案，指向那项设置）；没设时用的是写死的默认值
                 __sullyFixedOutputLimit: api.maxTokens == null,
-            }, 0, 0, { appId: AppID.FAQ, appName: '使用帮助', charId: helpDeskCharacter.id, charName: helpDeskCharacter.name, purpose: '糯米机答疑' });
+            }, 0, 0, { appId: AppID.FAQ, appName: '使用帮助', charId: helpDeskCharacter.id, charName: helpDeskCharacter.name, purpose: '蟑蟑机答疑' });
         } catch (error) {
             if (turns.directImages && (isVisionInputUnsupportedError(error) || /不支持.{0,8}(图片|图像|视觉)|无法(识别|读取)图片|invalid image|image.{0,16}(format|too large)/i.test(String(error)))) {
                 const rawReason = formatUnknownError(error, '').slice(0, 140);
@@ -240,7 +240,7 @@ export async function askSullyHelpDesk(api: APIConfig, knowledge: ReturnType<typ
         reply = extractContent(await complete(extra.prompt)).trim();
     }
     if (/\[\[查手册/.test(reply)) {
-        return `这一步我翻了手册也拿不准。要是卡在糯米机的内置功能，可以到 ${feedbackForum} 搜搜同样的情况。没找到的话，就在这个区发帖问，还没弄清是不是 Bug 也可以。你可以写「11 号建议我来问」，再写卡在哪儿、试过什么。\n\n${joinDiscord}`;
+        return `这一步我翻了手册也拿不准。要是卡在蟑蟑机的内置功能，可以到 ${feedbackForum} 搜搜同样的情况。没找到的话，就在这个区发帖问，还没弄清是不是 Bug 也可以。你可以写「11 号建议我来问」，再写卡在哪儿、试过什么。\n\n${joinDiscord}`;
     }
     if (!reply) throw new Error('模型没有返回答复正文，请点闪电重试。');
     return reply;

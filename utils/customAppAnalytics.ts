@@ -121,7 +121,7 @@ const WRITE_TARGET: Record<string, string> = {
     'bank.transaction': '银行收支',
     'life.record': '生活记录',
     'calendar.anniversary': '纪念日',
-    'feed.post': '哔哔动态',
+    'feed.post': '微博动态',
 };
 
 // 界面上把用户点出来的叫「手动」、App 自己发起的叫「自动」。

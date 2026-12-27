@@ -13,6 +13,7 @@ export interface BackButtonProps {
 const BackButton: React.FC<BackButtonProps> = ({ onClick, className = '', variant = 'plain', 'aria-label': ariaLabel = '返回' }) => (
     <button
         type="button"
+        data-back-button="true"
         onClick={onClick}
         aria-label={ariaLabel}
         className={`${variant === 'solid' ? 'p-2 rounded-full bg-white/75 text-slate-700 shadow-sm backdrop-blur-sm' : 'p-2 -ml-2 rounded-full hover:bg-black/5'} active:scale-90 transition-transform ${className}`}

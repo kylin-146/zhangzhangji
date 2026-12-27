@@ -20,7 +20,6 @@ import { confirmExportSafety } from '../utils/exportGuard';
 import { trackEvent } from '../utils/analytics';
 import { Check, ImageSquare, Sparkle, Trash, UploadSimple } from '@phosphor-icons/react';
 import AppIconEditor from '../components/appearance/AppIconEditor';
-import BootAnimationSettings from '../components/appearance/BootAnimationSettings';
 import FullscreenSettings from '../components/appearance/FullscreenSettings';
 import FontLibraryPanel from '../components/appearance/FontLibraryPanel';
 import { importFontFile, isSavedFontId } from '../utils/fontLibrary';
@@ -34,6 +33,7 @@ import { hasBeautyReceiveRequest,hasBeautyLibraryRequest } from '../utils/beauty
 import { useConfirmDialog } from '../hooks/useConfirmDialog';
 import Switch from '../components/os/Switch';
 import { getReducedBlurPreference, setReducedBlurPreference, useReducedBlur } from '../utils/blurPolicy';
+import DeviceAppearanceSection from '../components/appearance/DeviceAppearanceSection';
 
 const CustomIconImage: React.FC<{ value: string; alt: string; preserveOutline?: boolean }> = ({ value, alt, preserveOutline = false }) => {
     const url = useBlobRefUrl(value);
@@ -152,7 +152,7 @@ const DESKTOP_SKINS: DesktopSkinOption[] = [
   {
     id: 'homely',
     name: '居家',
-    desc: '小屋日常同步 · 面对面聊天 · 家园小手机',
+    desc: '小屋日常同步 · 面对面聊天 · 家园蟑蟑机',
     swatch: 'linear-gradient(90deg,#ebc2a1 0%,#f4dfcc 48%,#faf3e7 48%,#fffaf2 100%)',
     config: { skin: 'homely', wallpaper: 'linear-gradient(180deg,#faf3e7,#ebc2a1)', contentColor: '#695344' },
   },
@@ -958,44 +958,9 @@ const Appearance: React.FC = () => {
                     </div>
                 </section>
                 <section className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
-                    <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-1">动画与过场</h2>
-                    <p className="text-[10px] text-slate-400 mb-2">三项动画都默认开启，可以分别关闭；关闭加载动画后，超过 15 秒的卡死恢复提示仍会保留。</p>
+                    <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-1">显示与加载</h2>
+                    <p className="text-[10px] text-slate-400 mb-2">开屏动画和进入 App 的加载动画已移除，点击后直接进入；等待超过 15 秒时仍会显示卡死恢复提示。</p>
                     <div className="divide-y divide-slate-100">
-                        {([
-                            {
-                                key: 'bootAnimationEnabled' as const,
-                                title: '开机动画',
-                                description: '启动 SullyOS·糯米机 时的整机入场过场。',
-                            },
-                            {
-                                key: 'chatCharacterSwitchAnimationEnabled' as const,
-                                title: '聊天切换角色动画',
-                                description: '进入聊天或换角色时的头像登场过场。',
-                            },
-                            {
-                                key: 'appLoadingAnimationEnabled' as const,
-                                title: '进入 App 加载动画',
-                                description: 'App 首次加载较慢时显示的柔光等待画面。',
-                            },
-                        ]).map(option => {
-                            const enabled = theme[option.key] !== false;
-                            return (
-                                <div key={option.key} className="flex items-center gap-3 py-3">
-                                    <div className="min-w-0 flex-1">
-                                        <div className="text-xs font-bold text-slate-700">{option.title}</div>
-                                        <div className="mt-0.5 text-[10px] leading-relaxed text-slate-400">{option.description}</div>
-                                    </div>
-                                    <Switch
-                                        checked={enabled}
-                                        aria-label={option.title}
-                                        onChange={next => {
-                                            updateTheme({ [option.key]: next });
-                                            trackEvent('设置外观动画', { animation: option.key, enabled: next });
-                                        }}
-                                    />
-                                </div>
-                            );
-                        })}
                         {/* 存在本机而不是 theme 里：这是针对这台设备性能的选择，不随外观预设和备份带到别的设备。启用率进冷启动快照，这里不现场上报。 */}
                         <div className="flex items-center gap-3 py-3">
                             <div className="min-w-0 flex-1">
@@ -1312,6 +1277,8 @@ const Appearance: React.FC = () => {
                     )}
                 </section>
 
+                <DeviceAppearanceSection />
+
                 <FullscreenSettings />
 
                 {/* Status Bar Layout */}
@@ -1498,7 +1465,6 @@ const Appearance: React.FC = () => {
                             应用网络锁屏壁纸
                         </button>
                     </div>
-                <BootAnimationSettings theme={theme} updateTheme={updateTheme} />
                 </section>
 
                 {/* Page 2 Widget Images */}

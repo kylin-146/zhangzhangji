@@ -21,7 +21,7 @@ initial.posts.push({id:'preview-rant-post',authorId:'preview-b',accountId:'rant'
 function Preview(){
     const [feed,setFeed]=useState(initial);
     return <><style>{`*{box-sizing:border-box}html,body,#root{margin:0;min-height:100%;font-family:system-ui,sans-serif}body{background:#e8ebe3;color:#34483e}.preview-caption{max-width:420px;margin:24px auto 16px;padding:0 16px;font-size:12px;line-height:1.8}.preview-phone{max-width:420px;height:820px;max-height:88vh;margin:0 auto 24px;border-radius:24px;overflow:auto;scrollbar-width:none;box-shadow:0 12px 40px #223b2710}.preview-phone>.friend-feed{height:auto;min-height:100%}@media(max-width:480px){.preview-caption{margin:12px auto}.preview-phone{width:100%;border-radius:0;height:auto;max-height:none;margin:0;box-shadow:none}}`}</style>
-        <p className="preview-caption">哔哔 · 关系设置预览<br/>仅示例数据，可以修改开关和切换角色视角；不保存、不调用 API。</p>
+        <p className="preview-caption">微博 · 关系设置预览<br/>仅示例数据，可以修改开关和切换角色视角；不保存、不调用 API。</p>
         <div className="preview-phone"><section className="friend-feed" data-theme="island"><FriendFeedRelations feed={feed} characters={characters} user={{name:'小雨'} as UserProfile} initialOwner="preview-a" onChange={async change=>{
             setFeed(previous=>{const next=structuredClone(previous);if(change.kind==='follow')setFriendAccountFollow(next,change.sourceId,change.targetId,change.value);else(next.accountGraph!.known[change.viewerId] ||= {})[change.targetId]=change.value;return next;});
         }}/></section></div></>;

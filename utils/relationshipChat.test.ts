@@ -215,6 +215,65 @@ it('玩家确认的有向关系进入两侧对话指引，且优先于联系人�
     } finally { context.mockRestore(); api.mockRestore(); }
 });
 
+it('A11 旁观私聊默认只发一轮：两次模型请求，大纲只在系统指引，不发送玩家消息', async () => {
+    const context = vi.spyOn(ContextBuilder, 'buildCharacterRequest').mockImplementation(async (_, messages) => messages);
+    const bodies: any[] = [];
+    const responses = ['先走一段。\n[[Δ:0]]', '好，跟上。\n[[Δ:0]]'];
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return Response.json({ choices: [{ message: { content: responses.shift() } }] });
+    });
+    try {
+        const result = await runRealConversation({
+            a: { id: 'a', name: '甲' } as any, b: { id: 'b', name: '乙' } as any,
+            user: { name: '旁观者' } as any, api: { baseUrl: 'https://example.invalid', apiKey: 'mock', model: 'mock' },
+            affinityA: 0, affinityB: 0, existingDetail: '我: 之前说好周末出去\n对方: 嗯',
+            direction: '  讨论周末徒步  ',
+        });
+
+        // 不传 rounds 时只生成一轮：甲主动一次 + 乙回应一次。
+        expect(fetchSpy).toHaveBeenCalledTimes(2);
+        expect(bodies).toHaveLength(2);
+        for (const body of bodies) {
+            expect(body.model).toBe('mock');
+            expect(body.messages[0]).toMatchObject({ role: 'system' });
+            expect(body.messages[0].content).toContain('"讨论周末徒步"');
+            expect(body.messages.slice(1).every((m: any) => !String(m.content).includes('讨论周末徒步'))).toBe(true);
+        }
+
+        // 非系统消息只包含已确认的方向之外的双角色历史与收尾指令，没有玩家发言。
+        const instruction = '请按上述要求继续。';
+        const historyOf = (body: any) => body.messages
+            .filter((m: any) => m.role !== 'system' && m.content !== instruction)
+            .map((m: any) => String(m.content));
+        expect(historyOf(bodies[0])).toEqual(['之前说好周末出去', '嗯']);
+        expect(historyOf(bodies[1])).toEqual(['之前说好周末出去', '嗯', '先走一段。']);
+        expect(bodies.every(body => body.messages.filter((m: any) => m.role !== 'system')
+            .every((m: any) => !String(m.content).includes('旁观者')))).toBe(true);
+        expect(result.aDetail).toBe('我: 之前说好周末出去\n对方: 嗯\n我: 先走一段。\n对方: 好，跟上。');
+    } finally { context.mockRestore(); fetchSpy.mockRestore(); }
+});
+
+it('A11 大纲留空不会向模型注入方向指引，仍只生成一轮', async () => {
+    const context = vi.spyOn(ContextBuilder, 'buildCharacterRequest').mockImplementation(async (_, messages) => messages);
+    const bodies: any[] = [];
+    const responses = ['嗯。\n[[Δ:0]]', '好。\n[[Δ:0]]'];
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return Response.json({ choices: [{ message: { content: responses.shift() } }] });
+    });
+    try {
+        const result = await runRealConversation({
+            a: { id: 'a', name: '甲' } as any, b: { id: 'b', name: '乙' } as any,
+            user: { name: '旁观者' } as any, api: { baseUrl: 'https://example.invalid', apiKey: 'mock', model: 'mock' },
+            affinityA: 0, affinityB: 0, direction: '   ',
+        });
+        expect(fetchSpy).toHaveBeenCalledTimes(2);
+        expect(JSON.stringify(bodies)).not.toContain('玩家提供的聊天方向');
+        expect(result.aDetail).toBe('我: 嗯。\n对方: 好。');
+    } finally { context.mockRestore(); fetchSpy.mockRestore(); }
+});
+
 it('角色核心上下文读取玩家手动确认的双向关系', async () => {
     const core = await ContextBuilder.buildCoreContext(
         { id: 'relation-core', name: '甲', definedRelationships: { toPlayer: '恋人', fromPlayer: '朋友' } } as any,

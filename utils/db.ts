@@ -91,7 +91,7 @@ const DB_NAME = spaceDatabaseName('AetherOS_Data');
 // v67：两条并行线各自用掉了 v65/v66（A线: blob_assets + 生活记录；B线: room_plates 门牌 + digest_reports 消化日志），
 // 合并后统一推到 67——建表全部走幂等的 if(!contains)，任一侧的 v66 老库升级时都会补齐缺的那组表。
 // v68：character_groups 角色分组（神经链接"文件夹"，见 types.ts CharacterGroup）。
-// v69：见面·剧情条目与糯米机原生预设。正文继续复用 messages 表，避免再造会话存储。
+// v69：见面·剧情条目与蟑蟑机原生预设。正文继续复用 messages 表，避免再造会话存储。
 // v70：剧场面具箱（原创人物面具）；角色面具仍只存 characterId，不复制神经链接资料。
 // v71：角色小红书伪主页；发帖归属与可删除的自由活动日志分离。
 // v72: home projection reads only home-source rows, never scans private-chat history.
@@ -104,7 +104,7 @@ const DB_NAME = spaceDatabaseName('AetherOS_Data');
 // v79：自定义 App（custom_apps 已安装的包，custom_app_data 各 App 自己的键值数据，见 docs/custom-apps.md）。
 //      有的测试库在更早的版本号上就建了这两张表，所以建表和建索引都按「不存在才建」写，不看 oldVersion。
 // v80：自定义 App 的写入记录 custom_app_writes（每笔写入一行，按 appId 建索引，见 docs/custom-apps.md「写入记录与撤销」）。
-// v81：小手机虚拟账务，按用户空间隔离；不迁移原版银行日志为余额。
+// v81：蟑蟑机虚拟账务，按用户空间隔离；不迁移原版银行日志为余额。
 const DB_VERSION = 81;
 
 const STORE_CHARACTERS = 'characters';
@@ -162,7 +162,7 @@ const STORE_MED_PLANS = 'med_plans';              // 药盒计划（每天几点
 const STORE_LIFE_SETTINGS = 'life_record_settings'; // 生活记录设置单例（id='main'：周期长度/关注营养指标等）
 const STORE_WORKOUT_ROUTINES = 'workout_routines'; // 跟练动作本（视频抽帧/AI 拆解的动作清单与时长）
 const STORE_STORY_THEATERS = 'story_theaters';       // 见面·剧情条目（消息用 story-theater:${id}）
-const STORE_STORY_THEATER_PRESETS = 'story_theater_presets'; // 糯米机原生剧情预设
+const STORE_STORY_THEATER_PRESETS = 'story_theater_presets'; // 蟑蟑机原生剧情预设
 const STORE_STORY_THEATER_MASKS = 'story_theater_masks'; // 剧场原创人物面具
 const STORE_CUSTOM_APPS = 'custom_apps';           // 自定义 App：已安装的包（主键 id = manifest.id）
 const STORE_CUSTOM_APP_DATA = 'custom_app_data';   // 自定义 App 自己的键值数据（主键 [appId, key]）
@@ -313,7 +313,7 @@ function makeSpaceOpener(DB_NAME: string, watchLoss: boolean) {
         recordDatabaseOpen('open-timeout', openVersions);
         settled = true;
         if (dbPromise === promise) dbPromise = null;
-        reject(new Error('本地数据库连接超时，请关闭其他糯米机页面后重试；无需清理数据'));
+        reject(new Error('本地数据库连接超时，请关闭其他蟑蟑机页面后重试；无需清理数据'));
     }, 20_000);
 
     request.onerror = () => {
@@ -1363,7 +1363,7 @@ export const DB = {
     });
   },
 
-  savePhoneGeneration: async (charId: string, generation: PhoneGeneration, appName: string): Promise<void> => {
+  savePhoneGeneration: async (charId: string, generation: PhoneGeneration, appName: string, options?: { syncToChat?: boolean }): Promise<void> => {
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(['characters', STORE_MESSAGES, STORE_ASSETS], 'readwrite');
@@ -1377,7 +1377,7 @@ export const DB = {
           const existingIds = new Set(character.phoneState?.records?.map(record => record.id));
           committed = { ...generation, records: generation.records.filter(record => !existingIds.has(record.id)).map(record => ({ ...record })) };
           const persist = () => characters.put({ ...character, phoneState: mergePhoneGeneration(character.phoneState, committed) });
-          if (character.phoneState?.sendToChat === false || !committed.records.length) { persist(); return; }
+          if (options?.syncToChat === false || character.phoneState?.sendToChat === false || !committed.records.length) { persist(); return; }
           let remaining = committed.records.length;
           for (const record of committed.records) {
             const card = buildPhoneEvidenceChatCard(record, appName);
@@ -1854,12 +1854,50 @@ export const DB = {
     const db = await openDB();
     // 同 saveAsset：等事务真正落盘并把失败抛出去。发完 put 就返回的话，配额不足
     // （iOS Safari 常见）时写入静默丢失，「一键优化」还会照报「已转 N 张」。
+    // 这是“换成另一张图”的入口：只保留名称、链接、分类，旧的画面语义、内容哈希和
+    // 桌宠造型源都随旧图作废；只改地址的维护路径必须走 replaceEmojiSource。
     return new Promise((resolve, reject) => {
       const transaction = db.transaction(STORE_EMOJIS, 'readwrite');
       transaction.objectStore(STORE_EMOJIS).put({ name, url, categoryId });
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);
       transaction.onabort = () => reject(transaction.error || new Error('saveEmoji transaction aborted'));
+    });
+  },
+
+  /**
+   * 只改表情的图片来源（url / contentHash），在同一事务里读取最新记录后写回，
+   * 保留 semanticDescription、chibiSource、backupSourceUrl、builtIn 等无关字段。
+   * expectedUrl 不匹配时不写，避免覆盖用户刚换过的图。
+   */
+  replaceEmojiSource: async (
+    name: string,
+    patch: { url?: string; contentHash?: string | null },
+    expectedUrl?: string
+  ): Promise<void> => {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(STORE_EMOJIS, 'readwrite');
+      const store = transaction.objectStore(STORE_EMOJIS);
+      const request = store.get(name);
+      request.onsuccess = () => {
+        const record = request.result as Emoji | undefined;
+        if (!record || (expectedUrl !== undefined && record.url !== expectedUrl)) {
+          reject(new Error('原表情已变更，请重新选择'));
+          return;
+        }
+        const next = { ...record };
+        if (patch.url !== undefined) next.url = patch.url;
+        if (patch.contentHash !== undefined) {
+          if (patch.contentHash === null) delete next.contentHash;
+          else next.contentHash = patch.contentHash;
+        }
+        store.put(next);
+      };
+      request.onerror = () => reject(request.error);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error || new Error('replaceEmojiSource transaction aborted'));
     });
   },
 
@@ -1912,6 +1950,35 @@ export const DB = {
           store.put({ ...record, name: trimmed });
         };
         dupReq.onerror = () => reject(dupReq.error);
+      };
+      getReq.onerror = () => reject(getReq.error);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  },
+
+  /**
+   * 保存「看图起名」得到的画面语义。只改这一条表情记录，旧记录没有这个字段也照常读写；
+   * 空字符串删除描述，避免改完图后还沿用旧的画面含义。
+   */
+  saveEmojiDescription: async (name: string, description: string, expectedUrl?: string): Promise<void> => {
+    const value = description.trim().slice(0, 80);
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_EMOJIS, 'readwrite');
+      const store = tx.objectStore(STORE_EMOJIS);
+      const getReq = store.get(name);
+      getReq.onsuccess = () => {
+        const record = getReq.result as Emoji | undefined;
+        if (!record || (expectedUrl !== undefined && record.url !== expectedUrl)) {
+          reject(new Error('原表情已变更，请重新选择'));
+          return;
+        }
+        const next = { ...record };
+        if (value) next.semanticDescription = value;
+        else delete next.semanticDescription;
+        store.put(next);
       };
       getReq.onerror = () => reject(getReq.error);
       tx.oncomplete = () => resolve();
@@ -5358,7 +5425,7 @@ export const DB = {
           const state = parseFriendFeed(JSON.stringify(data.friendFeed));
           await DB.saveAsset(FRIEND_FEED_KEY, JSON.stringify(state));
       });
-      await runSection('哔哔图片', data.friendFeedMedia !== undefined, async () => {
+      await runSection('微博图片', data.friendFeedMedia !== undefined, async () => {
           const { FRIEND_FEED_KEY, parseFriendFeed } = await import('./friendFeed');
           const current = parseFriendFeed(await DB.getAsset(FRIEND_FEED_KEY));
           const state = applyFriendFeedMedia(current, data.friendFeedMedia!);

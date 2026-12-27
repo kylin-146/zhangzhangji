@@ -1,4 +1,5 @@
 import {requestBeautyLibrary} from '../../utils/beautyNavigation';
+import {useLocalBackHandler} from '../../hooks/useLocalBackHandler';
 import {AppID} from '../../types';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -239,6 +240,9 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
         setOpen(false);
     };
 
+    // 美化设置是盖在日记本上的一层；先收起它，不能把底下的返回按钮一起触发。
+    useLocalBackHandler(() => { closePanel(); return true; }, 40, open);
+
     const copyPrompt = async () => {
         if (await copyText(JOURNAL_AI_CSS_PROMPT)) {
             setCopied(true);
@@ -304,7 +308,7 @@ const JournalAppearanceButton: React.FC<JournalAppearanceButtonProps> = ({
                 content: css,
                 fileName,
                 mimeType: 'text/css;charset=utf-8',
-                shareTitle: 'SullyOS·糯米机 交换日记样式',
+                shareTitle: 'SullyOS·蟑蟑机 交换日记样式',
             });
             if (result === 'cancelled') return;
             addToast(result === 'shared' ? '已打开 CSS 分享面板' : '完整 CSS 已导出', 'success');

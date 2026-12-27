@@ -8,6 +8,7 @@ import { readableContextMemories } from './contextMemories';
 import { getCachedUserHolidayReminder, type UserHolidayConfig } from './userHolidays';
 import { getUserLocationContext } from './userLocation';
 import { playerRelationshipContext } from './definedRelationships';
+import { buildCharacterMedicalContext, buildUserMedicalContext } from './medical/context';
 
 import { CharacterProfile, UserProfile, DailySchedule, MountedWorldbook } from '../types';
 import { formatUserImpression, normalizeUserImpression } from './impression';
@@ -362,6 +363,7 @@ export const ContextBuilder = {
         user: UserProfile,
         worldbookMessages: WorldbookScanMessage[] = [],
         scene: WorldbookSceneId,
+        includeUser: boolean = true,
     ): {
         text: string;
         sharedWorldbookIds: Set<string>;
@@ -402,18 +404,22 @@ export const ContextBuilder = {
 
         // 3. 拼装共享场景文本
         let text = `[System: 群聊场景共享设定 (Group Scene)]\n`;
-        text += `（以下是群里所有角色都共同感知到的"舞台"——用户是谁、共有的世界设定。每位角色的个人卡、印象、记忆等仍在各自的"角色档案"块中保持完整。）\n\n`;
+        text += includeUser
+            ? `（以下是群里所有角色都共同感知到的"舞台"——用户是谁、共有的世界设定。每位角色的个人卡、印象、记忆等仍在各自的"角色档案"块中保持完整。）\n\n`
+            : `（以下是所有角色共同感知到的"舞台"——只有共有的世界设定，没有额外的玩家档案。每位角色的个人卡、印象、记忆等仍在各自的"角色档案"块中保持完整。）\n\n`;
 
-        text += `### 互动对象 (User)\n`;
-        text += `- 名字: ${user.name}\n`;
-        text += `- 设定/备注: ${user.bio || '无'}\n\n`;
+        if (includeUser) {
+            text += `### 互动对象 (User)\n`;
+            text += `- 名字: ${user.name}\n`;
+            text += `- 设定/备注: ${user.bio || '无'}\n\n`;
+        }
 
         if (worldviewIsShared) {
             text += `### 共有世界观 (Shared World Settings)\n${members[0].worldview!.trim()}\n\n`;
         }
 
         // 共有条目只写一次，{{char}} 换成挂了这条的几位成员（「阿澈、小白」）
-        const resolvedSharedBooks = resolveWorldbookEntries(filterWorldbooksForScene(sharedBooks, scene), worldbookMessages, '', user.name)
+        const resolvedSharedBooks = resolveWorldbookEntries(filterWorldbooksForScene(sharedBooks, scene), worldbookMessages, '', includeUser ? user.name : '')
             .map(entry => ({
                 ...entry,
                 content: expandWorldbookMacros(entry.content, wbMounts.get(entry.book.id)?.memberNames.join('、') || '', ''),
@@ -626,6 +632,8 @@ const renderCoreContext = async (
         memoryPalaceContext?: string,
         groupOptions?: {
             skipUserProfile?: boolean;
+            /** 无玩家/代入角色模式：角色核心档案中不注入当前用户关系、身份边界、印象或用户化身设定。 */
+            excludeUser?: boolean;
             skipWorldview?: boolean;
             skipWorldbookIds?: Set<string>;
             headerOverride?: string;
@@ -663,6 +671,7 @@ const renderCoreContext = async (
         },
     ): Promise<string> => {
         user = resolveCharacterUser(user, char);
+        const excludeUser = groupOptions?.excludeUser === true;
         let context = formatWorldbookSection(worldbookSections.beforeCharacter, '世界书 · 角色设定前');
         context += `${groupOptions?.headerOverride ?? '[System: Roleplay Configuration]'}\n\n`;
 
@@ -678,7 +687,7 @@ const renderCoreContext = async (
         // 统一在 buildCoreContext 注入，让所有调用方（私聊/查手机/人际关系/通话/约会…）都知道"现在"。
         // deferVolatile 时不在这里输出（时间精确到分钟、每轮都变，会打断 prompt 前缀缓存），
         // 改由调用方经 buildVolatileCoreState 放到消息数组末尾。
-        if (!layout?.deferVolatile) {
+        if (!layout?.deferVolatile && !excludeUser) {
             context += ContextBuilder.buildTimeAwarenessBlock(char, { ...timeOptions, userName: user.name });
         }
 
@@ -693,6 +702,9 @@ const renderCoreContext = async (
             context += `\n`;
         }
 
+        // 1c. 医院 App 的身体状况：和情绪 Buff 分开管理，只在这里注入当前状态。
+        context += buildCharacterMedicalContext(char.medical);
+
         // 2. 世界观 (Worldview) - New Centralized Logic
         if (char.worldview && char.worldview.trim() && !groupOptions?.skipWorldview) {
             context += `### 世界观与设定 (World Settings)\n${char.worldview}\n\n`;
@@ -704,10 +716,12 @@ const renderCoreContext = async (
 
         // 3. 用户画像 (User Profile)
         // 群聊场景下：用户画像已在共享场景块顶部，这里跳过避免重复
-        if (!groupOptions?.skipUserProfile) {
+        if (!groupOptions?.skipUserProfile && !excludeUser) {
             context += `### 互动对象 (User)\n`;
             context += `- 名字: ${user.name}\n`;
-            context += `- 设定/备注: ${user.bio || '无'}\n\n`;
+            context += `- 设定/备注: ${user.bio || '无'}\n`;
+            context += buildUserMedicalContext(user.medical, user.name);
+            context += '\n';
             if (timeOptions?.includeUserLocation && !timeOptions.skipTimeAwareness) {
                 context += await getUserLocationContext(user.name, char.id);
             }
@@ -717,18 +731,28 @@ const renderCoreContext = async (
             }
         }
 
-        context += playerRelationshipContext(char, user.name);
+        if (!excludeUser) {
+            context += playerRelationshipContext(char, user.name);
+            // 本轮用户身份钢印：关系背景里经常同时出现多个角色，必须明确区分“当前用户”和“其他角色”。
+            // 这里不列其他角色的名字（当前上下文拿不到完整角色表），但把不可混淆的规则写在最靠近用户档案的位置。
+            context += `### 对话身份边界（必须遵守）
+- 你是「${char.name}」。
+- 当前对话用户是「${user.name}」。
+- 资料中出现的其他角色都是独立的人，不是你，也不是「${user.name}」；不要把其他角色的名字、经历、称呼或关系当成当前用户的身份。
 
-        // 家园背景由所有入口共用，未设置时不注入。
-        context += buildHomeDefinitionContext(char.homeDefinition, user.name);
-        context += buildHomePetContext(char.home3D);
+`;
 
-        if (groupOptions?.skipUserProfile && char.userPersona) {
-            context += `### 我所认识的同一个用户\n称呼：${user.name}\n${user.bio}\n\n`;
+            // 家园背景由所有入口共用，未设置时不注入。
+            context += buildHomeDefinitionContext(char.homeDefinition, user.name);
+            context += buildHomePetContext(char.home3D);
+
+            if (groupOptions?.skipUserProfile && char.userPersona) {
+                context += `### 我所认识的同一个用户\n称呼：${user.name}\n${user.bio}\n\n`;
+            }
         }
         // 4. [NEW] 印象档案 (Private Impression)
         // 这是角色对用户的私密看法，只有角色知道
-        const imp = normalizeUserImpression(char.impression);
+        const imp = excludeUser ? null : normalizeUserImpression(char.impression);
         if (imp) {
             context += `### [私密档案: 我眼中的${user.name}] (Private Impression)\n`;
             context += `(注意：以下内容是你内心对TA的真实看法，不要直接告诉用户，但要基于这些看法来决定你的态度。)\n`;
@@ -951,6 +975,8 @@ function buildGroupWorldbookRequest<T extends ContextMessage>(input: {
     scanMessages?: WorldbookScanMessage[];
     render: (slots: { before: string; after: string }, history: T[]) => T[];
     scene: WorldbookSceneId;
+    /** 无玩家/代入角色模式：仍使用成员世界书，但不把用户名字替换进宏。 */
+    includeUser?: boolean;
 }) {
     const books = new Map<string, { book: MountedWorldbook; owners: CharacterProfile[] }>();
     for (const member of input.members) {
@@ -963,7 +989,7 @@ function buildGroupWorldbookRequest<T extends ContextMessage>(input: {
     }
     const entries = [...books.values()].flatMap(({ book, owners }) => {
         const names = owners.map(owner => owner.name).join('、');
-        return resolveWorldbookEntries([book], input.scanMessages ?? input.history, names, input.user.name).map(entry => ({
+        return resolveWorldbookEntries([book], input.scanMessages ?? input.history, names, input.includeUser === false ? '' : input.user.name).map(entry => ({
             ...entry, content: '[世界书归属：' + names + '；仅用于这些角色]\n' + entry.content,
         }));
     }).sort((a, b) => a.order - b.order);

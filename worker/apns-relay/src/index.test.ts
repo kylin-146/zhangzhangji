@@ -68,7 +68,7 @@ describe('apns-relay 转发', () => {
             'content-type': 'application/json',
         });
         expect(sentPayload(fetch)).toEqual({
-            aps: { alert: { title: '糯米机', body: '收到一条新消息' }, sound: 'default', 'mutable-content': 1 },
+            aps: { alert: { title: '蟑蟑机', body: '收到一条新消息' }, sound: 'default', 'mutable-content': 1 },
             amsg: 'AQID',
         });
     });

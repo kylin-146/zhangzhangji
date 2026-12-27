@@ -330,6 +330,26 @@ async function applyCommand(
             await tx.add({ id, kind: 'property', data: property });
             return { type: 'property-purchased', property, postings: [debit, { kind: 'system', reason: 'property-sale', deltaCents: amountCents }] };
         }
+        case 'sell-property': {
+            const { propertyId, actor, buyer, payment, amountCents, toChannel } = command;
+            requireId(propertyId);
+            requireAmount(amountCents);
+            requireOwner(actor);
+            requireOwner(buyer);
+            if (sameOwner(actor, buyer)) throw new EconomyError('invalid_input', '买方与卖方须为不同主体');
+            const sellerAccount = { owner: actor, channel: toChannel };
+            requireAccount(sellerAccount);
+            const id = `property:${propertyId}`;
+            const current = await readRecord(tx, id, 'property');
+            if (!current) throw new EconomyError('property_not_found', '找不到此房产的产权记录');
+            if (!sameOwner(current.owner, actor)) throw new EconomyError('not_authorized', '只有产权人可以出售');
+            const charge = await chargeAccount(tx, buyer, payment, amountCents);
+            const debit = await postWallet(tx, charge.account, -amountCents);
+            const credit = await postWallet(tx, sellerAccount, amountCents);
+            const property: PropertyOwnership = { ...current, owner: buyer, payment: charge, amountCents, purchasedSequence: sequence };
+            await tx.put({ id, kind: 'property', data: property });
+            return { type: 'property-resold', property, postings: [debit, credit] };
+        }
         case 'deposit-savings':
         case 'withdraw-savings':
         case 'accrue-savings': {
@@ -422,6 +442,21 @@ async function applyCommand(
             const card = { ...current, status: 'revoked' as const };
             await tx.put({ id: `card:${cardId}`, kind: 'card', data: card });
             return { type: 'card-revoked', card, postings: [] };
+        }
+        case 'pay-service': {
+            const { actor, payment, serviceId, serviceName, category, amountCents, note } = command;
+            requireId(serviceId);
+            if (typeof serviceName !== 'string' || !serviceName.trim()) throw new EconomyError('invalid_input', '服务名称不能为空');
+            requireAmount(amountCents);
+            if (payment?.kind === 'order-proxy') throw new EconomyError('invalid_input', '服务缴费不支持订单代付');
+            const charge = await chargeAccount(tx, actor, payment, amountCents);
+            const debit = await postWallet(tx, charge.account, -amountCents);
+            return {
+                type: 'service-paid', serviceId, serviceName: serviceName.trim().slice(0, 100),
+                ...(category ? { category } : {}), payment: charge, amountCents,
+                ...(note !== undefined ? { note } : {}),
+                postings: [debit, { kind: 'system', reason: 'service-income', deltaCents: amountCents }],
+            };
         }
         default:
             throw new EconomyError('invalid_input', '未知账务操作');

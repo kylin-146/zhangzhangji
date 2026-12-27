@@ -17,6 +17,7 @@ import { sumMoney, roundMoney } from '../utils/format';
 import { useLocalDateKey } from '../hooks/useLocalDateKey';
 import { useAppShortcut } from '../utils/appShortcutLaunch';
 import { useConfirmDialog } from '../hooks/useConfirmDialog';
+import { useLocalBackHandler } from '../hooks/useLocalBackHandler';
 import { trackEvent } from '../utils/analytics';
 import { ContextBuilder } from '../utils/context';
 import { loadCharacterContextMessages } from '../utils/chatContextRange';
@@ -78,6 +79,17 @@ export default function BankApp() {
     const [dollhouse, setDollhouse] = useState<DollhouseState>({ rooms: [], activeRoomId: null });
     const [activeTab, setActiveTab] = useState<Tab>('game');
     const [staffRoom, setStaffRoom] = useState(false);
+    const lastMainTabRef = useRef<Tab>('game');
+    useEffect(() => {
+        if (activeTab !== 'manage') lastMainTabRef.current = activeTab;
+    }, [activeTab]);
+    // 店务是设置类页面，休息室是店务里的一层：返回先逐层收起，不直接退出存钱罐。
+    const goBack = (): boolean => {
+        if (staffRoom) { setStaffRoom(false); return true; }
+        if (activeTab === 'manage') { setActiveTab(lastMainTabRef.current); return true; }
+        return false;
+    };
+    useLocalBackHandler(goBack, 30);
     const [orderId, setOrderId] = useState('');
     const [serving, setServing] = useState<{ orderId: string; dishId: string }>();
     const [category, setCategory] = useState<'cake' | 'drink' | 'coffee'>('cake');
@@ -516,7 +528,7 @@ export default function BankApp() {
             style={posterStyle(studio?.posterTheme)}
         >
             <header className="cafe-head" data-statusbar-tone={studio?.posterTheme === 'band' || studio?.posterTheme === 'felt' ? 'dark' : 'light'}>
-                <button className="cafe-back" onClick={() => activeTab === 'manage' && staffRoom ? setStaffRoom(false) : closeApp()} aria-label={activeTab === 'manage' && staffRoom ? '返回店务' : '返回桌面'}>
+                <button className="cafe-back" onClick={() => { if (!goBack()) closeApp(); }} aria-label={activeTab === 'manage' && staffRoom ? '返回店务' : activeTab === 'manage' ? '返回上一页' : '返回桌面'}>
                     <CaretLeft size={18} weight="bold" />返回
                 </button>
                 <strong>{state.shop.shopName}</strong>

@@ -120,7 +120,7 @@ export function ReceiptPaper({ name, memo, children, caption, tone = 'dark', edi
                 <span className="shrink-0 receipt-muted">×1</span>
               </div>
               <div className="flex items-baseline gap-1.5">
-                <span className="shrink-0"><span className="receipt-muted mr-1">002</span>糯米机续命电力</span>
+                <span className="shrink-0"><span className="receipt-muted mr-1">002</span>蟑蟑机续命电力</span>
                 <span className="flex-1 border-b border-dotted receipt-border mb-0.5"></span>
                 <span className="shrink-0 receipt-muted">MAX</span>
               </div>

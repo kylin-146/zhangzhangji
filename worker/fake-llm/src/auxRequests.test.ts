@@ -40,9 +40,9 @@ it.each(MARKERS)('%s 的标记还在 %s 里', (_kind, file, marker) => {
     expect(repo(file)).toContain(marker);
 });
 
-it('哔哔刷新那条标记拼在模板串里，分两段核对', () => {
+it('微博刷新那条标记拼在模板串里，分两段核对', () => {
     const src = repo('utils/friendFeedEmotion.ts');
-    expect(src).toContain('## 参与哔哔（${source === \'refresh\' ? \'用户主动刷新');
+    expect(src).toContain('## 参与微博（${source === \'refresh\' ? \'用户主动刷新');
 });
 
 it('每类辅助请求都登记了至少一个标记', () => {
@@ -112,7 +112,7 @@ describe('默认回复过得了 App 的真实解析器', () => {
         expect(validateDreamResponse(completion(reply('dream'))).fragments.length).toBeGreaterThan(0);
         expect(JSON.parse(AUX_KINDS.dream.reply('archetype 字段必须为 "ocean"')).archetype).toBe('ocean');
     });
-    it('哔哔刷新：解析成「这轮不动作」', () => {
+    it('微博刷新：解析成「这轮不动作」', () => {
         expect(readDedicatedFriendFeedResponse(completion(reply('friend-feed')))).toBeNull();
     });
     it('心象翻译：每个 segment id 各回一条', () => {

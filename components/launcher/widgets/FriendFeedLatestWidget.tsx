@@ -1,7 +1,7 @@
 /**
- * 哔哔新动态：好友圈最新的几条动态，抬头右边是给你的回复里还没看的条数。
+ * 微博新动态：好友圈最新的几条动态，抬头右边是给你的回复里还没看的条数。
  * 2×2 一条，4×2 两条，4×4 四条；每条是作者、时间、摘录，有本机图片时带第一张的小图（远程图片不显示，桌面不联网）。
- * 点击打开哔哔。
+ * 点击打开微博。
  */
 import React from 'react';
 import { AppID } from '../../../types';
@@ -44,10 +44,10 @@ const FriendFeedLatestWidget: React.FC<LauncherWidgetProps> = ({ size, editing, 
 
     if (!posts.length) {
         return (
-            <WidgetCard kind={KIND} size={size} label="哔哔新动态" editing={editing} onClick={open}
+            <WidgetCard kind={KIND} size={size} label="微博新动态" editing={editing} onClick={open}
                 className="flex flex-col gap-2 p-3.5">
                 {header}
-                {digest && <WidgetPlaceholder className="flex-1 flex items-center">还没有动态，去哔哔看看</WidgetPlaceholder>}
+                {digest && <WidgetPlaceholder className="flex-1 flex items-center">还没有动态，去微博看看</WidgetPlaceholder>}
             </WidgetCard>
         );
     }

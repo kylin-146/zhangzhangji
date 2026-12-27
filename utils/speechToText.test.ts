@@ -178,7 +178,7 @@ describe('speechToText WAV encoding & provider transcription', () => {
       const { default: elevenLabsSttHandler } = await import('../api/elevenlabs/stt');
 
       const tmpRaw = '/tmp/sully_stt_live_test.wav';
-      const spokenPrompt = '你好，我是糯米机的语音通话测试，今天天气真不错，语音转文字测试成功。';
+      const spokenPrompt = '你好，我是蟑蟑机的语音通话测试，今天天气真不错，语音转文字测试成功。';
       execSync(`say -v Tingting -o ${tmpRaw} --data-format=LEF32@48000 "${spokenPrompt}"`);
       const buf = readFileSync(tmpRaw);
       unlinkSync(tmpRaw);

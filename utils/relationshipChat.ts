@@ -9,6 +9,7 @@ import { injectMemoryPalace } from './memoryPalace/pipeline';
 import { DB } from './db';
 import { safeResponseJson } from './safeApi';
 import { phoneTranscriptToText } from './phoneTranscript';
+import { normalizeMessageContent } from './messageFormat';
 import type { ApiCallMeta } from './apiCallLog';
 import { characterRelationshipContext } from './definedRelationships';
 
@@ -269,7 +270,11 @@ async function recentContextText(
     return msgs
         .map(m => {
             const who = m.role === 'system' ? '系统记录' : m.role === 'user' ? userName : selfLabel;
-            const body = m.type === 'text' ? m.content : `[${m.type}]`;
+            // 好友圈/论坛互动在私聊时间线里是卡片消息；只显示 [friend_feed_card] 会让角色
+            // 看过却答不出实际评论。和 ChatApp、记忆总结共用同一套可读文本。
+            const body = m.type === 'text'
+                ? m.content
+                : normalizeMessageContent(m, selfLabel, userName) || `[${m.type}]`;
             return `${who}: ${body}`;
         })
         .join('\n');
@@ -455,7 +460,7 @@ ${recentA}
 
 ### [人际关系 · 私聊「${b.name}」]
 ${directionHint}你是「${a.name}」。你正在用手机和「${b.name}」私聊，这是你日常的社交往来。${characterRelationshipContext(a, b)}
-⚠️ 分清人：「${b.name}」是**另一个独立的人**，**不是**用户「${user.name}」。上面那段只是你和「${user.name}」的背景；别把「${b.name}」当成「${user.name}」，也别把只属于「${user.name}」的称呼、昵称、记忆、关系硬套到「${b.name}」身上。${
+⚠️ 分清人：「${b.name}」是**另一个独立的人**，**不是**用户「${user.name}」。上面那段只是你和「${user.name}」的背景；别把「${b.name}」当成「${user.name}」，也别把只属于「${user.name}」的称呼、昵称、记忆、关系硬套到「${b.name}」身上。本场私聊只有「${a.name}」和「${b.name}」参与；用户「${user.name}」是旁观者，不在对话里，不要向「${user.name}」发言或把「${user.name}」当作对话对象。${
             p.bNote ? `
 
 【机主对「${b.name}」的备注 —— 这是已确立的事实/关系背景；若与上方玩家确认的关系冲突，以玩家确认的关系为准】：
@@ -524,7 +529,7 @@ ${recentB}
 
 ### [人际关系 · 「${a.name}」私聊你]
 ${directionHint}你是「${b.name}」。「${a.name}」正在用手机私聊你。${characterRelationshipContext(b, a)}
-⚠️ 分清人：「${a.name}」是**另一个独立的人**，**不是**用户「${user.name}」。上面那段只是你和「${user.name}」的背景；别把「${a.name}」当成「${user.name}」，也别把只属于「${user.name}」的称呼、昵称、记忆、关系硬套到「${a.name}」身上。${
+⚠️ 分清人：「${a.name}」是**另一个独立的人**，**不是**用户「${user.name}」。上面那段只是你和「${user.name}」的背景；别把「${a.name}」当成「${user.name}」，也别把只属于「${user.name}」的称呼、昵称、记忆、关系硬套到「${a.name}」身上。本场私聊只有「${b.name}」和「${a.name}」参与；用户「${user.name}」是旁观者，不在对话里，不要向「${user.name}」发言或把「${user.name}」当作对话对象。${
             p.aNote ? `
 
 【机主对「${a.name}」的备注 —— 这是已确立的事实/关系背景；若与上方玩家确认的关系冲突，以玩家确认的关系为准】：

@@ -5,7 +5,7 @@ import JSZip from 'jszip';
 import { BEAUTY_MAX_BYTES, validateBeautyMetadata, validateBeautyPackage } from './beautyShareContract';
 import { readBeautyPackage, normalizeBeautyPackage } from './beautyShareClient';
 
-const metadata = { name: '月光', credit: '作者', platforms: ['糯米机美化群'], contact: '', allowRemix: false, allowRedistribute: true, exportVersion: 'v3.10', bugFeedback: 'welcome', message: '' };
+const metadata = { name: '月光', credit: '作者', platforms: ['蟑蟑机美化群'], contact: '', allowRemix: false, allowRedistribute: true, exportVersion: 'v3.10', bugFeedback: 'welcome', message: '' };
 const pack = { type: 'sully_appearance_preset', version: 1, name: '月光', theme: { primaryColor: '#fff' } };
 const file = (content: BlobPart, name: string) => new File([content as any], name) as unknown as globalThis.File;
 describe('美化分享格式边界', () => {

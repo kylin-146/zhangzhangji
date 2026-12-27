@@ -71,7 +71,7 @@ export function FeedbackInvitationDialog({ onClose }: { onClose: () => void }) {
                 }}>
                 <div className="sully-repo-tape" aria-hidden="true" />
                 <div className="sully-repo-scroll">
-                    <header className="sully-repo-topline"><span>糯米机 · 作者来信</span><span aria-hidden="true">一张小纸条 ↗</span></header>
+                    <header className="sully-repo-topline"><span>蟑蟑机 · 作者来信</span><span aria-hidden="true">一张小纸条 ↗</span></header>
                     <div className="sully-repo-hero">
                         <div>
                             <span className="sully-repo-aside">（悄悄探头）</span>
@@ -92,14 +92,14 @@ export function FeedbackInvitationDialog({ onClose }: { onClose: () => void }) {
                         </svg>
                     </div>
                     <div id="feedback-invitation-body" className="sully-repo-copy">
-                        <p>你的小手机里，最近发生了什么？</p>
+                        <p>你的蟑蟑机里，最近发生了什么？</p>
                         <p>欢迎在 <strong>小红书 / DC 社区</strong> 晒晒使用体验。喜欢的小功能、和角色发生的趣事，都想看看！几句话、几张图就很好。</p>
                         <div className="sully-repo-note">
                             <span className="sully-repo-note-label">作者的更新动力</span>
-                            <p>原来真的有人在玩<br />我做的小手机啊 <span aria-hidden="true">:)</span></p>
+                            <p>原来真的有人在玩<br />我做的蟑蟑机啊 <span aria-hidden="true">:)</span></p>
                             <span className="sully-repo-note-star" aria-hidden="true">✳</span>
                         </div>
-                        <p className="sully-repo-closing">糯米机是免费项目。你愿意分享的每一份真实 repo，都是让我继续更新的一点动力。</p>
+                        <p className="sully-repo-closing">蟑蟑机是免费项目。你愿意分享的每一份真实 repo，都是让我继续更新的一点动力。</p>
                         {/* iOS 包不带打赏入口：打赏须走应用内购买（docs/ios-package.md）。 */}
                         {packageHas('tipping') && <section className="sully-repo-support" aria-label="打赏 Sully">
                             <h3>也可以打赏 Sully</h3>

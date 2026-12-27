@@ -340,7 +340,7 @@ const WorldbookApp: React.FC = () => {
         if (result === 'cancelled') return;
         const verb = result === 'shared' ? '已调起分享' : '已导出';
         addToast(`${verb}「${category}」共 ${books.length} 条`, 'success');
-        trackEvent('导出分组为标准世界书', { 格式: '糯米机 v1' });
+        trackEvent('导出分组为标准世界书', { 格式: '蟑蟑机 v1' });
     };
 
     const requestDelete = async (e: React.MouseEvent, book: Worldbook) => {
@@ -1220,9 +1220,9 @@ const WorldbookApp: React.FC = () => {
                         <WarningCircle size={28} weight="fill" />
                     </div>
                     <p className="text-center leading-6">
-                        请注意，如果导入的不是您的作品，请确定该世界书的作者允许该世界书用于免费小手机。
+                        请注意，如果导入的不是您的作品，请确定该世界书的作者允许该世界书用于免费蟑蟑机。
                     </p>
-                    <p className="text-xs leading-5">糯米机或酒馆的世界书 JSON、糯米机世界书分享图会按原文件导入词条。</p>
+                    <p className="text-xs leading-5">蟑蟑机或酒馆的世界书 JSON、蟑蟑机世界书分享图会按原文件导入词条。</p>
                     <p className="text-xs leading-5">TXT、DOCX 每个文件读入一条正文。请在编辑页填写标题，设置所属世界书和触发规则后保存。</p>
                 </div>
             </Modal>

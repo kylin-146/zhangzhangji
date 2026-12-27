@@ -6,8 +6,8 @@
  * - 攻略进度：一局几十 KB，按 charId_lastPlayedAt 索引倒着取这个角色最近的一局，只读这一条。
  * - 记忆便利贴：置顶的走 charId_pinnedUntil 索引只取没过期的那几条；没有置顶时在 charId 索引上
  *   count 一下、按小时种子 advance 到某一条，只读到挑中的那条为止。
- * - 哔哔新动态：整份数据是一行 JSON，摘要存在同一行里。行本身还是要读出来（IndexedDB 不能只读一个字段），
- *   省掉的是整份解析校验和读全部角色。缺摘要时按哔哔自己的读法完整读一次，算好写回。
+ * - 微博新动态：整份数据是一行 JSON，摘要存在同一行里。行本身还是要读出来（IndexedDB 不能只读一个字段），
+ *   省掉的是整份解析校验和读全部角色。缺摘要时按微博自己的读法完整读一次，算好写回。
  * - API 用量：调用记录表里和整份记录并排存一条按天汇总，写记录的同一个事务里更新。缺汇总时让记录重写一遍补上。
  */
 import { DB, openDB, API_USAGE_DAILY_ID, WIDGET_DIGEST_INDEX, courseWidgetDigest, gameWidgetDigest, type ApiUsageDay, type CourseWidgetDigest, type GameWidgetDigest } from '../db';
@@ -144,7 +144,7 @@ export async function readMemoryNote(charId: string, now: number): Promise<Memor
 
 const EMPTY_FEED_DIGEST: FriendFeedWidgetDigest = { v: 1, unread: 0, posts: [] };
 
-/** 哔哔的摘要。正常情况下写哔哔时已经算好；缺了就完整读一次、算好写回同一行。 */
+/** 微博的摘要。正常情况下写微博时已经算好；缺了就完整读一次、算好写回同一行。 */
 export async function readFriendFeedDigest(): Promise<FriendFeedWidgetDigest> {
     const db = await openDB();
     const row = await new Promise<{ id: string; data?: string; widgetDigest?: unknown } | undefined>((resolve, reject) => {
@@ -162,7 +162,7 @@ export async function readFriendFeedDigest(): Promise<FriendFeedWidgetDigest> {
         const tx = db.transaction('assets', 'readwrite');
         const store = tx.objectStore('assets');
         const current = store.get(FRIEND_FEED_KEY);
-        // 期间哔哔被别处改过就不写，下次写哔哔时自然带上新摘要
+        // 期间微博被别处改过就不写，下次写微博时自然带上新摘要
         current.onsuccess = () => { if (current.result && current.result.data === row.data) store.put({ ...current.result, widgetDigest: digest }); };
         tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
     });

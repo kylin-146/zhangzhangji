@@ -630,7 +630,7 @@ const VRWorldApp: React.FC = () => {
             <div className="vr-world-scroll relative flex-1 overflow-y-auto vr-reader-scroll px-4 z-10" style={{ paddingTop: '1rem', paddingBottom: `calc(1rem + ${VR_SAFE_BOTTOM})` }}>
                 {loading && <p role="status" className="px-5 py-2 text-center text-xs text-white/40">正在读取本地书库与动态，其他功能可先使用。</p>}
                 {loadError.length > 0 && <div role="alert" className="px-5 py-3 text-center text-xs text-white/70">
-                    {loadError.join('、')}读取未完成，请重试；持续失败时请关闭其他糯米机页面后重新打开。无需清理记忆或角色数据。
+                    {loadError.join('、')}读取未完成，请重试；持续失败时请关闭其他蟑蟑机页面后重新打开。无需清理记忆或角色数据。
                     <button className="ml-3 underline" onClick={() => void reloadAll()}>重新载入</button>
                 </div>}
                 {loading && tab === 'library' ? (

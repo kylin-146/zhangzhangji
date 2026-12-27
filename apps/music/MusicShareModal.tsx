@@ -37,7 +37,7 @@ export default function MusicShareModal({ song, characters, userName, addToast, 
         try {
             await shareSongToFriendFeed(userName, song);
             trackEvent('分享歌曲', { destination: 'feed', result: 'success' });
-            addToast('已分享到哔哔公共广场', 'success');
+            addToast('已分享到微博公共广场', 'success');
         } catch (cause) { trackEvent('分享歌曲', { destination: 'feed', result: 'failed' }); setError(cause instanceof Error ? cause.message : '动态分享失败'); }
         finally { setBusy(''); }
     };
@@ -56,7 +56,7 @@ export default function MusicShareModal({ song, characters, userName, addToast, 
             </section>
             <section className="space-y-2">
                 <h4 className="text-xs font-bold text-slate-500">分享到朋友圈</h4>
-                <button type="button" disabled={!!busy} onClick={() => void shareToFeed()} className="w-full rounded-xl bg-sky-50 px-3 py-3 text-sm font-bold text-sky-700 disabled:opacity-50">{busy === 'feed' ? '分享中…' : '分享到哔哔公共广场'}</button>
+                <button type="button" disabled={!!busy} onClick={() => void shareToFeed()} className="w-full rounded-xl bg-sky-50 px-3 py-3 text-sm font-bold text-sky-700 disabled:opacity-50">{busy === 'feed' ? '分享中…' : '分享到微博公共广场'}</button>
                 <p className="text-xs leading-relaxed text-slate-400">分享会生成一条本地动态，不会上传音频文件；分享给角色会发送一张歌曲卡片，不会自动加入角色歌单。</p>
             </section>
         </div>

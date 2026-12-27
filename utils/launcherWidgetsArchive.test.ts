@@ -1,5 +1,5 @@
 /**
- * 桌面组件「档案」一组：记忆便利贴、哔哔新动态、学习进度、冒险进度、攻略进度、API 用量。
+ * 桌面组件「档案」一组：记忆便利贴、微博新动态、学习进度、冒险进度、攻略进度、API 用量。
  * - 读法（fake-indexeddb 上真跑）：只读要显示的那一点，缺摘要的旧数据能补上，结果与「整表读再挑」一致。
  * - 纯函数：挑选、截句、按天汇总的边界。
  * - 组件：每个尺寸的静态预览同步出内容；喂毒药串时私人数据不进属性。
@@ -171,11 +171,11 @@ describe('记忆便利贴', () => {
     });
 });
 
-describe('哔哔新动态：摘要和整份数据存在同一行', () => {
+describe('微博新动态：摘要和整份数据存在同一行', () => {
     const post = (id: string, createdAt: number, over: Partial<FriendPost> = {}): FriendPost => ({
         id, authorId: 'npc1', authorName: `作者${id}`, text: `内容${id}`, createdAt, circleId: 'public', audienceIds: [], comments: [], ...over,
     });
-    it('写哔哔时顺手写摘要：最新 4 条、本机图、未读回复数', async () => {
+    it('写微博时顺手写摘要：最新 4 条、本机图、未读回复数', async () => {
         await mutateFriendFeed(state => {
             state.posts.push(post('p1', 1), post('p2', 2, { images: [{ url: 'blobref:img_1', thumbnail: 'blobref:img_1' } as any] }));
             state.posts.push(post('p3', 3), post('p4', 4), post('p5', 5));
@@ -270,7 +270,7 @@ describe('老用户升级到 v75', () => {
 });
 
 describe('热路径守卫：摘要齐全时不读记录本身', () => {
-    it('课程、跑团只走索引键；哔哔不解析整份、不读角色；API 用量不读整份记录', async () => {
+    it('课程、跑团只走索引键；微博不解析整份、不读角色；API 用量不读整份记录', async () => {
         await rawClear('courses');
         await DB.saveCourse(course('c'));
         await DB.saveGame(game('g', 1));
@@ -322,7 +322,7 @@ describe('纯函数', () => {
         const day = new Date(2026, 0, 2, 12).getTime();
         expect(apiUsageByDay([{ timestamp: day, ok: true, outputLimit: true }])['2026-01-02'].failures).toBe(1);
     });
-    it('哔哔条数随尺寸', () => {
+    it('微博条数随尺寸', () => {
         expect([friendFeedPostsForSize(2, 2), friendFeedPostsForSize(4, 2), friendFeedPostsForSize(4, 4)]).toEqual([1, 2, 4]);
     });
 });

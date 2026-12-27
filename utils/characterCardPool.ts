@@ -1,4 +1,5 @@
 import { DB } from './db';
+import { buildRolePortraitPrompt, defaultRoleAppearance, readRoleAppearance } from './roleAppearance';
 
 export const CARD_POOL_ASSET = 'xiaoshouji_character_card_pool_v1';
 export type PoolCard = {
@@ -49,25 +50,63 @@ export function setCardMedia(state: PoolState, cardId: string, patch: Pick<PoolC
 }
 
 export type GenerationConfig = { endpoint: string; apiKey: string; model: string };
+export const CARD_POOL_MODELS_ASSET = 'xiaoshouji_character_card_pool_models_v1';
+export type CardPoolModelSettings = { image: GenerationConfig; video: GenerationConfig };
+const emptyGenerationConfig = (): GenerationConfig => ({ endpoint: '', apiKey: '', model: '' });
+const cleanGenerationConfig = (value: any): GenerationConfig => ({
+  endpoint: typeof value?.endpoint === 'string' ? value.endpoint.trim() : '',
+  apiKey: typeof value?.apiKey === 'string' ? value.apiKey.trim() : '',
+  model: typeof value?.model === 'string' ? value.model.trim() : '',
+});
+export const emptyCardPoolModelSettings = (): CardPoolModelSettings => ({ image: emptyGenerationConfig(), video: emptyGenerationConfig() });
+export function parseCardPoolModelSettings(raw: string | null): CardPoolModelSettings {
+  if (!raw) return emptyCardPoolModelSettings();
+  try {
+    const value = JSON.parse(raw);
+    return { image: cleanGenerationConfig(value?.image), video: cleanGenerationConfig(value?.video) };
+  } catch { return emptyCardPoolModelSettings(); }
+}
+export const readCardPoolModelSettings = async () => parseCardPoolModelSettings(await DB.getAsset(CARD_POOL_MODELS_ASSET) ?? null);
+export const saveCardPoolModelSettings = async (config: CardPoolModelSettings) => DB.saveAsset(CARD_POOL_MODELS_ASSET, JSON.stringify(config));
 async function videoDataUrl(blob: Blob): Promise<string> {
   if (!['video/mp4', 'video/webm'].includes(blob.type) || blob.size > 16 * 1024 * 1024 || blob.size === 0) throw new Error('视频格式或大小暂不支持（限 16 MB）。');
   return new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error('保存视频失败。')); reader.readAsDataURL(blob); });
 }
-const endpoint = (config: GenerationConfig, path: 'images/generations' | 'videos') => {
+const apiBase = (config: GenerationConfig) => {
   const url = new URL(config.endpoint);
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))) throw new Error('模型地址需使用 HTTPS。');
+  return url;
+};
+const endpoint = (config: GenerationConfig, path: 'images/generations' | 'videos') => {
+  const url = apiBase(config);
   url.pathname = `${url.pathname.replace(/\/$/, '')}/${path}`;
   return url;
 };
+/** 只读探测模型列表，确认地址、密钥和网络是否可用；不触发付费生成。 */
+export async function testCardPoolModelConnection(config: GenerationConfig, signal?: AbortSignal): Promise<{ modelIds: string[] }> {
+  if (!config.endpoint.trim() || !config.apiKey.trim() || !config.model.trim()) throw new Error('请先填写模型地址、密钥和模型 ID。');
+  const url = apiBase(config);
+  url.pathname = `${url.pathname.replace(/\/$/, '')}/models`;
+  const response = await fetch(url, { headers: { Authorization: `Bearer ${config.apiKey.trim()}` }, signal });
+  if (!response.ok) throw new Error(`模型连接失败（${response.status}），请检查地址、密钥和模型。`);
+  let payload: any = null;
+  try { payload = await response.json(); } catch { /* 有些服务不返回 JSON；状态码成功也算连接成功 */ }
+  const modelIds = Array.isArray(payload?.data)
+    ? payload.data.map((item: any) => typeof item?.id === 'string' ? item.id : '').filter(Boolean)
+    : [];
+  return { modelIds };
+}
 const headers = (config: GenerationConfig) => ({ Authorization: `Bearer ${config.apiKey}`, 'Content-Type': 'application/json' });
 async function responseJson(response: Response) {
   if (!response.ok) throw new Error(`模型请求失败（${response.status}）`);
   return response.json();
 }
 export async function generateCardImage(card: PoolCard, config: GenerationConfig, signal?: AbortSignal): Promise<string> {
+  const appearance = await readRoleAppearance(card.characterId).catch(() => defaultRoleAppearance());
+  const built = buildRolePortraitPrompt({ name: card.name, description: '' }, appearance, `竖版人物收藏卡插画，设定：${card.description}。画面不含文字。`);
   const result = await responseJson(await fetch(endpoint(config, 'images/generations'), {
     method: 'POST', headers: headers(config), signal,
-    body: JSON.stringify({ model: config.model, prompt: `竖版人物收藏卡插画，人物：${card.name}。设定：${card.description}。画面不含文字。`, size: '1024x1536' }),
+    body: JSON.stringify({ model: config.model, prompt: built.prompt, size: '1024x1536' }),
   }));
   const image = result?.data?.[0]?.url || (result?.data?.[0]?.b64_json && `data:image/png;base64,${result.data[0].b64_json}`);
   if (!validMedia(image)) throw new Error('模型没有返回可用的卡面。');

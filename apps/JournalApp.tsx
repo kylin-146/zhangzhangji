@@ -20,6 +20,7 @@ import { trackEvent } from '../utils/analytics';
 import JournalAppearanceButton, { JournalAppearanceStyle } from '../components/journal/JournalAppearanceEditor';
 import JournalThemeArtwork from '../components/journal/JournalThemeArtwork';
 import { useConfirmDialog } from '../hooks/useConfirmDialog';
+import { useLocalBackHandler } from '../hooks/useLocalBackHandler';
 import BackButton from '../components/os/BackButton';
 
 
@@ -99,6 +100,11 @@ const JournalApp: React.FC = () => {
 
     const [mode, setMode] = useState<'select' | 'calendar' | 'write'>('select');
     const [selectedChar, setSelectedChar] = useState<CharacterProfile | null>(null);
+    useEffect(() => {
+        if (!selectedChar) return;
+        const current = characters.find(character => character.id === selectedChar.id);
+        if (current && current !== selectedChar) setSelectedChar(current);
+    }, [characters, selectedChar]);
     const [journalGroupId, setJournalGroupId] = useState<string>(GROUP_FILTER_ALL); // 选日记本页的分组筛选
     const [diaries, setDiaries] = useState<DiaryEntry[]>([]);
     const [currentEntry, setCurrentEntry] = useState<DiaryEntry | null>(null);
@@ -756,6 +762,19 @@ ${charPart}
             setArchivingId(null);
         }
     };
+
+    // 交换日记的返回层级：贴纸面板/选中的贴纸 → 回到日记列表 → 回到日记本选择。
+    useLocalBackHandler(() => {
+        if (mode === 'calendar') {
+            setMode('select');
+            return true;
+        }
+        if (mode !== 'write') return false;
+        if (showStickerPanel) { setShowStickerPanel(false); return true; }
+        if (selectedStickerId) { setSelectedStickerId(null); return true; }
+        setMode('calendar');
+        return true;
+    }, 30);
 
     // --- Renderers ---
 

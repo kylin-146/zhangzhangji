@@ -7,15 +7,15 @@ import {defaultFriendFeedSettings, DEFAULT_FRIEND_FEED_PROMPT, DEFAULT_FRIEND_NP
 import type {PreferenceSection} from './FriendFeedSettingsMenu';
 import {IS_IOS_PACKAGE} from '../utils/iosPackage';
 
-export default function FriendFeedPreferences({value, onChange, disabled, embedded = false, characters = [], groups = [], section}: {
-    value: FriendFeedSettings; onChange: (next: FriendFeedSettings) => void; disabled: boolean; embedded?: boolean; characters?: CharacterProfile[]; groups?: CharacterGroup[]; section: PreferenceSection;
+export default function FriendFeedPreferences({value, onChange, disabled, embedded = false, weiboOnly = false, characters = [], groups = [], section}: {
+    value: FriendFeedSettings; onChange: (next: FriendFeedSettings) => void; disabled: boolean; embedded?: boolean; weiboOnly?: boolean; characters?: CharacterProfile[]; groups?: CharacterGroup[]; section: PreferenceSection;
 }) {
     const [confirmingAction, setConfirmingAction] = useState<null | 'npcPrompt' | 'all'>(null);
     useEffect(() => { setConfirmingAction(null); }, [section]);
     const change = (patch: Partial<FriendFeedSettings>) => onChange({...value, ...patch});
     return <div className="ff-preferences">
         {section === 'appearance' && <section className="ff-preferences-section" aria-label="外观与阅读">
-        {embedded ? <p className="friend-feed-home-theme">小屋手机使用森间手记。其他主题可在桌面哔哔中切换。</p> : <fieldset className="friend-feed-theme-options" disabled={disabled}><legend>界面主题</legend>
+        {embedded ? <p className="friend-feed-home-theme">小屋手机使用森间手记。</p> : weiboOnly ? <p className="friend-feed-home-theme">当前版本使用微博界面。</p> : <fieldset className="friend-feed-theme-options" disabled={disabled}><legend>界面主题</legend>
             <div>{([
                 ['island', '森间手记', '奶油纸与薄荷绿'],
                 ['moments', IS_IOS_PACKAGE ? '白底留言' : '微信朋友圈', '熟悉的头像与留言'],
@@ -59,7 +59,9 @@ export default function FriendFeedPreferences({value, onChange, disabled, embedd
         <p className="friend-feed-settings-hint">用户评论保存后立即调用一次对话 API，由角色或路人接话；帖主私聊会收到评论记录。失败直接显示错误，不后台重试、不等主 API。每次评论会产生模型用量。</p>
         <label className="ff-toggle-row"><span>让路人也来串场<small>世界书 NPC 或陌生网友；首页刷新目标 2～5 条新动态，评论可有 3～6 位路人接话</small></span><input type="checkbox" checked={value.npcEnabled} disabled={disabled}
             onChange={e => change({npcEnabled: e.target.checked})}/></label>
-        <label className="ff-setting-field">哔哔提示词<textarea value={value.interactionPrompt} disabled={disabled} rows={5} maxLength={3000}
+        <label className="ff-toggle-row"><span>角色自动串门<small>打开微博时，只从双方可见且已设置亲近／友好关系的动态里选一条，每 24 小时最多调用一次角色 API；失败当天不自动重试。默认关闭。</small></span><input type="checkbox" checked={value.autoVisitsEnabled} disabled={disabled}
+            onChange={e => change({autoVisitsEnabled: e.target.checked})}/></label>
+        <label className="ff-setting-field">微博提示词<textarea value={value.interactionPrompt} disabled={disabled} rows={5} maxLength={3000}
             placeholder={DEFAULT_FRIEND_FEED_PROMPT} onChange={e => change({interactionPrompt: e.target.value})}/></label>
         <p className="friend-feed-settings-hint">控制发动态和评论的语气、互动偏好。所有角色共用这份风格提示词，也可规定首页的话题与内容偏好。留空使用默认风格。保存后从下一次生成起生效。</p>
         <details className="ff-disclosure ff-npc-prompt"><summary><span>路人提示词</span><CaretDown size={16} aria-hidden="true"/></summary>

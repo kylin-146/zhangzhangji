@@ -4,6 +4,7 @@ export enum AppID {
   Settings = 'settings',
   Character = 'character',
   Chat = 'chat',
+  WeChat = 'wechat',
   RoleChat = 'role_chat',
   Wallet = 'wallet',
   Relationships = 'relationships',
@@ -22,9 +23,11 @@ export enum AppID {
   Journal = 'journal',
   Schedule = 'schedule',
   Room = 'room',
+  Cooking = 'cooking', // 独立做饭，与小小窝共用家园菜品记录
   CheckPhone = 'check_phone',
   DesktopPet = 'desktop_pet',
   FriendFeed = 'friend_feed',
+  Forum = 'forum', // 论坛 — 独立板块论坛，角色后台发帖也落在这里
   Social = 'social',
   Study = 'study',
   FAQ = 'faq',
@@ -52,8 +55,15 @@ export enum AppID {
   CustomApp = 'custom_app', // 自定义 App 的运行页 — 没有自己的图标，由 openCustomApp(id) 打开（docs/custom-apps.md）
   AppManager = 'app_manager', // 应用管理 — 安装、停用、卸载自定义 App 的唯一入口（docs/custom-apps.md）
   LifeRecord = 'life_record', // 生活记录 — 独立全景日历与日常健康轻打卡（饮食/锻炼跟练/饮水/睡眠/生理期/药盒/待办/记账）
-  XiaoshoujiLive = 'xiaoshouji_live', // 小手机直播
-  XiaoshoujiDining = 'xiaoshouji_dining', // 小手机一起吃饭
+  Hospital = 'hospital', // 医院 — 医生/上帝视角诊疗、疾病与住院
+  XiaoshoujiLive = 'xiaoshouji_live', // 蟑蟑机直播
+  XiaoshoujiDining = 'xiaoshouji_dining', // 蟑蟑机一起吃饭
+  Meituan = 'meituan', // 美团外卖
+  Taobao = 'taobao', // 淘宝 / 网购
+  Stickers = 'stickers', // 表情包 App
+  Farm = 'pixel_farm', // 像素农场
+  Wardrobe = 'wardrobe', // 衣柜
+  GameHall = 'game_hall', // 游戏大厅 — 海龟汤 / 谁是卧底 / 剧本杀 / AI 文游
 }
 
 export interface SystemLogContext {
@@ -794,6 +804,35 @@ export interface CharacterBuff {
   description?: string;  // 用户可读的简短说明（给用户看的，不是给AI的）
 }
 
+/** 医院 App 的疾病/受伤/怀孕状态；与情绪 Buff 分开维护，避免情绪重算时丢失。 */
+export interface MedicalCondition {
+  id: string;
+  diseaseId: string;
+  name: string;
+  severity: 'mild' | 'moderate' | 'severe';
+  startedAt: number;
+  source: 'ai' | 'doctor' | 'god' | 'random' | 'self';
+  sourceEventId?: string;
+  note?: string;
+  /** 已收入住院部时的入院时间；出院后条件会被移到病历记录。 */
+  hospitalized?: boolean;
+  admittedAt?: number;
+  /** 已开始/完成治疗；未治疗的疾病保持为空。 */
+  treatedAt?: number;
+  expectedEndAt?: number;
+  /** 久拖或反复误诊会转为慢性病；恢复后清除。 */
+  chronic?: boolean;
+  /** 慢性病下一次可能复发的起始时间。 */
+  nextEpisodeAt?: number;
+  recurrenceCount?: number;
+}
+
+export interface MedicalState {
+  conditions: MedicalCondition[];
+  lastCheckAt?: number;
+  updatedAt?: number;
+}
+
 // 实时上下文配置 - 让AI角色感知真实世界
 export interface RealtimeConfig {
     userHolidays?: import('./utils/userHolidays').UserHolidayConfig;
@@ -1161,6 +1200,10 @@ export interface PhoneEvidence {
     value?: string;
     /** 人际关系系统：本条记录归属的联系人（phoneState.contacts 里的 id） */
     contactId?: string;
+    /** 由捡手机 AI 动作写入时，记录真实来源，避免和主 App 数据脱节。 */
+    source?: 'pickup' | 'check' | string;
+    sourceApp?: 'xhs' | 'moments' | 'chat' | 'diary' | 'task' | string;
+    sourceId?: string;
 }
 
 /**
@@ -1440,15 +1483,27 @@ export interface NovelProtagonist {
     description: string;
 }
 
+export interface NovelSegmentVariant {
+    id: string;
+    content: string;
+    createdAt: number;
+    source?: 'initial' | 'regenerate' | 'edit';
+    prompt?: string;
+    directiveIds?: string[];
+}
+
 export interface NovelSegment {
     id: string;
-    role?: 'writer' | 'commenter' | 'analyst'; 
-    type: 'discussion' | 'story' | 'analysis'; 
+    role?: 'writer' | 'commenter' | 'analyst' | 'director'; 
+    type: 'discussion' | 'story' | 'analysis' | 'directive'; 
     authorId: string; 
     content: string;
     timestamp: number;
     focus?: string; 
     targetSegId?: string;
+    /** AI 正文的多版本；content 始终镜像当前 activeVariantId 的正文。 */
+    variants?: NovelSegmentVariant[];
+    activeVariantId?: string;
     meta?: {
         tone?: string;
         suggestion?: string;
@@ -1469,6 +1524,11 @@ export interface NovelBook {
     collaboratorIds: string[]; 
     protagonists: NovelProtagonist[];
     segments: NovelSegment[];
+    /** 每次 AI 续写的正文字数范围；缺省按 400–800 字。 */
+    generationWordRange?: {
+        min: number;
+        max: number;
+    };
     createdAt: number;
     lastActiveAt: number;
 }
@@ -2621,7 +2681,7 @@ export interface StoryTheaterPresetDocument {
     assistantPrefill?: string;
 }
 
-/** 糯米机专属剧情预设。导入器只接受 sullyos.story-preset，不兼容其它应用格式。 */
+/** 蟑蟑机专属剧情预设。导入器只接受 sullyos.story-preset，不兼容其它应用格式。 */
 export interface StoryTheaterPreset {
     id: string;
     name: string;
@@ -3221,15 +3281,51 @@ export interface MemoryPalaceWaterlineConfig {
   bufferThreshold?: number;
 }
 
+export type CharacterPortraitKind = 'avatar' | 'bust' | 'fullBody' | 'detail';
+export type CharacterVisualSlot = 'avatar' | 'phone' | 'meet' | 'weibo' | 'moments' | 'room';
+export interface CharacterVisualBinding {
+  url: string;
+  kind: CharacterPortraitKind;
+  sourceAssetId?: string;
+}
+export interface WeChatChatSettings {
+    /** 本轮回复最少句数；开启后才约束。 */
+    minReplySentencesEnabled?: boolean;
+    minReplySentences?: number;
+    /** 本轮回复最多句数；开启后才约束。 */
+    maxReplySentencesEnabled?: boolean;
+    maxReplySentences?: number;
+    /** 开启后整轮回复一起显示，不再逐条停顿。 */
+    sendAllAtOnce?: boolean;
+    /** 自定义打字速度（倍率）；关闭时保持默认节奏。 */
+    typingSpeedCustom?: boolean;
+    typingSpeedScale?: number;
+    /** 自动回复等待秒数；只影响已经开启自动回复的聊天。 */
+    autoReplyDelaySeconds?: number;
+}
+
+export interface WeChatExperienceSettings {
+  scene?: Partial<Record<'onlineAction' | 'npcLink' | 'autoRoleChat' | 'privateToGroup' | 'phoneFollowsChat' | 'offlineInvitation' | 'sendCard' | 'subtext', boolean>> & { npcMode?: 'merged' | 'independent' };
+  autonomy?: Partial<Record<'ownSchedule' | 'userSchedule' | 'videoCall' | 'emojiReaction' | 'forumPost' | 'innerVoice' | 'takeout' | 'keyboardSensing' | 'socialCircle' | 'musicShare' | 'momentsDm' | 'blockPlayer' | 'lockConversation', boolean>>;
+  relationship?: { friendGate?: boolean; allowBlock?: boolean; allowLock?: boolean };
+  interaction?: Partial<Record<'enabled' | 'fire' | 'bigFire' | 'hot' | 'boat' | 'ship' | 'bond' | 'roleAware', boolean>>;
+}
+
 export interface CharacterProfile {
+  /** 本机微信场景、行为、好友与互动权限，不随角色卡分享。 */
+  wechatExperienceSettings?: WeChatExperienceSettings;
   /** 本用户空间手动确认的关系。玩家设定优先于联系人好感或模型推断；角色卡不分享。 */
   definedRelationships?: {
     toPlayer?: string;
     fromPlayer?: string;
     characters?: Record<string, string>;
   };
+  /** 微信聊天输出设置。只保存在本机角色上，不随角色卡分享。 */
+  wechatChatSettings?: WeChatChatSettings;
   /** Include sent stickers in private dialogue as pictures or vision descriptions. */
   stickerVision?: boolean;
+  /** 表情包 App 指定的固定表情组；存在时该角色聊天只能用这一组。 */
+  fixedStickerGroupId?: string;
   userPersona?: import('./utils/userPersona').CharacterUserPersona;
   /** Local default for this character's dialogue; absent means follow Settings. Never shared in cards. */
   dialogueApi?: DialogueApiConfig;
@@ -3371,6 +3467,8 @@ export interface CharacterProfile {
   videoAvatarWardrobe?: Array<NonNullable<CharacterProfile['videoAvatar']>>;
   /** Which character visual the tactile companion desktop should render. */
   companionAvatar?: CompanionAvatarConfig;
+  /** 神经链接立绘按 App 绑定；未绑定的位置继续使用原有头像/见面立绘字段。 */
+  visualBindings?: Partial<Record<CharacterVisualSlot, CharacterVisualBinding>>;
   /**
    * 视频通话舞台的自定义背景：`blobref:<id>` 令牌（本地图片，存 IndexedDB
    * blob_assets，备份令牌原样进包、二进制走 blobs/* 旁路）或 http(s) 图床直链。
@@ -3613,6 +3711,8 @@ export interface CharacterProfile {
   dateLeaveReminder?: { enabled: boolean; delayMinutes?: number };
   activeBuffs?: CharacterBuff[];
   buffInjection?: string;   // 注入到systemPrompt的叙事型情绪底色描述
+  /** 医院 App 的疾病/住院状态；不随角色卡分享。 */
+  medical?: MedicalState;
   emotionConfig?: {
     enabled: boolean;
     /** 旧版按角色存的情绪 API，不再读写；情绪 API 只认全局 apiConfig.emotionApi。
@@ -3920,6 +4020,8 @@ export interface UserProfile {
     name: string;
     avatar: string;
     bio: string;
+    /** 医院 App 中玩家自己的疾病/住院状态。 */
+    medical?: MedicalState;
     /** 分角色聊天头像（档案 App 设置）：charId → 头像（http(s) URL 或 data:image）。
      *  私聊里「你」的头像取 perCharAvatars[charId] || avatar（上面的整体头像作宏观默认）；
      *  群聊/其他场合仍用整体头像。删角色留下的孤儿键无害，读取端永远按当前 charId 取。 */
@@ -4526,6 +4628,8 @@ export interface SocialPost {
     bgStyle?: string;
     authorType?: 'user' | 'character' | 'stranger';
     authorCharId?: string;
+    /** 查手机等角色代互动留下的点赞记录，避免同一角色重复增加点赞数。 */
+    likedByCharIds?: string[];
 }
 
 export interface SubAccount {
@@ -4607,6 +4711,13 @@ export interface QuizSession {
 }
 
 export type GameTheme = 'fantasy' | 'cyber' | 'horror' | 'modern';
+/**
+ * TRPG 参与方式：
+ * - self：玩家本人入队（旧存档默认）
+ * - none：无玩家，只有角色参与，玩家旁观并推进
+ * - character：玩家不额外入队，只代入 controlledCharId 指定的角色
+ */
+export type GamePlayerMode = 'self' | 'none' | 'character';
 
 export interface GameActionOption {
     label: string;
@@ -4617,6 +4728,8 @@ export interface GameLog {
     id: string;
     role: 'gm' | 'player' | 'character' | 'system';
     speakerName?: string;
+    /** 玩家代入角色模式里，这条玩家行动由哪个角色发出 */
+    controlledCharId?: string;
     content: string;
     timestamp: number;
     diceRoll?: {
@@ -4644,6 +4757,10 @@ export interface GameSession {
     theme: GameTheme;
     worldSetting: string;
     playerCharIds: string[];
+    /** 旧存档没有该字段，按 self 处理 */
+    playerMode?: GamePlayerMode;
+    /** playerMode === 'character' 时玩家代入的角色 */
+    controlledCharId?: string;
     logs: GameLog[];
     status: {
         location: string;
@@ -4695,6 +4812,8 @@ export interface Emoji {
     /** Original link retained when a personal backup replaces a cached URL with a local blob. */
     backupSourceUrl?: string;
     contentHash?: string;
+    /** 「看图起名」识别出的画面语义，只帮助模型按图意选表情；真正换图后由替换路径清空。 */
+    semanticDescription?: string;
     builtIn?: boolean;
     name: string;
     url: string;
@@ -5024,6 +5143,8 @@ export interface GuidebookEndCard {
 export interface GuidebookSession {
     id: string;
     charId: string;
+    /** 角色+角色模式：担任玩家侧的另一个角色；不填表示玩家本人。 */
+    playerCharId?: string;
     initialAffinity: number;
     currentAffinity: number;
     maxRounds: number;
@@ -5082,6 +5203,9 @@ export interface XhsOwnedPost {
     collects?: number;
     commentCount?: number;
     shareCount?: number;
+    /** 查手机里的角色互动留下的去重标记。 */
+    likedByCharIds?: string[];
+    commentedByCharIds?: string[];
 }
 
 export interface XhsFreeRoamSession {

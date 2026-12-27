@@ -343,7 +343,7 @@ const NeteaseProfilePage: React.FC<Props> = ({ onBack, onOpenPlayer, onOpenSearc
   // ⚠️ 所有 hooks 必须在这个 early-return **之前** 声明完。
   if (profileLoading) return (
     <div className="flex flex-col h-full">
-      <MizuHeader title="My Cloud" onBack={onBack} />
+      <MizuHeader title="我的" onBack={onBack} />
       <p role="status" className="m-auto text-sm" style={{ color: C.muted }}>正在读取网易云账号…</p>
     </div>
   );
@@ -367,7 +367,7 @@ const NeteaseProfilePage: React.FC<Props> = ({ onBack, onOpenPlayer, onOpenSearc
       <div className="flex flex-col h-full relative"
         style={{ background: `linear-gradient(180deg, #ffffff 0%, ${C.bg} 50%, ${C.bgDeep} 100%)` }}>
         <BokehBg />
-        <MizuHeader title="My Cloud" onBack={onBack} />
+        <MizuHeader title="我的" onBack={onBack} />
         <div className="relative z-10 flex-1 overflow-y-auto pb-24 px-3 pt-3 shizuku-scrollbar">
           {/* 本地专辑卡 */}
           {localAlbumSongs.length > 0 && (
@@ -428,7 +428,7 @@ const NeteaseProfilePage: React.FC<Props> = ({ onBack, onOpenPlayer, onOpenSearc
       style={{ background: `linear-gradient(180deg, #ffffff 0%, ${C.bg} 50%, ${C.bgDeep} 100%)` }}>
       <BokehBg />
       <MizuHeader
-        title="My Cloud"
+        title="我的"
         onBack={onBack}
         right={
           <div className="flex items-center gap-1">
@@ -826,3 +826,4 @@ const StatCell: React.FC<{ label: string; value: number }> = ({ label, value }) 
 );
 
 export default NeteaseProfilePage;
+

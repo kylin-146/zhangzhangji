@@ -1,6 +1,5 @@
 
 import React from 'react';
-import { FloatingSettingsContext } from '../../utils/settingsNavigation';
 import { useLocalBackHandler } from '../../hooks/useLocalBackHandler';
 import { useModalOpenMarker } from '../../utils/modalOpenMarker';
 
@@ -18,8 +17,8 @@ interface ModalProps {
 }
 
 const Modal: React.FC<ModalProps> = ({ isOpen, title, onClose, children, footer, className = '', scrollFade = true }) => {
-    const floating = React.useContext(FloatingSettingsContext);
-    useLocalBackHandler(() => { onClose(); return true; }, 40, isOpen && !!floating);
+    // 模态框本身就是一层：返回先关掉它，不能穿透去点背后的返回按钮或退出 App。
+    useLocalBackHandler(() => { onClose(); return true; }, 40, isOpen);
     useModalOpenMarker(isOpen);
     const bodyRef = React.useRef<HTMLDivElement>(null);
     const [moreBelow, setMoreBelow] = React.useState(false);

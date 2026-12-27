@@ -16,6 +16,10 @@ import { collectSARLocalBackup, restoreSARLocalBackup } from './vrWorld/sarBacku
 import { sarCollectionEntries } from './vrWorld/sarCollection';
 import {defaultFriendFeedSettings} from './friendFeedSettings';
 import { removeSharedBlob } from './sharedBlobPool';
+import { A10_SETTINGS_KEY } from './a10Activity';
+import { CUSTOM_PROPERTY_PREFIX } from './xiaoshoujiPropertyStore';
+import { HOUSING_INTENT_PREFIX, HOUSING_STORY_PREFIX } from './xiaoshoujiPropertiesRecords';
+import { FORUM_STORAGE_KEY } from './forum';
 
 const feed = (image = 'blobref:picture'): FriendFeedState => ({version:1, circles:[], posts:[{
     id:'post', authorId:'user', authorName:'我', text:'新的日常', createdAt:123,
@@ -195,5 +199,61 @@ describe('October release: Settings backup categories', () => {
         expect(isActivityTextAsset('font_library_sample')).toBe(false);
         expect(exportActivityTextAsset({ id: 'font_library_sample', data: '{}' })).toBeUndefined();
         expect(isActivityTextAsset('friend_feed_api')).toBe(true);
+    });
+});
+
+const activityStateRows = () => [
+    { id: A10_SETTINGS_KEY, data: JSON.stringify({ 'char-a': { v: 1, contactName: '角色', activeHours: { start: '07:00', end: '23:00' } } }) },
+    { id: CUSTOM_PROPERTY_PREFIX + 'city-custom-house', data: JSON.stringify({ id: 'city-custom-house', city: '杭州', area: '西湖', name: '小屋', description: '自己添加的房源', priceCents: 100 }) },
+    { id: HOUSING_INTENT_PREFIX + 'event-1', data: JSON.stringify({ eventId: 'event-1', characterId: 'char-a', propertyId: 'city-custom-house', status: 'purchased' }) },
+    { id: HOUSING_STORY_PREFIX + 'command-1', data: JSON.stringify({ commandId: 'command-1', propertyId: 'city-custom-house', narrative: '买下小屋' }) },
+    { id: FORUM_STORAGE_KEY, data: JSON.stringify({ version: 1, boards: [], posts: [{ id: 'post-1', title: '论坛记录' }] }) },
+    { id: 'xiaoshouji_secondhand_v1_listing-1', data: JSON.stringify({ id: 'listing-1', title: '二手上架' }) },
+];
+
+describe('A10/房源/购房记录的活动文字分类', () => {
+    it('把 A10 设置、自定义房源、购房决定和成交故事纳入活动文字，并保留论坛/二手上架分类', () => {
+        for (const row of activityStateRows()) {
+            expect(isActivityTextAsset(row.id)).toBe(true);
+            expect(exportActivityTextAsset(row)?.id).toBe(row.id);
+        }
+        expect(isActivityTextAsset(A10_SETTINGS_KEY + '_other')).toBe(false);
+        expect(isActivityTextAsset(CUSTOM_PROPERTY_PREFIX.slice(0, -1))).toBe(false);
+        expect(isActivityTextAsset('xiaoshouji_housing_v10')).toBe(false);
+    });
+
+    it.each(['text_only', 'full'] as const)('%s 单空间备份包含并恢复这些记录', async mode => {
+        const records = activityStateRows();
+        for (const row of records) await DB.saveAsset(row.id, row.data);
+        let restored: Record<string, unknown>;
+        if (mode === 'text_only') {
+            await DB.saveAsset('wallpaper', 'blobref:excluded-image');
+            const zip = new JSZip();
+            const textStore = await streamBackupArrayStore(zip, 'assets', 'activityTextAssets', {
+                transform: exportActivityTextAsset,
+                acceptKey: id => typeof id !== 'string' || (isActivityTextAsset(id) && id !== 'friend_feed_v1'),
+            });
+            restored = await archive({ collaborationBackupMode: 'text_only' }, zip, { activityTextAssets: textStore });
+        } else {
+            restored = await archive({ collaborationBackupMode: 'full', assets: await DB.getRawStoreData('assets') });
+        }
+        await clearAssets();
+        await DB.importFullData(restored as any);
+        for (const row of records) expect(await DB.getAsset(row.id)).toBe(row.data);
+        if (mode === 'text_only') expect(await DB.getAsset('wallpaper')).toBeNull();
+    });
+
+    it('旧媒体备份不把 A10 设置、房源、购房记录、论坛或二手上架行当作系统资源覆盖', async () => {
+        const records = activityStateRows();
+        for (const row of records) await DB.saveAsset(row.id, row.data);
+        await DB.importFullData({
+            collaborationBackupMode: 'media_only',
+            assets: [
+                ...records.map(row => ({ id: row.id, data: '旧媒体包:' + row.id })),
+                { id: 'legacy_system_media', data: '媒体补丁' },
+            ],
+        } as any);
+        for (const row of records) expect(await DB.getAsset(row.id)).toBe(row.data);
+        expect(await DB.getAsset('legacy_system_media')).toBe('媒体补丁');
     });
 });

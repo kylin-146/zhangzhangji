@@ -2,7 +2,7 @@ import {afterEach,describe,it,expect,vi} from 'vitest';
 import {parseBeautyCatalog,shuffleCatalog,validateCatalogCover} from './beautyCatalogContract';
 import {loadBeautyCatalog,loadCatalogPreview,sameCatalogTerms} from './beautyCatalogClient';
 import {validateBeautyMetadata} from './beautyShareContract';
-const metadata={name:'月光',credit:'作者',platforms:['糯米机美化群'],contact:'',allowRemix:false,allowRedistribute:false,exportVersion:'test',bugFeedback:'welcome' as const,message:'',allowPublicListing:true};
+const metadata={name:'月光',credit:'作者',platforms:['蟑蟑机美化群'],contact:'',allowRemix:false,allowRedistribute:false,exportVersion:'test',bugFeedback:'welcome' as const,message:'',allowPublicListing:true};
 const revision='a'.repeat(32),code='S-1234567890AB';
 const entry={code,revision,sha256:'b'.repeat(64),bytes:100,kind:'chat-decoration' as const,metadata,categories:['chat','whitebox'],file:`items/${code}/${revision}.json`,cover:`items/${code}/${revision}.webp`};
 afterEach(()=>vi.unstubAllGlobals());

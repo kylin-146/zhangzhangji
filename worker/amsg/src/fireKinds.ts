@@ -20,6 +20,7 @@ import { CLOUD_GEN_KIND } from '../../../utils/amsgCloudGenJob';
 import { plateConsolidateHandler } from './plateFire';
 import { cloudGenHandler } from './cloudGenFire';
 import { reproductionHandler } from './reproduction';
+import { A10_KIND, a10ActivityHandler } from './a10Activity';
 
 /** client_state 的写入口（value 传 null 即删除该 key）。 */
 export type KindWriteState = (
@@ -124,6 +125,7 @@ export const FIRE_KIND_HANDLERS: Record<string, FireKindHandler> = Object.assign
     [PLATE_CONSOLIDATE_KIND]: plateConsolidateHandler,
     [CLOUD_GEN_KIND]: cloudGenHandler,
     diagnostic: reproductionHandler,
+    [A10_KIND]: a10ActivityHandler,
   },
 );
 

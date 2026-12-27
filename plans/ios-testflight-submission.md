@@ -1,8 +1,8 @@
 # iOS TestFlight 提审材料
 
-App Store Connect → 糯米机 → TestFlight 里要填的内容，照抄即可。取舍与依据见 [`docs/ios-package.md`](../docs/ios-package.md)。
+App Store Connect → 蟑蟑机 → TestFlight 里要填的内容，照抄即可。取舍与依据见 [`docs/ios-package.md`](../docs/ios-package.md)。
 
-App Store Connect 里的 App 名称是「Sully · 糯米机」（商店名称全局唯一），手机主屏显示的仍是「糯米机」。
+App Store Connect 里的 App 名称是「Sully · 蟑蟑机」（商店名称全局唯一），手机主屏显示的仍是「蟑蟑机」。
 
 ## 提交前
 
@@ -22,7 +22,7 @@ App Store Connect 里的 App 名称是「Sully · 糯米机」（商店名称全
 ### Beta App Description
 
 ```
-糯米机是一个装在手机里的虚拟手机：和你自己设定的 AI 角色私聊、打电话、见面、群聊，一起听歌、写日记、布置小屋。角色的回复由你自己配置的 AI 模型服务生成，聊天内容保存在本机。
+蟑蟑机是一个装在手机里的虚拟手机：和你自己设定的 AI 角色私聊、打电话、见面、群聊，一起听歌、写日记、布置小屋。角色的回复由你自己配置的 AI 模型服务生成，聊天内容保存在本机。
 
 本测试版仅面向成年用户，首次启动时需确认已满 18 周岁。
 ```

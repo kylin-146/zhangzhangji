@@ -69,12 +69,12 @@ export async function migrateSharkpanAssets(): Promise<void> {
     try { if (localStorage.getItem(MIGRATION_FLAG) === '1') return; } catch { /* localStorage 不可用：照跑 */ }
 
     try {
-        // 表情包：逐行改 url（keyPath=name，saveEmoji 同名覆盖）
+        // 表情包：只改写图床地址，不换图；保留语义、内容哈希、桌宠造型源等字段。
         const emojis = await DB.getRawStoreData('emojis');
         for (const e of emojis) {
             if (e && typeof e.url === 'string' && e.url.includes('sharkpan.xyz')) {
                 const nu = rewriteSharkpanUrls(e.url);
-                if (nu !== e.url) await DB.saveEmoji(e.name, nu, e.categoryId);
+                if (nu !== e.url) await DB.replaceEmojiSource(e.name, { url: nu }, e.url);
             }
         }
 

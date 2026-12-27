@@ -10,7 +10,7 @@ export async function readFriendFeedApi(): Promise<DialogueApiConfig | null> {
     const value = JSON.parse(raw);
     if (value === null) return null;
     if (!value || typeof value.baseUrl !== 'string' || typeof value.apiKey !== 'string' || typeof value.model !== 'string')
-        throw new Error('哔哔 API 配置损坏，请重新保存');
+        throw new Error('微博 API 配置损坏，请重新保存');
     return pickDialogueApi(value);
 }
 export async function saveFriendFeedApi(value: DialogueApiConfig | null) {

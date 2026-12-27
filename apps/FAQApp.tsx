@@ -47,7 +47,7 @@ const FAQ_DATA = [
     {
         q: 'iPhone 上怎么退出见面的浅色阅读和头像设置？',
         reason: '「当前美化」「浅色阅读模式」「阅读模式显示头像」都在见面的「场景布置」页。',
-        solution: IS_IOS_PACKAGE ? '点状态栏下方左上角的返回箭头。' : '点状态栏下方左上角的返回箭头。若旧页面的箭头仍贴着系统状态栏，重新打开糯米机或刷新网页，载入更新后再进入场景布置。',
+        solution: IS_IOS_PACKAGE ? '点状态栏下方左上角的返回箭头。' : '点状态栏下方左上角的返回箭头。若旧页面的箭头仍贴着系统状态栏，重新打开蟑蟑机或刷新网页，载入更新后再进入场景布置。',
         icon: 'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f4f1.png',
         color: 'bg-teal-50 text-teal-700',
     },
@@ -60,7 +60,7 @@ const FAQ_DATA = [
     },
     {
         q: "1. 进不去网页 / 白屏 / 点了没反应",
-        supportAnswer: "先问整台小手机还是单个页面白屏、在哪个操作后发生；只凭白屏无法确认是网络还是界面加载问题。",
+        supportAnswer: "先问整台蟑蟑机还是单个页面白屏、在哪个操作后发生；只凭白屏无法确认是网络还是界面加载问题。",
         reason: "网络有点小脾气，不够通畅。",
         solution: "需要一点点“魔法”才能连上外网。\n如果你不知道什么是“梯子/魔法”，请自行搜索一下~ \n这不是软件坏啦，是网路不通。",
         icon: "https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1fa84.png",
@@ -92,7 +92,7 @@ const FAQ_DATA = [
     {
         q: "5. 气泡主题 / 导入角色",
         reason: "想要个性化？想换角色？",
-        solution: "**换气泡**：\n点顶部的名字 → 下滑找“气泡样式”。\n\n**导角色**：\n支持本模拟器导出的原格式文件与 PNG 分享卡原图。PNG 请传原文件，截图或压缩图不能恢复其中的数据；不兼容其他小手机角色卡。",
+        solution: "**换气泡**：\n点顶部的名字 → 下滑找“气泡样式”。\n\n**导角色**：\n支持本模拟器导出的原格式文件与 PNG 分享卡原图。PNG 请传原文件，截图或压缩图不能恢复其中的数据；不兼容其他蟑蟑机角色卡。",
         icon: "https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f3a8.png",
         color: "bg-purple-50 text-purple-700"
     },
@@ -163,7 +163,7 @@ const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     {
         id: HOME_CHANGELOG,
         title: '3D 家园测试版 · 住进同一个日常',
-        subtitle: '当面聊天接入上下文 · 小手机线上私聊 · 说话邀请与自动开口图解',
+        subtitle: '当面聊天接入上下文 · 蟑蟑机线上私聊 · 说话邀请与自动开口图解',
         date: '2026-10-07',
         src: 'changelogs/2026-10-home3d-beta.html',
         accent: 'from-orange-50 to-amber-50 border-orange-200',
@@ -211,7 +211,7 @@ const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     {
         id: CHANGELOG_2026_06_26,
         title: '2026 年 6 月 26 日 · 梦境盲盒',
-        subtitle: '小屋梦境系统（进屋刷新 · 集齐 13 款梦境盲盒）· 查手机联系人模式 + 智能体（char 的小手机）· 见面状态栏与设置前移 · 日程窥得更细 · 时间感知归位神经链接 · TTS 新增鱼声 API',
+        subtitle: '小屋梦境系统（进屋刷新 · 集齐 13 款梦境盲盒）· 查手机联系人模式 + 智能体（char 的蟑蟑机）· 见面状态栏与设置前移 · 日程窥得更细 · 时间感知归位神经链接 · TTS 新增鱼声 API',
         date: '2026-06-26',
         src: 'changelogs/2026-6-26.html',
         accent: 'from-indigo-100 to-violet-100 border-indigo-200',
@@ -432,7 +432,7 @@ const FAQApp: React.FC = () => {
                     </div>
 
                     <div className="mt-8 text-center text-[10px] text-slate-400">
-                        SullyOS·糯米机 Help Center • v1.1
+                        SullyOS·蟑蟑机 Help Center • v1.1
                     </div>
                 </div>
             ) : (
@@ -474,7 +474,7 @@ const FAQApp: React.FC = () => {
                     </div>
 
                     <div className="mt-8 text-center text-[10px] text-slate-400">
-                        SullyOS·糯米机 Changelog • 更多版本将在这里陆续归档
+                        SullyOS·蟑蟑机 Changelog • 更多版本将在这里陆续归档
                     </div>
                 </div>
             )}

@@ -44,14 +44,17 @@ import { buildChatFineTuneCss } from '../utils/chatFineTuneCss';
 import { useReducedBlur } from '../utils/blurPolicy';
 import { parseDirectorActions, readRoundRobinReply, parseGroupTopicBox } from '../utils/groupChat/parse';
 import { GroupPacketMeta, PacketReceiptMeta, ClaimResult, claimPacket, effectivePacketStatus, makePacketMeta } from '../utils/groupChat/redpacket';
-import { parseAmountCents } from '../utils/xiaoshoujiEconomy';
-import { actOnWalletGroupPacket, hasMissingWalletPacketReceipts, isWalletGroupPacket, reconcileWalletGroupPacket, sendWalletGroupPacket } from '../utils/groupChat/walletPacket';
+import { parseAmountCents, type EconomyChannel } from '../utils/xiaoshoujiEconomy';
+import { actOnWalletGroupPacket, getGroupPacketWalletBalances, hasMissingWalletPacketReceipts, isGroupPacketInsufficientFundsError, isWalletGroupPacket, reconcileWalletGroupPacket, sendWalletGroupPacket, transferGroupPacketWallet } from '../utils/groupChat/walletPacket';
 import { messageLogText } from '../utils/groupChat/format';
 import { trackEvent } from '../utils/analytics';
 import { markAmsgStateDirty, markAmsgStateDirtyForAll, type AmsgDirtyReason } from '../utils/amsgStateSync';
 import StickerLibrary from '../components/chat/StickerLibrary';
 import ChatCharacterProfile from '../components/chat/ChatCharacterProfile';
 import ChatHistoryCleanupModal from '../components/chat/ChatHistoryCleanupModal';
+import { maybeTriggerRoleChatFromGroup } from '../features/roleChat/auto';
+import { loadRoleChatGroupContext } from '../features/wechatLinkage/roleGroupContext';
+import { resolveWeChatExperienceSettings } from '../utils/wechatExperienceSettings';
 import type { ChatCleanupPlan } from '../utils/chatHistoryCleanup';
 import ChatLayoutSettings from '../components/chat/ChatLayoutSettings';
 import ForwardTargetModal from '../components/chat/ForwardTargetModal';
@@ -70,6 +73,7 @@ import {
 } from '../utils/contentFavorites';
 import { DEFAULT_MEMBER_TIMELINE_CAP } from '../utils/groupChat/timeline';
 import { buildEmojiContextStr, buildGroupHistoryBlock, buildDirectorInstruction, buildDirectorOutputFormatPrompt, buildDirectorPsychePrompt, buildRoundRobinInstruction } from '../utils/groupChat/prompts';
+import { explicitAiImageRequestFromUser, getAiImageInstructionForGroup, getAiImageInstructionForRole } from '../utils/aiImage';
 import { noteGroupTranslationTurn, noteGroupVoiceTurn, trackGroupTranslationToggle, trackGroupVoiceToggle } from '../utils/groupChat/outputAnalytics';
 import { hasBilingualMarkup, hasVoiceMarkup } from '../utils/groupChat/voice';
 import { useGroupVoice } from '../hooks/useGroupVoice';
@@ -154,6 +158,7 @@ import { claimLargeImageRoundNotice, LARGE_IMAGE_ROUND_NOTICE } from '../utils/c
 import { loadChatInputPreferences, saveGroupChatInputPreferences } from '../utils/chatInputPreferences';
 import ChatInputSettings from '../components/chat/ChatInputSettings';
 import ChatSettingsSection from '../components/chat/ChatSettingsSection';
+import GroupAiImageStatus from '../components/chat/GroupAiImageStatus';
 import TransferAmountInput from '../components/chat/TransferAmountInput';
 import Switch from '../components/os/Switch';
 import { useChatAutoReply } from '../hooks/useChatAutoReply';
@@ -205,7 +210,7 @@ const samePreviewContent = (a: GroupStreamPreview | null, b: Pick<GroupStreamPre
 
 const GroupChat: React.FC = () => {
     const playChatNotificationSound = useChatNotificationSound();
-    const { closeApp, groups, createGroup, updateGroup, deleteGroup, characters, updateCharacter, apiConfig, memoryPalaceConfig, addToast, userProfile, characterGroups, theme: osTheme, updateTheme, customThemes, realtimeConfig } = useOS();
+    const { closeApp, hasAppReturn, groups, createGroup, updateGroup, deleteGroup, characters, updateCharacter, apiConfig, memoryPalaceConfig, addToast, userProfile, characterGroups, theme: osTheme, updateTheme, customThemes, realtimeConfig } = useOS();
     const reducedBlur = useReducedBlur();
     const [view, setView] = useState<'list' | 'chat'>('list');
     const [activeGroup, setActiveGroup] = useState<GroupProfile | null>(null);
@@ -265,7 +270,7 @@ const GroupChat: React.FC = () => {
     // UI State — 面板状态对齐私聊 ChatInputArea 的 showPanel 约定
     const [showPanel, setShowPanel] = useState<'none' | 'actions' | 'emojis' | 'chars'>('none');
     const [activeEmojiCategory, setActiveEmojiCategory] = useState('default');
-    const [modalType, setModalType] = useState<'none' | 'create' | 'settings' | 'transfer' | 'member_select' | 'message-options' | 'edit-message' | 'packet-detail' | 'chrome-css' | 'chrome-sound' | 'chrome-layout' | 'html-prompt' | 'help' | 'games' | 'checkin' | 'poll' | 'relay' | 'fortune' | 'moderation'>('none');
+    const [modalType, setModalType] = useState<'none' | 'create' | 'settings' | 'transfer' | 'packet-topup' | 'member_select' | 'message-options' | 'edit-message' | 'packet-detail' | 'chrome-css' | 'chrome-sound' | 'chrome-layout' | 'html-prompt' | 'help' | 'games' | 'checkin' | 'poll' | 'relay' | 'fortune' | 'moderation'>('none');
     const [tempHtmlPrompt, setTempHtmlPrompt] = useState('');
     const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
     const [replyTarget, setReplyTarget] = useState<Message | null>(null);
@@ -332,6 +337,11 @@ const GroupChat: React.FC = () => {
     const [packetTargetId, setPacketTargetId] = useState<string>('');
     const [packetNote, setPacketNote] = useState('');
     const [selectedPacketId, setSelectedPacketId] = useState<number | null>(null);
+    // A failed (preflight-only) packet send retries with the same meta and walletPacketId after a manual top-up.
+    const [pendingPacketSend, setPendingPacketSend] = useState<{ meta: GroupPacketMeta; walletPacketId: string } | null>(null);
+    const [packetTopupFrom, setPacketTopupFrom] = useState<'alipay' | 'bank'>('alipay');
+    const [packetTopupAmount, setPacketTopupAmount] = useState('');
+    const [packetTopupBalances, setPacketTopupBalances] = useState<Record<EconomyChannel, number> | null>(null);
     
     // Refs
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -339,6 +349,7 @@ const GroupChat: React.FC = () => {
     const groupAvatarInputRef = useRef<HTMLInputElement>(null);
     // 生成中的取消句柄：非空 = 正在生成，再点触发按钮 = 停止
     const abortRef = useRef<AbortController | null>(null);
+    const groupRunSeq = useRef(0);
     const [streamPreview, setStreamPreview] = useState<GroupStreamPreview | null>(null);
     const topicArchiveLockRef = useRef(false);
     // 白框提示音回合计时（对齐私聊 Chat.tsx 的 soundSyncRef 方案）
@@ -998,6 +1009,24 @@ const GroupChat: React.FC = () => {
     }, [activeGroup?.memberTitles, plainNameOf]);
 
     const packetSendingRef = useRef(false);
+    const packetTopupCommandRef = useRef('');
+    const packetTopupTransferredRef = useRef(false);
+    const openPacketTopup = async (meta: GroupPacketMeta) => {
+        const walletPacketId = `group-packet:${crypto.randomUUID()}`;
+        packetTopupCommandRef.current = `group-packet-topup:${walletPacketId}`;
+        packetTopupTransferredRef.current = false;
+        setPendingPacketSend({ meta, walletPacketId });
+        setPacketTopupFrom('alipay');
+        setPacketTopupAmount('');
+        setPacketTopupBalances(null);
+        setModalType('packet-topup');
+        try {
+            const balances = await getGroupPacketWalletBalances('user');
+            setPacketTopupBalances(balances);
+            const need = Math.max(0, Math.round(meta.totalAmount * 100) - balances.wechat);
+            setPacketTopupAmount((need / 100).toFixed(2));
+        } catch { /* the top-up modal still lets the user enter an amount manually */ }
+    };
     const handleSendPacket = async () => {
         if (!activeGroup || packetSendingRef.current) return;
         const totalCents = parseAmountCents(transferAmount);
@@ -1021,9 +1050,56 @@ const GroupChat: React.FC = () => {
             setModalType('none');
             setTransferAmount('');
             setPacketNote('');
+            setPendingPacketSend(null);
         } catch (error) {
             await refreshMessages(activeGroup.id);
+            if (isGroupPacketInsufficientFundsError(error)) {
+                await openPacketTopup(meta);
+                addToast('微信余额不足，请先划转后再发红包', 'error');
+                return;
+            }
             addToast(error instanceof Error ? error.message : '红包发送失败，请检查微信余额', 'error');
+        } finally {
+            packetSendingRef.current = false;
+        }
+    };
+    const handleTopupAndRetryPacket = async () => {
+        if (!activeGroup || !pendingPacketSend || packetSendingRef.current) return;
+        const topupCents = parseAmountCents(packetTopupAmount);
+        if (topupCents === null || topupCents < 1) { addToast('请输入有效划转金额，最多两位小数', 'error'); return; }
+        packetSendingRef.current = true;
+        try {
+            if (!packetTopupTransferredRef.current) {
+                await transferGroupPacketWallet({
+                    ownerId: 'user', fromChannel: packetTopupFrom, amountCents: topupCents,
+                    commandId: packetTopupCommandRef.current || `group-packet-topup:${pendingPacketSend.walletPacketId}`,
+                });
+                packetTopupTransferredRef.current = true;
+                // A later, additional top-up needs a new command; the current transfer remains idempotent on failure.
+                packetTopupCommandRef.current = `group-packet-topup:${pendingPacketSend.walletPacketId}:${crypto.randomUUID()}`;
+            }
+            await sendWalletGroupPacket({
+                groupId: activeGroup.id, senderId: 'user', role: 'user', meta: pendingPacketSend.meta,
+                walletPacketId: pendingPacketSend.walletPacketId,
+            });
+            await refreshMessages(activeGroup.id);
+            markGroupMembersDirty(activeGroup.members);
+            setPendingPacketSend(null);
+            setPacketTopupBalances(null);
+            setModalType('none');
+            setTransferAmount('');
+            setPacketNote('');
+            addToast('划转成功，红包已发出', 'success');
+        } catch (error) {
+            await refreshMessages(activeGroup.id);
+            try { setPacketTopupBalances(await getGroupPacketWalletBalances('user')); } catch { /* keep old display */ }
+            if (isGroupPacketInsufficientFundsError(error)) {
+                // The transfer succeeded but was still short: allow another top-up with a fresh command id.
+                packetTopupTransferredRef.current = false;
+                addToast('微信余额仍不足，请补足后重试', 'error');
+            } else {
+                addToast(error instanceof Error ? error.message : '划转或发送失败', 'error');
+            }
         } finally {
             packetSendingRef.current = false;
         }
@@ -1221,9 +1297,10 @@ const GroupChat: React.FC = () => {
     // ChatInputArea 的面板动作。表情包管理（导入、改名、删除、分类）都打开私聊同一个表情库；
     // 私聊长按单个表情、分类弹出的小菜单在 ChatModals 里，群聊直接进表情库，在那里做同样的操作。
     const [recordManagerOpen, setRecordManagerOpen] = useState(false);
+    const [recordManagerAction, setRecordManagerAction] = useState<'export' | 'delete' | undefined>(undefined);
     const handlePanelAction = (type: string, payload?: any) => {
         switch (type) {
-            case 'export-chat': setShowPanel('none'); setRecordManagerOpen(true); break;
+            case 'export-chat': setShowPanel('none'); setRecordManagerAction(undefined); setRecordManagerOpen(true); break;
             case 'send-emoji':
                 handleSendMessage(payload.url, 'emoji', {stickerName:payload.name});
                 break;
@@ -1308,6 +1385,9 @@ const GroupChat: React.FC = () => {
         const [lastPrivate] = await DB.getRecentMessagesByCharId(member.id, 1, true);
         // 私聊+群聊合并时间线：私聊侧遵守角色的原文范围，再与本群独立窗口合并。
         const privateMsgs = await loadCharacterContextMessages(member);
+        const roleChatContext = activeGroup && resolveWeChatExperienceSettings(member.wechatExperienceSettings).scene.privateToGroup
+            ? await loadRoleChatGroupContext({ group: activeGroup, member, characters, readAsset: key => DB.getAsset(key) })
+            : '';
         const volatile = await buildGroupMemberVolatileSection({
             member: recalled,
             userName: userProfile.name,
@@ -1319,7 +1399,7 @@ const GroupChat: React.FC = () => {
             resolveSpeaker: (m) => m.charId === member.id ? '我' : plainNameOf(m.charId),
             stickerName: url => stickerNameFromUrl(emojis, url),
         });
-        return { stable, volatile };
+        return { stable, volatile: volatile + roleChatContext };
     };
 
     // 重新生成说明里旧稿的说话人
@@ -1597,7 +1677,8 @@ const GroupChat: React.FC = () => {
                     ...(voice ? { voiceLang: member.chatVoiceLang || '' } : {}),
                 }] : [];
             }), voiceMembers.length ? voiceActingGuide() : '');
-            const prompt = `${context}\n\n${buildDirectorInstruction({ ...history, text: '（见下方独立消息历史）' }, emojiContextStr)}${htmlPromptExt}${psychePrompt ? `\n\n${psychePrompt}` : ''}${outputFormatPrompt ? `\n\n${outputFormatPrompt}` : ''}\n`;
+            const imageInstruction = await getAiImageInstructionForGroup(groupMembers).catch(() => '');
+            const prompt = `${context}\n\n${buildDirectorInstruction({ ...history, text: '（见下方独立消息历史）' }, emojiContextStr)}${htmlPromptExt}${psychePrompt ? `\n\n${psychePrompt}` : ''}${outputFormatPrompt ? `\n\n${outputFormatPrompt}` : ''}${imageInstruction ? `\n\n${imageInstruction}` : ''}\n`;
 
             // 流式跟主 API 的流式开关走，和私聊同一判断。显式写 stream:true，透明流式升级层就不再改写、把整包拼回去。
             const directorStream = !!(mainApi.stream ?? apiConfig.stream ?? false);
@@ -1696,6 +1777,7 @@ const GroupChat: React.FC = () => {
                 htmlMode: !!activeGroup.htmlModeEnabled,
                 instant: previewShown,
                 moderate: executeModeration,
+                requestedImagePrompt: explicitAiImageRequestFromUser([...currentMsgs].reverse().find(message => message.role === 'user' && (!message.type || message.type === 'text'))?.content || '') || undefined,
                 // 一次请求生成多位的发言：被截断时标在整轮最后一条正文上
                 outputLimitTruncated: isTruncatedCompletionAtOutputLimit(data),
             });
@@ -1808,7 +1890,8 @@ const GroupChat: React.FC = () => {
                     ? buildChatOutputStylePrompt({ charName: member.name, userName: userProfile.name, translationConfig }).prompt
                     : '';
                 const voicePrompt = isGroupVoiceActive(group, member) ? buildChatVoicePrompt(member) : '';
-                const systemPrompt = `${header}${memberBlock.stable}\n\n${buildRoundRobinInstruction(member.name, { ...history, text: '（见下方独立消息历史）' }, emojiContextStr)}${htmlPromptExt}${psychePrompt ? `\n\n${psychePrompt}` : ''}${outputStylePrompt}${voicePrompt}\n`;
+                const imageInstruction = await getAiImageInstructionForRole(member.id).catch(() => '');
+                const systemPrompt = `${header}${memberBlock.stable}\n\n${buildRoundRobinInstruction(member.name, { ...history, text: '（见下方独立消息历史）' }, emojiContextStr)}${htmlPromptExt}${psychePrompt ? `\n\n${psychePrompt}` : ''}${outputStylePrompt}${voicePrompt}${imageInstruction ? `\n\n${imageInstruction}` : ''}\n`;
                 return { member, dialogueApi, psycheActive, translationActive: !!translationConfig, systemPrompt, volatileTail: buildGroupVolatileTail(groupGap, [memberBlock.volatile]), history };
             };
             // 草稿和点名共用同一份系统提示与尾段：点名不再召回、不再调决策模型，稳定段逐字相同还能命中前缀缓存
@@ -2019,6 +2102,7 @@ const GroupChat: React.FC = () => {
                     htmlMode: !!group.htmlModeEnabled,
                     instant: false,
                     moderate: executeModeration,
+                    requestedImagePrompt: explicitAiImageRequestFromUser([...currentMsgs].reverse().find(message => message.role === 'user' && (!message.type || message.type === 'text'))?.content || '') || undefined,
                     outputLimitTruncated: !!action.truncated,
                 });
             }
@@ -2054,20 +2138,33 @@ const GroupChat: React.FC = () => {
     const triggerGroupAI = async (_msgs?: Message[], opts?: { rerollOriginals?: Message[] }) => {
         autoReply.cancel();
         unlockWhiteboxAudio();
+        const runSeq = ++groupRunSeq.current;
         if (isTyping) {
             abortRef.current?.abort();
             return;
         }
         if (!activeGroup) return;
+        const group = activeGroup;
         // UI 固定只渲染 50 条，但模型仍应拿到完整近期热区；生成前独立读取，
         // 避免“用户没点加载历史 → AI 也只能看见 50 条”的耦合。
-        const promptCap = Math.max(contextLimit, activeGroup.memberTimelineCap ?? DEFAULT_MEMBER_TIMELINE_CAP, GROUP_TOPIC_HOT_ZONE);
-        const { messages: freshMsgs } = await DB.getRecentGroupMessagesWithCount(activeGroup.id, promptCap);
-        if (activeGroup?.replyMode === 'roundRobin') {
-            triggerRoundRobin(freshMsgs, opts?.rerollOriginals);
+        const promptCap = Math.max(contextLimit, group.memberTimelineCap ?? DEFAULT_MEMBER_TIMELINE_CAP, GROUP_TOPIC_HOT_ZONE);
+        const { messages: freshMsgs } = await DB.getRecentGroupMessagesWithCount(group.id, promptCap);
+        const npcModeForGroup = group.replyMode
+            ?? (group.members.some(memberId => {
+                const member = characters.find(item => item.id === memberId);
+                return !!member && resolveWeChatExperienceSettings(member.wechatExperienceSettings).scene.npcMode === 'independent';
+            }) ? 'roundRobin' : 'director');
+        if (npcModeForGroup === 'roundRobin') {
+            await triggerRoundRobin(freshMsgs, opts?.rerollOriginals);
         } else {
-            triggerDirector(freshMsgs, opts?.rerollOriginals);
+            await triggerDirector(freshMsgs, opts?.rerollOriginals);
         }
+        if (runSeq !== groupRunSeq.current) return;
+        // 群聊结束后，让最近实际发言的两位角色按这段群聊内容私下继续聊一轮。
+        try {
+            const { messages: latest } = await DB.getRecentGroupMessagesWithCount(group.id, 12);
+            void maybeTriggerRoleChatFromGroup({ group, messages: latest, characters, user: userProfile, api: apiConfig });
+        } catch { /* 角色私聊是附加能力，失败不打断群聊 */ }
     };
 
     // --- Renderers ---
@@ -2092,8 +2189,9 @@ const GroupChat: React.FC = () => {
     const headerToneProbeKey = useMemo(() => ({}), [osTheme, activeGroup?.chromeCustomCss, groupBubbleCustomCss, resolvedChatBackground]);
 
     // 系统返回：会话页回群列表（同顶栏返回）；弹窗、群装扮或多选开着时先收起它们。群列表不拦，返回即关 App。
+    // 从其他 App（例如统一微信）打开时，返回直接回到来源 App，不把用户丢回旧的群列表。
     // 层级沿用 docs/navigation.md：页面级 20，弹窗 40；小游戏（60）和聊天记录管理（70）自己注册。
-    useLocalBackHandler(() => { setView('list'); return true; }, 20, view === 'chat');
+    useLocalBackHandler(() => { if (hasAppReturn) closeApp(); else setView('list'); return true; }, 20, view === 'chat');
     useLocalBackHandler(() => {
         if (showForwardModal) setShowForwardModal(false);
         else if (modalType !== 'none') { setModalType('none'); setSelectedMessage(null); setSelectedPacketId(null); }
@@ -2887,6 +2985,18 @@ const GroupChat: React.FC = () => {
                             </div>
                         </ChatSettingsSection>
 
+                        <ChatSettingsSection title="AI 生图" summary="群成员主动/被动发图状态">
+                            <GroupAiImageStatus roleIds={activeGroup?.members || []} />
+                        </ChatSettingsSection>
+
+                        <ChatSettingsSection title="聊天记录" summary="导出或删除所选群聊记录">
+                            <div className="grid grid-cols-2 gap-2">
+                                <button type="button" onClick={() => { setModalType('none'); setRecordManagerAction('export'); setRecordManagerOpen(true); }} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-600 active:scale-95">导出聊天记录</button>
+                                <button type="button" onClick={() => { setModalType('none'); setRecordManagerAction('delete'); setRecordManagerOpen(true); }} className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-bold text-rose-600 active:scale-95">删除聊天记录</button>
+                            </div>
+                            <p className="pt-2 text-[10px] leading-relaxed text-slate-400">可全选或逐条多选；只删除选中的本地群聊记录，不影响成员、关系和记忆。</p>
+                        </ChatSettingsSection>
+
                         <ChatSettingsSection title="危险区域" summary="清空、按范围清理与解散群聊">
                             <div className="flex items-center justify-between gap-3 mb-3">
                                 <span className="text-xs text-slate-600">清空时保留最后 10 条记录（维持语境）</span>
@@ -3006,6 +3116,35 @@ const GroupChat: React.FC = () => {
                     )}
 
                     <input value={packetNote} onChange={e => setPacketNote(e.target.value)} placeholder="恭喜发财（祝福语，可不填）" className="w-full px-4 py-3 bg-slate-100 rounded-2xl text-sm outline-none text-slate-700 placeholder:text-slate-300" />
+                </div>
+            </Modal>
+
+            {/* Packet Top-up Modal — 微信余额不足时手动划转后再发 */}
+            <Modal
+                isOpen={modalType === 'packet-topup'}
+                title="划转到微信并发红包"
+                onClose={() => { setModalType('transfer'); setPendingPacketSend(null); }}
+                footer={<button onClick={handleTopupAndRetryPacket} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">划转并发红包</button>}
+            >
+                <div className="space-y-4">
+                    <div className="rounded-2xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
+                        微信余额不足。只能从支付宝或银行卡手动划转到微信，划转成功后会用同一笔红包重试，不会重复扣款。
+                    </div>
+                    {pendingPacketSend && (
+                        <div className="rounded-2xl bg-slate-50 p-3 text-sm text-slate-600">
+                            待发红包：¥{pendingPacketSend.meta.totalAmount.toFixed(2)}
+                            {packetTopupBalances && <div className="mt-1 text-xs text-slate-400">微信 ¥{(packetTopupBalances.wechat / 100).toFixed(2)} · 支付宝 ¥{(packetTopupBalances.alipay / 100).toFixed(2)} · 银行卡 ¥{(packetTopupBalances.bank / 100).toFixed(2)}</div>}
+                        </div>
+                    )}
+                    <label className="block text-xs font-bold text-slate-500">从哪个账户划转
+                        <select value={packetTopupFrom} onChange={e => setPacketTopupFrom(e.target.value as 'alipay' | 'bank')} className="mt-1.5 w-full rounded-2xl bg-slate-100 px-4 py-3 text-sm font-medium text-slate-700 outline-none">
+                            <option value="alipay">支付宝</option>
+                            <option value="bank">银行卡</option>
+                        </select>
+                    </label>
+                    <label className="block text-xs font-bold text-slate-500">划转金额（元）
+                        <input value={packetTopupAmount} onChange={e => setPacketTopupAmount(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" placeholder="例如 30.00" className="mt-1.5 w-full rounded-2xl bg-slate-100 px-4 py-3 text-lg font-bold text-slate-800 outline-none placeholder:text-slate-300" />
+                    </label>
                 </div>
             </Modal>
 
@@ -3183,7 +3322,7 @@ const GroupChat: React.FC = () => {
                 </div>
             </Modal>
 
-            {recordManagerOpen && activeGroup && <ChatRecordManager owner={{ id: activeGroup.id, group: true }} name={activeGroup.name} senderNameOf={m => nameOf(m.charId)} onClose={() => setRecordManagerOpen(false)} onImported={() => { void refreshMessages(activeGroup.id); }} />}
+            {recordManagerOpen && activeGroup && <ChatRecordManager owner={{ id: activeGroup.id, group: true }} name={activeGroup.name} senderNameOf={m => nameOf(m.charId)} initialAction={recordManagerAction} onClose={() => { setRecordManagerOpen(false); setRecordManagerAction(undefined); }} onImported={() => { void refreshMessages(activeGroup.id); }} onDeleted={async plan => { await handleHistoryCleanupDone(plan); }} />}
             <ForwardTargetModal isOpen={showForwardModal} onClose={() => setShowForwardModal(false)}
                 candidates={characters} characterGroups={characterGroups}
                 selectedCount={selectedMsgIds.size} onPick={id => { void handleForwardToCharacter(id); }} />

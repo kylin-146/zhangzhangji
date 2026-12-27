@@ -305,7 +305,7 @@ const ApiCallLogModal: React.FC<ApiCallLogModalProps> = ({ isOpen, onClose, embe
                                     <Field label="App" value={e.appName} />
                                     <Field label="角色" value={e.charName} />
                                     <Field label="用途" value={e.purpose} />
-                                    {/* 自定义 App 写进来的数据连带引出的调用，比如角色接 App 发的哔哔动态 */}
+                                    {/* 自定义 App 写进来的数据连带引出的调用，比如角色接 App 发的微博动态 */}
                                     {e.initiatedBy && <div className="col-span-2"><Field label="来源" value={`${e.initiatedBy.appName}（自定义 App）· ${e.initiatedBy.purposeLabel}`} /></div>}
                                     <div className="col-span-2">
                                         {/* 模型/实际后端两行不截断（break-all 换行）：截断会把「为什么黄了」的
@@ -444,7 +444,7 @@ async function downloadCaptureTxt(capture: ApiRequestCapture, content: string): 
         content: `\uFEFF${content}`,
         fileName: `SullyOS-LLM本次发送统计-${stamp}.txt`,
         mimeType: 'text/plain;charset=utf-8',
-        shareTitle: 'SullyOS·糯米机 LLM 本次发送统计',
+        shareTitle: 'SullyOS·蟑蟑机 LLM 本次发送统计',
     });
 }
 

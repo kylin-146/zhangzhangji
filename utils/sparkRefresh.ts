@@ -22,6 +22,12 @@ export type SparkRefreshSource = 'app' | 'widget';
 
 /** 新帖子已经落库。detail 是这批帖子。 */
 export const SPARK_POSTS_ADDED_EVENT = 'sully-spark-posts-added';
+/** 已有帖子被修改（评论/点赞等），打开中的 Spark 需要从库里重读。 */
+export const SPARK_POSTS_REFRESH_EVENT = 'sully-spark-posts-refresh';
+
+export function announceSparkPostsRefresh() {
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(SPARK_POSTS_REFRESH_EVENT));
+}
 
 export const apiErrorMessage = async (response: Response): Promise<string> => {
     let detail = '';

@@ -8,6 +8,8 @@ interface Options {
     active: boolean;
     blocked: boolean;
     generating: boolean;
+    /** 默认 2 秒；角色聊天设置可以按角色自定义。 */
+    delayMs?: number;
     onGenerate: () => void;
 }
 
@@ -79,15 +81,18 @@ export function useChatAutoReply(options: Options) {
             setSeconds(null);
             return;
         }
-        setSeconds(2);
-        const tick = window.setTimeout(() => { if (ready()) setSeconds(1); }, 1000);
+        const delayMs = Math.max(0, Math.min(120_000, Math.round(options.delayMs ?? CHAT_AUTO_REPLY_DELAY_MS)));
+        setSeconds(Math.max(1, Math.ceil(delayMs / 1000)));
+        const tick = window.setInterval(() => {
+            if (ready()) setSeconds(value => value === null ? null : Math.max(1, value - 1));
+        }, 1000);
         const timer = window.setTimeout(() => {
             if (!ready()) return;
             cancel();
             current.current.onGenerate();
-        }, CHAT_AUTO_REPLY_DELAY_MS);
-        return () => { window.clearTimeout(tick); window.clearTimeout(timer); };
-    }, [revision, visible, options.enabled, options.active, options.blocked, options.generating, options.conversationId, cancel]);
+        }, delayMs);
+        return () => { window.clearInterval(tick); window.clearTimeout(timer); };
+    }, [revision, visible, options.enabled, options.active, options.blocked, options.generating, options.conversationId, options.delayMs, cancel]);
 
     return { seconds, beginSend, cancel };
 }

@@ -91,6 +91,12 @@ it('immutable instant inputs retain character ownership even after the task is d
   })).toEqual({ owner: { type: 'character', id: 'input-owner' }, kind: 'instant-input' });
 });
 
+it('A10 后台活动配置按 namespace 与 key 归到对应角色', async () => {
+  expect(await resolveSullyCloudOwnership({ type: 'state', namespace: 'a10_activity', key: 'char-a10-owner' }))
+    .toEqual({ owner: { type: 'character', id: 'char-a10-owner' }, kind: 'a10-activity' });
+  expect(await resolveSullyCloudOwnership({ type: 'state', namespace: 'a10_activity', key: '' })).toBeNull();
+});
+
 it('云端生成的输入按每份输入里的角色归属，坏掉的不猜', async () => {
   const value = await packStateValue(JSON.stringify({
     v: 1, jobId: 'g1', purpose: 'dream', charId: 'char-1', charName: '小明',

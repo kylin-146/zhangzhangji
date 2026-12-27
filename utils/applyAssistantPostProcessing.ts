@@ -62,6 +62,11 @@ import { normalizeAssistantActionFormatting } from './assistantActionFormat';
 import { markAmsgStateDirty } from './amsgStateSync';
 import { announceScheduleChanges, applyAssistantScheduleChanges } from './scheduleChange';
 import { isBlobRef } from './blobRef';
+import { extractAiImageTags, explicitAiImageRequestFromUser, generateAiImageForCharacter } from './aiImage';
+import { resolveWeChatChatSettings } from './wechatChatSettings';
+import { resolveWeChatExperienceSettings } from './wechatExperienceSettings';
+import { extractWeChatLinkageActions } from '../features/wechatLinkage/actions';
+import { setWeChatRelation } from './wechatRelations';
 import { consumeSARChatSurfaceChunk, type SARModuleSurfaceMeta } from './vrWorld/sarModuleRuntime';
 import { stripLeakedSourceTags } from './sanitize';
 import { INSTALLED_APPS } from '../constants';
@@ -712,17 +717,22 @@ export async function applyAssistantPostProcessing(
         sarModuleSurface,
     } = ctx;
     const { baseUrl, headers, effectiveApi } = api;
-    // 拟人打字延迟：流式预览已实时展示过气泡时（instantRender）跳过，避免二次慢放
+    // 拟人打字延迟：流式预览已实时展示过气泡时（instantRender）跳过，避免二次慢放；
+    // 微信聊天输出设置可以要求整批显示（sendAllAtOnce）或调整逐条节奏（typingSpeedScale）。
+    const chatOutputSettings = resolveWeChatChatSettings(ctx.char.wechatChatSettings);
+    const skipTypingPause = instantRender || chatOutputSettings.sendAllAtOnce;
     const typingPause = (ms: number): Promise<void> => {
         const signal = ctx.skipTypingSignal;
-        if (instantRender || signal?.aborted) return Promise.resolve();
+        if (skipTypingPause || signal?.aborted) return Promise.resolve();
+        const scaled = Math.max(0, Math.round(ms * chatOutputSettings.typingSpeedScale));
+        if (scaled <= 0) return Promise.resolve();
         return new Promise(resolve => {
             const finish = () => {
                 clearTimeout(timer);
                 signal?.removeEventListener('abort', finish);
                 resolve();
             };
-            const timer = setTimeout(finish, ms);
+            const timer = setTimeout(finish, scaled);
             signal?.addEventListener('abort', finish, { once: true });
         });
     };
@@ -843,7 +853,9 @@ export async function applyAssistantPostProcessing(
             && result.changes.length === 0
             && (result.malformedCount > 0 || result.rejectedCount > 0)) {
             scheduleFailureNotified = true;
-            if (result.rejectedReason === 'cross-day') {
+            if (result.rejectedReason === 'permission') {
+                console.info('[schedule-change] 角色更改自己日程的权限已关闭', { charId: char.id });
+            } else if (result.rejectedReason === 'cross-day') {
                 // 隔夜补收：角色昨晚说的话，今天这张表本来就不该跟着动。这是日历日门槛
                 // 按设计工作，不是失败——弹提示会让用户以为出了错，接到送达失败那条通道
                 // 上还会把「主动消息送达失败」的指标撑起来（送达其实成功了）。留一行日志
@@ -916,6 +928,8 @@ export async function applyAssistantPostProcessing(
     // 把一段文本 (parseAndExecuteActions / HTML 之外的部分) 渲染成气泡并落库 —— 双语 / 表情 / 引用 / 分段
     // 与原 inline 末尾逻辑一致。抽出来是为了让"执行功能前的本轮正文 A"能在二轮前先展示, 二轮结果 B 复用同一套。
     let sarSurfaceClaimed = false;
+    /** 本轮跨场景动作只挂到第一条实际落库的消息上，避免每条气泡重复显示同一张名片/邀请。 */
+    let pendingWeChatLinkageMeta: any = null;
     const renderAndPersist = async (rawContent: string, firstThinkingChain: string | null): Promise<void> => {
         let firstMeta: any = firstThinkingChain ? { thinkingChain: firstThinkingChain } : null;
         const surfaceChunks = !sarSurfaceClaimed && sarModuleSurface?.surface
@@ -933,8 +947,10 @@ export async function applyAssistantPostProcessing(
             const sarMeta = surfaceChunk && sarModuleSurface
                 ? { sarModuleSurface: { ...sarModuleSurface, surface: surfaceChunk } }
                 : undefined;
-            const merged = firstMeta || sarMeta
-                ? { ...(base || {}), ...(sarMeta || {}), ...(firstMeta || {}) }
+            const weChatMeta = pendingWeChatLinkageMeta;
+            pendingWeChatLinkageMeta = null;
+            const merged = firstMeta || sarMeta || weChatMeta
+                ? { ...(base || {}), ...(weChatMeta || {}), ...(sarMeta || {}), ...(firstMeta || {}) }
                 : base;
             firstMeta = null;
             return merged;
@@ -1124,6 +1140,9 @@ export async function applyAssistantPostProcessing(
     let pendingMimickedShares = mimickedXhsShares.shares;
     /** 这次回复里有没有哪一轮展示过正文（整个循环都没话时才补一句）。 */
     let spokeAny = false;
+    // 一轮回复最多实际发一张 AI 图片；工具多轮里后续出现同类标签也只剥掉不再生成。
+    let aiImageGeneratedThisTurn = false;
+    let fallbackAiImageRequested = false;
     /** 真正执行过工具、回连过模型的轮数。 */
     let toolRounds = 0;
 
@@ -1344,6 +1363,73 @@ export async function applyAssistantPostProcessing(
         // 应用锁排在这一轮所有副作用的最前面：下面的小红书卡片也带继承标记、先于正文落库，
         // 锁排在它后面的话，卡片落库后中断，重试会当成副作用已跑完、不再重放，锁就丢了。
         aiContent = await replyStep(async () => consumeAppLocks(aiContent));
+        // AI 发图命令先摘出：后续正文清洗/引用/情绪分支都不该看到它，也不该把它显示给用户。
+        const imageTagExtraction = extractAiImageTags(aiContent);
+        aiContent = imageTagExtraction.text;
+        const aiImageRequests = imageTagExtraction.requests;
+        if (!aiImageRequests.length && !fallbackAiImageRequested) {
+            const lastUser = [...(contextMsgs || [])].reverse().find((message: Message) =>
+                message.role === 'user' && (!message.type || message.type === 'text') && typeof message.content === 'string');
+            const requestedPrompt = lastUser ? explicitAiImageRequestFromUser(lastUser.content) : null;
+            if (requestedPrompt) {
+                aiImageRequests.push({ intent: 'requested', prompt: requestedPrompt });
+                fallbackAiImageRequested = true;
+            }
+        }
+        pendingWeChatLinkageMeta = null;
+        const wechatSettings = resolveWeChatExperienceSettings(char.wechatExperienceSettings);
+        const wechatExperience = wechatSettings.scene;
+        if (wechatExperience.offlineInvitation || wechatExperience.sendCard || wechatExperience.subtext
+            || wechatSettings.relationship.allowBlock || wechatSettings.relationship.allowLock
+            || wechatSettings.autonomy.videoCall || wechatSettings.autonomy.emojiReaction
+            || wechatSettings.autonomy.takeout || wechatExperience.privateToGroup) {
+            try {
+                const [people, groups] = await replyStep(async () => Promise.all([
+                    DB.getAllCharacters(),
+                    wechatExperience.privateToGroup ? DB.getGroups() : Promise.resolve([]),
+                ]));
+                const extracted = extractWeChatLinkageActions(aiContent, char, people, {
+                    invitation: wechatExperience.offlineInvitation,
+                    sendCard: wechatExperience.sendCard,
+                    subtext: wechatExperience.subtext,
+                    blockUser: wechatSettings.relationship.allowBlock,
+                    lockChat: wechatSettings.relationship.allowLock,
+                    videoCall: wechatSettings.autonomy.videoCall,
+                    emojiReaction: wechatSettings.autonomy.emojiReaction,
+                    takeout: wechatSettings.autonomy.takeout,
+                    privateToGroup: wechatExperience.privateToGroup,
+                    groups,
+                });
+                aiContent = extracted.content;
+                if (extracted.groupMessage) {
+                    const group = groups.find(item => item.id === extracted.groupMessage?.groupId && item.members.includes(char.id));
+                    if (group) await replyStep(async () => DB.saveMessage({
+                        charId: char.id,
+                        groupId: group.id,
+                        role: 'assistant',
+                        type: 'text',
+                        content: extracted.groupMessage!.text,
+                        metadata: { fromWeChatPrivate: true },
+                    }));
+                }
+                if (extracted.blockUser) await replyStep(async () => setWeChatRelation(char.id, { status: 'blocked' }));
+                else if (extracted.unblockUser) await replyStep(async () => setWeChatRelation(char.id, { status: 'friend' }));
+                if (extracted.lockChat) await replyStep(async () => setWeChatRelation(char.id, { chatLocked: true }));
+                else if (extracted.unlockChat) await replyStep(async () => setWeChatRelation(char.id, { chatLocked: false }));
+                if (extracted.invitation || extracted.card || extracted.subtext || extracted.videoCall || extracted.reaction || extracted.takeout) {
+                    pendingWeChatLinkageMeta = {
+                        wechatLinkage: {
+                            ...(extracted.invitation ? { invitation: extracted.invitation } : {}),
+                            ...(extracted.card ? { card: extracted.card } : {}),
+                            ...(extracted.subtext ? { subtext: extracted.subtext } : {}),
+                            ...(extracted.videoCall ? { videoCall: true } : {}),
+                            ...(extracted.reaction ? { reaction: extracted.reaction } : {}),
+                            ...(extracted.takeout ? { takeout: extracted.takeout } : {}),
+                        },
+                    };
+                }
+            } catch { /* 跨场景动作读取失败不应让本轮回复失败 */ }
+        }
         // 只给云端回放的空回复兜底用（见 Step 6）。
         const recallMatch = aiContent.match(/\[\[RECALL:\s*(\d{4})[-/年](\d{1,2})\]\]/);
         const searchMatch = aiContent.match(/\[\[SEARCH:\s*(.+?)\]\]/);
@@ -1874,6 +1960,9 @@ export async function applyAssistantPostProcessing(
         if (sanitizedBody) {
             await replyStep(async () => renderAndPersist(aiContent, pendingThinkingChain));
             spokeAny = true;
+        } else if (aiImageRequests.length > 0 && !aiImageGeneratedThisTurn) {
+            // 只有发图标签的回复：给图片生成留出位置，不要抢在图片前补「嗯...」。
+            setMessages(await replyStep(readRefreshTail));
         } else if (isLastRound && (skipSecondPassLLM
             // 云端回放：工具在 worker 那边跑过了，只剩标签说明这一轮本来是要回连的。
             ? !!(recallMatch || searchMatch || readDiaryMatch || fsReadDiaryMatch)
@@ -1883,6 +1972,61 @@ export async function applyAssistantPostProcessing(
             await replyStep(async () => renderAndPersist('嗯...', pendingThinkingChain));
         } else {
             setMessages(await replyStep(readRefreshTail));
+        }
+
+        // ─── AI 发图 ───
+        // 正文先落库、再等图片接口；这样图片慢或失败不会拖住刚说出口的文字。
+        if (aiImageRequests.length > 0 && !aiImageGeneratedThisTurn) {
+            let lastImageFailure = '';
+            for (const request of aiImageRequests) {
+                let result;
+                try {
+                    result = await replyStep(async () => generateAiImageForCharacter({
+                        character: char,
+                        scene: request.prompt,
+                        intent: request.intent,
+                        allowRemote: true,
+                        signal: ctx.replyRun?.signal,
+                    }));
+                } catch (error) {
+                    ctx.replyRun?.check();
+                    result = {
+                        ok: false as const,
+                        reason: 'generation-failed' as const,
+                        message: error instanceof Error ? error.message : '图片生成失败。',
+                    };
+                }
+                if (!result.ok) {
+                    if (result.reason === 'proactive-disabled') continue;
+                    if (result.reason !== 'aborted') {
+                        lastImageFailure = result.message;
+                        ctx.replyRun?.check();
+                    }
+                    break;
+                }
+                await replyStep(async () => persistMessage({
+                    charId: char.id,
+                    role: 'assistant',
+                    type: 'image',
+                    content: result.content,
+                    metadata: {
+                        ...(mcdInheritMeta || {}),
+                        aiImage: {
+                            source: 'chat',
+                            intent: request.intent,
+                            prompt: request.prompt,
+                            local: result.local,
+                        },
+                    },
+                } as any));
+                setMessages(await replyStep(readRefreshTail));
+                aiImageGeneratedThisTurn = true;
+                spokeAny = true;
+                break;
+            }
+            if (!aiImageGeneratedThisTurn && lastImageFailure) {
+                addToast(`图片没有生成成功：${lastImageFailure}`, 'error');
+            }
         }
     };
 

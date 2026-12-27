@@ -8,6 +8,8 @@ import ScheduleCard from '../schedule/ScheduleCard';
 import EmotionSettingsPanel from './EmotionSettingsPanel';
 import ChatInputSettings from './ChatInputSettings';
 import ChatSettingsSection from './ChatSettingsSection';
+import ChatAiImageStatus from './ChatAiImageStatus';
+import WeChatExperienceSettingsPanel from './WeChatExperienceSettingsPanel';
 import TranslationStylePicker from './TranslationStylePicker';
 import TransferAmountInput from './TransferAmountInput';
 import { DEFAULT_SUBTITLE_SETTINGS, type ChatTranslationStyle, type ChatTranslationMode, type ChatSubtitleSettings } from '../../utils/chatTranslationStyle';
@@ -32,6 +34,7 @@ interface ChatModalsProps {
     setTransferAmt: (v: string) => void;
     transferNote: string;
     setTransferNote: (v: string) => void;
+    wechatBalanceCents?: number | null;
     settingsContextLimit: number;
     setSettingsContextLimit: (v: number) => void;
     settingsContextRangeMode: ContextRangeMode;
@@ -79,6 +82,7 @@ interface ChatModalsProps {
     // Handlers
     onTransfer: () => void;
     onSaveSettings: () => void;
+    onOpenRecordManager?: (mode: 'export' | 'delete') => void;
     onOpenHistoryCleanup?: () => void;
     onArchive: () => void;
     onCreatePrompt: () => void;
@@ -266,6 +270,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
     modalType, setModalType, compactHome=false,
     transferAmt, setTransferAmt,
     transferNote, setTransferNote,
+    wechatBalanceCents,
     settingsContextLimit, setSettingsContextLimit,
     settingsContextRangeMode, setSettingsContextRangeMode,
     settingsHideSysLogs, setSettingsHideSysLogs,
@@ -279,7 +284,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
     selectedMessage, selectedEmoji, selectedCategory, activeCharacter, messages,
     allHistoryMessages = [], historyLoaded, onWaterlineSaved,
     contextRangeSnapshot,
-    onTransfer, onSaveSettings,
+    onTransfer, onSaveSettings, onOpenRecordManager,
     onOpenHistoryCleanup,
     onArchive, onCreatePrompt, onEditPrompt, onSavePrompt, onDeletePrompt,
     onSetHistoryStart, onRestoreAdaptiveContext, onJumpToMessageInChat, onEnterSelectionMode, onReplyMessage, onEditMessageStart, onConfirmEditMessage, onDeleteMessage, onCopyMessage, onCalibrateTurn, onToggleMessageFavorite, messageFavorited, onDeleteEmoji, onDeleteCategory, onRenameCategory, onDownloadCategory,
@@ -384,6 +389,7 @@ const ChatModals: React.FC<ChatModalsProps> = ({
             >
                 <TransferAmountInput value={transferAmt} onChange={setTransferAmt} autoFocus />
                 <input type="text" value={transferNote} onChange={e => setTransferNote(e.target.value)} maxLength={30} placeholder="添加转账留言（选填）" className="w-full bg-slate-100 text-slate-800 placeholder:text-slate-400 rounded-2xl px-5 py-3 text-sm mt-3" />
+                {typeof wechatBalanceCents === 'number' && <p className="mt-2 text-xs text-slate-400">微信可用余额 ¥{(wechatBalanceCents / 100).toFixed(2)} · 余额不足时无法转账</p>}
             </Modal>
 
             {/* New Category Modal */}
@@ -408,6 +414,19 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                 <div className="space-y-3">
                     <ChatSettingsSection title="输入与发送" summary="表情联想、回车与自动回复">
                         <ChatInputSettings value={settingsInputPreferences} onChange={setSettingsInputPreferences} />
+                    </ChatSettingsSection>
+                    <ChatSettingsSection title="微信玩法设置" summary="输出设定、场景与玩法、角色自主行为、互动标识与好友权限">
+                        <WeChatExperienceSettingsPanel characterId={activeCharacter.id} />
+                    </ChatSettingsSection>
+                    <ChatSettingsSection title="AI 生图" summary="角色主动/被动发图状态">
+                        <ChatAiImageStatus roleId={activeCharacter.id} />
+                    </ChatSettingsSection>
+                    <ChatSettingsSection title="聊天记录" summary="导出或删除所选记录">
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                            <button type="button" disabled={!onOpenRecordManager} onClick={() => onOpenRecordManager?.('export')} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-600 active:scale-95 disabled:opacity-40">导出聊天记录</button>
+                            <button type="button" disabled={!onOpenRecordManager} onClick={() => onOpenRecordManager?.('delete')} className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-bold text-rose-600 active:scale-95 disabled:opacity-40">删除聊天记录</button>
+                        </div>
+                        <p className="pt-2 text-[10px] leading-relaxed text-slate-400">支持全选、逐条多选；只删除选中的本地聊天记录，不删除角色、关系和记忆。</p>
                     </ChatSettingsSection>
                     <ChatSettingsSection title="消息显示" summary="系统日志显示设置">
                         <div className="pt-2 border-t border-slate-100">

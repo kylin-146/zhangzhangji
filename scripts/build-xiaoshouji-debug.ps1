@@ -1,4 +1,4 @@
-﻿param([string]$ToolsRoot = 'D:\.android-dev')
+param([string]$ToolsRoot = 'D:\.android-dev')
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -33,7 +33,7 @@ try {
     $nativeConfigPath = Join-Path $repoRoot 'android\app\src\main\assets\capacitor.config.json'
     $nativeConfig = Get-Content -LiteralPath $nativeConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $nativeConfig.appId = 'com.xiaoshouji.dev'
-    $nativeConfig.appName = '小手机开发版'
+    $nativeConfig.appName = '蟑蟑机'
     [System.IO.File]::WriteAllText($nativeConfigPath, ($nativeConfig | ConvertTo-Json -Depth 30), [System.Text.UTF8Encoding]::new($false))
     Push-Location (Join-Path $repoRoot 'android')
     try {

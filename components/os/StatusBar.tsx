@@ -7,6 +7,7 @@ import { useCustomAppPrompts } from '../../utils/customApps/prompts';
 import { useOS } from '../../context/OSContext';
 import Modal from './Modal';
 import { resolveStatusBarMode } from '../../utils/iosStandalone';
+import { DEVICE_APPEARANCE_EVENT, readDeviceAppearance, type DeviceAppearanceSettings } from '../../utils/deviceAppearance';
 import { IS_IOS_PACKAGE } from '../../utils/iosPackage';
 import { NETWORK_SELF_CHECK_STEPS, shouldShowNetworkSelfCheck } from '../../utils/networkFailureDiagnosis';
 import { readCompactBuildString, serializeSystemLogsExport } from '../../utils/networkRequestSource';
@@ -29,6 +30,12 @@ const StatusBar: React.FC = () => {
   const { modelActive: customAppModelActive } = useCustomAppPrompts();
   const [batteryLevel, setBatteryLevel] = useState<number>(100);
   const [isCharging, setIsCharging] = useState<boolean>(false);
+  const [deviceAppearance, setDeviceAppearance] = useState<DeviceAppearanceSettings>(() => readDeviceAppearance());
+  useEffect(() => {
+      const sync = () => setDeviceAppearance(readDeviceAppearance());
+      window.addEventListener(DEVICE_APPEARANCE_EVENT, sync);
+      return () => window.removeEventListener(DEVICE_APPEARANCE_EVENT, sync);
+  }, []);
   const [showLogModal, setShowLogModal] = useState(false);
   const [lastViewedId, setLastViewedId] = useState<string>();
   const [copyState, setCopyState] = useState<'idle' | 'pending' | 'copied' | 'manual'>('idle');
@@ -74,8 +81,12 @@ const StatusBar: React.FC = () => {
 
   // 三档状态栏布局；旧版 hideStatusBar 存档仍可解析。错误指示器与本设置无关，始终独立渲染。
   const statusBarMode = resolveStatusBarMode(theme.statusBarMode, theme.hideStatusBar);
-  const hideOsStatusBar = statusBarMode === 'hidden';
+  const hideOsStatusBar = statusBarMode === 'hidden' || !deviceAppearance.showStatusBar;
   const compactStatusBar = statusBarMode === 'compact';
+  useEffect(() => {
+      if (typeof document === 'undefined') return;
+      document.documentElement.classList.toggle('sully-statusbar-hidden', hideOsStatusBar);
+  }, [hideOsStatusBar]);
 
   useEffect(() => {
     if (hideOsStatusBar) return;
@@ -153,7 +164,9 @@ const StatusBar: React.FC = () => {
           <span>{format(virtualTime.hours)}:{format(virtualTime.minutes)}</span>
         </div>
         <div className="w-1/3 flex justify-center">
-          {/* Notch Area spacer */}
+          {deviceAppearance.customStatusBar && deviceAppearance.statusBarText && (
+              <span className="max-w-full truncate px-1 text-[10px] font-semibold tracking-wide opacity-80">{deviceAppearance.statusBarText}</span>
+          )}
         </div>
         <div className="w-1/3 flex justify-end gap-1.5 items-center pr-2">
           {customAppModelActive && <Sparkle size={13} weight="fill" aria-label="有 App 正在调用模型" />}
@@ -245,8 +258,8 @@ const StatusBar: React.FC = () => {
               <div className="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
                   <div className="font-bold mb-1">{IS_IOS_PACKAGE ? '检测到本地存储无法打开' : '检测到浏览器存储无法打开'}</div>
                   <div>{IS_IOS_PACKAGE
-                      ? '请先不要删除 App、格式化或重置糯米机。从后台彻底关闭 App 后重启设备；若恢复打开，请立即完整导出备份。此错误通常来自系统的本地存储，而不是应用主动删除数据。'
-                      : '请先不要清除浏览器数据、格式化或重置 SullyOS·糯米机。彻底关闭浏览器后重启设备，并确认仍从原来的网址进入；若恢复打开，请立即完整导出备份。此错误通常来自浏览器/WebView 的站点存储，而不是应用主动删除数据。'}</div>
+                      ? '请先不要删除 App、格式化或重置蟑蟑机。从后台彻底关闭 App 后重启设备；若恢复打开，请立即完整导出备份。此错误通常来自系统的本地存储，而不是应用主动删除数据。'
+                      : '请先不要清除浏览器数据、格式化或重置 SullyOS·蟑蟑机。彻底关闭浏览器后重启设备，并确认仍从原来的网址进入；若恢复打开，请立即完整导出备份。此错误通常来自浏览器/WebView 的站点存储，而不是应用主动删除数据。'}</div>
               </div>
           )}
           {hasNetworkFailure && (

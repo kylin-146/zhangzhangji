@@ -288,8 +288,10 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
     useEffect(() => {
         loadDiary();
         const onTasksChanged = () => { void readTasks().catch(() => addToast('待办读取失败', 'error')); };
+        const onHospitalChanged = () => { void readRecords().catch(() => addToast('健康日记读取失败', 'error')); };
         window.addEventListener('time-contract-changed', onTasksChanged);
-        return () => window.removeEventListener('time-contract-changed', onTasksChanged);
+        window.addEventListener('hospital-life-changed', onHospitalChanged);
+        return () => { window.removeEventListener('time-contract-changed', onTasksChanged); window.removeEventListener('hospital-life-changed', onHospitalChanged); };
     }, []);
 
     const saveSettings = async (patch: Partial<LifeRecordSettings>, mutated = true) => {
@@ -1921,12 +1923,13 @@ const LifeRecordPanel: React.FC<LifeRecordPanelProps> = ({
                                 )}
                                 {otherMeds.length > 0 && (
                                     <div className="pt-2 border-t border-dashed" style={{ borderColor: 'var(--lf-rule)' }}>
-                                        <div className="text-[10.5px] mb-1" style={{ color: 'var(--lf-muted)' }}>其他用药记录</div>
+                                        <div className="text-[10.5px] mb-1" style={{ color: 'var(--lf-muted)' }}>其他健康与用药记录</div>
                                         {otherMeds.map(r => (
                                             <div key={r.id} className="flex items-center justify-between text-xs py-1">
                                                 <span style={{ color: 'var(--lf-ink)' }}>
                                                     {[r.payload.name, r.payload.time, r.payload.dosage].filter(Boolean).join(" · ")}
                                                     <span className="text-[10px]" style={{ color: 'var(--lf-faint)' }}>{recordedByLabel(r)}</span>
+                                                    {r.payload.note && <span className="block text-[10.5px] leading-4" style={{ color: 'var(--lf-muted)' }}>{r.payload.note}</span>}
                                                 </span>
                                                 <button type="button" onClick={() => setEditing(r)} className="text-[11px] py-1.5 px-1 shrink-0" style={{ color: 'var(--lf-crimson)' }}>编辑</button>
                                                 <button type="button" onClick={() => removeRecord(r)} className="px-1.5 opacity-60 hover:opacity-100" style={{ color: 'var(--lf-muted)' }}>✕</button>

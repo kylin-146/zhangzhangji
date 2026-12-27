@@ -1,0 +1,16 @@
+@keyframes cp-phone-enter {
+    from { opacity: 0; transform: scale(.94); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes cp-home-enter {
+    from { opacity: .3; transform: scale(1.025); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.cp-phone-enter { animation: cp-phone-enter .26s cubic-bezier(.2, .8, .2, 1); transform-origin: center; }
+.cp-home-enter { animation: cp-home-enter .28s cubic-bezier(.2, .8, .2, 1); transform-origin: center; }
+
+@media (prefers-reduced-motion: reduce) {
+    .cp-phone-enter, .cp-home-enter { animation: none; }
+}

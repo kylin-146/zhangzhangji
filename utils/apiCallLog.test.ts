@@ -654,11 +654,11 @@ describe('recordApiCall · 本地调用落账', () => {
         try {
             const initiatedBy = { appName: '写字板', purposeLabel: '发动态' };
             recordApiCall({ url: 'https://api.example.com/v1/chat/completions', body: { model: 'm', messages: [] }, ok: true,
-                meta: { appName: '哔哔', purpose: '评论接话', initiatedBy } });
+                meta: { appName: '微博', purpose: '评论接话', initiatedBy } });
             recordApiCall({ url: 'https://api.example.com/v1/chat/completions', body: { model: 'm', messages: [] }, ok: true,
-                meta: { appName: '哔哔', purpose: '评论接话' } });
+                meta: { appName: '微博', purpose: '评论接话' } });
             await vi.waitFor(() => expect(logged).toHaveLength(2));
-            expect(logged[0]).toMatchObject({ appName: '哔哔', purpose: '评论接话', initiatedBy });
+            expect(logged[0]).toMatchObject({ appName: '微博', purpose: '评论接话', initiatedBy });
             expect(logged[1]).not.toHaveProperty('initiatedBy');
         } finally {
             spy.mockRestore();

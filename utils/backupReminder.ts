@@ -2,7 +2,7 @@
  * backupReminder.ts
  * 「该备份啦」提醒的纯逻辑 + localStorage 持久化。
  *
- * 背景：糯米机（SullyOS）是 local-first，全部数据只在用户自己的浏览器 IndexedDB 里，
+ * 背景：蟑蟑机（SullyOS）是 local-first，全部数据只在用户自己的浏览器 IndexedDB 里，
  * 清缓存 / 换设备 / 崩溃就全没了。所以隔一段时间没导出就温柔提醒一次。
  *
  * 设计：自包含模块（不进 OSContext 那坨大 interface）。

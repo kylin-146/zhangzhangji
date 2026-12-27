@@ -10,6 +10,7 @@ import {
   VinylDisc, GlassProgress, PlayControls, BokehBg,
   SubActions, FIELD_BORDER,
 } from './music/MusicUI';
+import NeteaseHome from './music/NeteaseHome';
 import NeteaseProfilePage from './music/NeteaseProfilePage';
 import CharVisitPage from './music/CharVisitPage';
 import LocalLibraryPage from './music/LocalLibraryPage';
@@ -26,7 +27,7 @@ const fmtTime = (s: number) => {
   return `${m}:${ss.toString().padStart(2, '0')}`;
 };
 
-type View = 'search' | 'settings' | 'player' | 'profile' | 'visit_char' | 'local';
+type View = 'home' | 'search' | 'settings' | 'player' | 'profile' | 'visit_char' | 'local';
 
 // ========================= 主组件 =========================
 // 音质档位：值是网易云接口的枚举，按钮上显示中文
@@ -124,7 +125,7 @@ const MusicApp: React.FC = () => {
 
   // iOS 包没有网易云音源（docs/ios-package.md）：搜索、登录、歌单、角色音乐角落都不出现，打开就是本地音乐
   const neteaseOn = packageHas('neteaseMusic');
-  const homeView: View = neteaseOn ? 'profile' : 'local';
+  const homeView: View = neteaseOn ? 'home' : 'local';
   const [view, setView] = useState<View>(homeView);
   // 显示开关挂在整个 App 上，离开设置页要收回，否则下次进来 Cookie 还是明文
   useEffect(() => { if (view !== 'settings') setShowMusicCookie(false); }, [view]);
@@ -142,7 +143,7 @@ const MusicApp: React.FC = () => {
   useAppShortcut(ShortcutAppID.Music, intent => {
     if (!neteaseOn) { setView('local'); return; }
     setVisitCharId(intent.characterId || null);
-    setView(intent.entryId === 'visit_char' ? (intent.characterId ? 'visit_char' : 'profile') : (intent.entryId || 'profile') as View);
+    setView(intent.entryId === 'visit_char' ? (intent.characterId ? 'visit_char' : 'home') : (intent.entryId || 'home') as View);
   });
   const [keyword, setKeyword] = useState('');
   const [results, setResults] = useState<Song[]>([]);
@@ -196,7 +197,7 @@ const MusicApp: React.FC = () => {
       style={{ background: `linear-gradient(180deg, #ffffff 0%, ${C.bg} 50%, ${C.bgDeep} 100%)` }}>
       <BokehBg />
       <MizuHeader
-        title="未来音楽"
+        title="搜索"
         onClose={closeApp}
         right={
           <div className="flex items-center gap-1">
@@ -312,7 +313,7 @@ const MusicApp: React.FC = () => {
       <div className="flex flex-col h-full relative"
         style={{ background: `linear-gradient(180deg, #ffffff 0%, ${C.bg} 60%, ${C.bgDeep} 100%)` }}>
         <BokehBg />
-        <MizuHeader title="正在播放" onBack={() => setView(neteaseOn ? 'search' : 'local')} />
+        <MizuHeader title="正在播放" onBack={() => setView(neteaseOn ? 'home' : 'local')} />
 
         <div className="flex-1 flex flex-col items-center px-5 pt-4 pb-3 relative z-10 overflow-hidden">
           <div className="shrink-0 mt-1 relative">
@@ -514,7 +515,7 @@ const MusicApp: React.FC = () => {
       <div className="flex flex-col h-full relative"
         style={{ background: `linear-gradient(180deg, #ffffff 0%, ${C.bg} 50%, ${C.bgDeep} 100%)` }}>
         <BokehBg />
-        <MizuHeader title="设置" onBack={() => setView('search')} />
+        <MizuHeader title="设置" onBack={() => setView('home')} />
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 text-sm relative z-10 shizuku-scrollbar">
           <div className="rounded-2xl p-3.5 shizuku-glass" style={{ boxShadow: `0 2px 16px ${C.glow}08` }}>
             <div className="text-[10px] mb-2 tracking-wider flex items-center justify-between" style={{ color: C.muted }}>
@@ -665,12 +666,22 @@ const MusicApp: React.FC = () => {
 
   return (
     <div className="absolute inset-0 overflow-hidden">
+      {neteaseOn && view === 'home' && (
+        <NeteaseHome
+          closeApp={closeApp}
+          onOpenPlayer={() => setView('player')}
+          onOpenSearch={() => setView('search')}
+          onOpenSettings={() => setView('settings')}
+          onOpenLocal={() => setView('local')}
+          onOpenProfile={() => setView('profile')}
+        />
+      )}
       {neteaseOn && view === 'search' && renderSearch()}
       {view === 'player' && renderPlayer()}
       {neteaseOn && view === 'settings' && renderSettings()}
       {neteaseOn && view === 'profile' && (
         <NeteaseProfilePage
-          onBack={closeApp}
+          onBack={() => setView('home')}
           onOpenPlayer={() => setView('player')}
           onOpenSearch={() => setView('search')}
           onOpenSettings={() => setView('settings')}
@@ -680,7 +691,7 @@ const MusicApp: React.FC = () => {
       )}
       {view === 'local' && (
         <LocalLibraryPage
-          onBack={neteaseOn ? () => setView('profile') : closeApp}
+          onBack={neteaseOn ? () => setView('home') : closeApp}
           onOpenPlayer={() => setView('player')}
         />
       )}

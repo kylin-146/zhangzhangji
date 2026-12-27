@@ -792,7 +792,8 @@ export async function optimizeResourceStorage(
         for await (const e of iterateStoreRows<Emoji>('emojis')) {
             tick('表情包');
             const token = await convert(e.url);
-            if (token) { await writeRow(() => DB.saveEmoji(e.name, token, e.categoryId)); await yieldMain(); }
+            // 优化只换存储方式，不换图：保留画面语义、内容哈希、桌宠造型源等全部字段。
+            if (token) { await writeRow(() => DB.replaceEmojiSource(e.name, { url: token }, e.url)); await yieldMain(); }
         }
 
         // ── 9) 我方头像（user_profile 单例）───────────────────────

@@ -92,6 +92,8 @@ export interface BuildChatPayloadInput {
     recallQueryHint?: string;
     /** Trace 来源及交互召回策略的作用域。私聊与 home_3d 共用策略。 */
     recallEntryPoint?: RecallEntryPoint;
+    /** 主私聊即时回复：允许模型使用本地后处理支持的 AI 发图命令。 */
+    aiImageChat?: boolean;
 
     // 实时世界 / 角色情绪
     realtimeConfig?: RealtimeConfig;
@@ -265,6 +267,7 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
         input.emojis,
         input.categories,
         char.id,
+        char.fixedStickerGroupId,
     );
     // 正文、召回、世界书扫描和识图共用可见范围；UI 近窗可能仍缓存着范围外旧消息。
     const contextHighWaterMark = input.contextHighWaterMark ?? getMemoryPalaceHighWaterMarkForContext(char.id);
@@ -414,6 +417,7 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
             includeUserClock: input.recallEntryPoint === 'chat_app' && !input.homePhoneContext,
             returningFromMode: returningFromMode || undefined,
             appRules: input.appPrompt?.rules,
+            aiImageChat: input.aiImageChat === true,
         },
     ));
     input.signal?.throwIfAborted();

@@ -358,7 +358,7 @@ const DateApp: React.FC = () => {
                 model: dialogueApi.model,
                 messages,
                 temperature,
-                // max_tokens 是 Claude 原生 API 的必填字段；缺了它，糯米机/Csy 等
+                // max_tokens 是 Claude 原生 API 的必填字段；缺了它，蟑蟑机/Csy 等
                 // OpenAI→Claude 中转会被上游打回，再包成 502 / bad_response_status_code。
                 // 与私聊 (useChatAI.ts) 对齐，统一带 8000。
                 max_tokens: 8000,

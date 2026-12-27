@@ -247,7 +247,14 @@ const PerCharAvatarPicker: React.FC = () => {
                             )}
                         </div>
                         <input type="file" ref={uploadRef} className="hidden" accept="image/*" onChange={handleUpload} />
-                        <CharacterUserPersonaEditor key={editingChar.id} value={editingChar.userPersona} onChange={value => updateCharacter(editingChar.id, { userPersona: value })} />
+                        <CharacterUserPersonaEditor
+                            key={editingChar.id}
+                            value={editingChar.userPersona}
+                            onChange={value => updateCharacter(editingChar.id, { userPersona: value })}
+                            characterName={editingChar.name}
+                            fallbackName={userProfile.name}
+                            otherCharacterNames={characters.filter(c => c.id !== editingChar.id).map(c => c.name)}
+                        />
                     </div>
                 </div>
             )}

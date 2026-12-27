@@ -609,6 +609,7 @@ const GuidebookApp: React.FC = () => {
 
     // Setup State
     const [selectedCharId, setSelectedCharId] = useState('');
+    const [playerCharId, setPlayerCharId] = useState('');
     useAppShortcut(ShortcutAppID.Guidebook, intent => {
         setSelectedCharId(intent.characterId || ''); setView(intent.characterId ? 'setup' : 'lobby');
     });
@@ -687,6 +688,13 @@ const GuidebookApp: React.FC = () => {
     }, []);
 
     const selectedChar = characters.find(c => c.id === selectedCharId);
+    const guidebookUserFor = (playerId?: string) => {
+        const player = playerId ? characters.find(character => character.id === playerId) : undefined;
+        return player ? { ...userProfile, name: player.name, avatar: player.avatar, bio: player.description || '' } : userProfile;
+    };
+    useEffect(() => {
+        if (playerCharId && playerCharId === selectedCharId) setPlayerCharId('');
+    }, [playerCharId, selectedCharId]);
 
     // --- Start Game ---
     const handleStartGame = async () => {
@@ -698,18 +706,21 @@ const GuidebookApp: React.FC = () => {
         setError('');
 
         const char = characters.find(c => c.id === selectedCharId)!;
-        const recentMsgs = await fetchRecentMessages(selectedCharId);
+        const setupPlayer = playerCharId ? characters.find(character => character.id === playerCharId) : undefined;
+        const recentMsgs = setupPlayer ? '' : await fetchRecentMessages(selectedCharId);
         setCachedRecentMsgs(recentMsgs);
+        const effectiveScenario = [scenarioHint, setupPlayer ? `本局为角色与角色模式：${char.name} 正在攻略 ${setupPlayer.name}。${setupPlayer.name} 是玩家侧角色，请遵循该角色的设定，不要提及现实用户。` : ''].filter(Boolean).join('\n');
 
         const newSession: GuidebookSession = {
             id: genId(),
             charId: selectedCharId,
+            playerCharId: setupPlayer?.id,
             initialAffinity,
             currentAffinity: initialAffinity,
             maxRounds,
             currentRound: 0,
             mode: 'manual' as const,
-            scenarioHint: scenarioHint || undefined,
+            scenarioHint: effectiveScenario || undefined,
             rounds: [],
             status: 'opening',
             createdAt: Date.now(),
@@ -718,11 +729,12 @@ const GuidebookApp: React.FC = () => {
         setSession(newSession);
 
         try {
-            await injectMemoryPalace(char, undefined, scenarioHint || undefined);
-            const prompt = buildOpeningPrompt(char, userProfile, initialAffinity, scenarioHint, 'manual', recentMsgs, char.guidebookInsights);
+            await injectMemoryPalace(char, undefined, effectiveScenario || undefined);
+            const openingUser = guidebookUserFor(playerCharId);
+            const prompt = buildOpeningPrompt(char, openingUser, initialAffinity, effectiveScenario, 'manual', recentMsgs, char.guidebookInsights);
             const raw = await callAPI(
                 apiConfig,
-                (await ContextBuilder.buildCharacterRequest({ scene: 'apps.guidebook', char, user: userProfile }, [{ role: 'user', content: prompt }])),
+                (await ContextBuilder.buildCharacterRequest({ scene: 'apps.guidebook', char, user: openingUser }, [{ role: 'user', content: prompt }])),
                 { charId: char.id, charName: char.name, purpose: '攻略本开篇' },
             );
             let data = extractJson(raw);
@@ -795,13 +807,13 @@ const GuidebookApp: React.FC = () => {
         const wc = extractWorldContext(session.openingSequence);
         try {
             await injectMemoryPalace(selectedChar, undefined, session.scenarioHint || undefined);
-            const prompt = buildOptionAssistPrompt(selectedChar, userProfile, session.currentAffinity,
+            const prompt = buildOptionAssistPrompt(selectedChar, guidebookUserFor(session.playerCharId), session.currentAffinity,
                 session.currentRound + 1, session.rounds, session.scenarioHint || '',
                 cachedRecentMsgs, wc, nextDirectionHint || undefined
             );
             const raw = await callAPI(
                 apiConfig,
-                (await ContextBuilder.buildCharacterRequest({ scene: 'apps.guidebook', char: selectedChar, user: userProfile }, [{ role: 'user', content: prompt }])),
+                (await ContextBuilder.buildCharacterRequest({ scene: 'apps.guidebook', char: selectedChar, user: guidebookUserFor(session.playerCharId) }, [{ role: 'user', content: prompt }])),
                 { charId: selectedChar.id, charName: selectedChar.name, purpose: '攻略本灵感建议' },
             );
             const data = extractJson(raw);
@@ -897,13 +909,13 @@ const GuidebookApp: React.FC = () => {
 
         try {
             await injectMemoryPalace(selectedChar, undefined, roundScenario || session.scenarioHint || undefined);
-            const prompt = buildRoundPrompt(selectedChar, userProfile, session.currentAffinity,
+            const prompt = buildRoundPrompt(selectedChar, guidebookUserFor(session.playerCharId), session.currentAffinity,
                 roundNum, session.maxRounds, options, session.rounds, session.scenarioHint || '',
                 cachedRecentMsgs, wc, nextDirectionHint || undefined, roundScenario || undefined
             );
             const raw = await callAPI(
                 apiConfig,
-                (await ContextBuilder.buildCharacterRequest({ scene: 'apps.guidebook', char: selectedChar, user: userProfile }, [{ role: 'user', content: prompt }])),
+                (await ContextBuilder.buildCharacterRequest({ scene: 'apps.guidebook', char: selectedChar, user: guidebookUserFor(session.playerCharId) }, [{ role: 'user', content: prompt }])),
                 { charId: selectedChar.id, charName: selectedChar.name, purpose: '攻略本剧情推进' },
             );
             const data = extractJson(raw);
@@ -998,13 +1010,13 @@ const GuidebookApp: React.FC = () => {
 
         try {
             await injectMemoryPalace(selectedChar, undefined, session.scenarioHint || undefined);
-            const prompt = buildEndCardPrompt(selectedChar, userProfile,
+            const prompt = buildEndCardPrompt(selectedChar, guidebookUserFor(session.playerCharId),
                 session.initialAffinity, session.currentAffinity, session.rounds,
                 cachedRecentMsgs
             );
             const raw = await callAPI(
                 apiConfig,
-                (await ContextBuilder.buildCharacterRequest({ scene: 'apps.guidebook', char: selectedChar, user: userProfile }, [{ role: 'user', content: prompt }])),
+                (await ContextBuilder.buildCharacterRequest({ scene: 'apps.guidebook', char: selectedChar, user: guidebookUserFor(session.playerCharId) }, [{ role: 'user', content: prompt }])),
                 { charId: selectedChar.id, charName: selectedChar.name, purpose: '攻略本结局结算' },
             );
             const data = extractJson(raw);
@@ -1097,6 +1109,7 @@ const GuidebookApp: React.FC = () => {
     const openReplay = (s: GuidebookSession) => {
         setSession(s);
         setSelectedCharId(s.charId);
+        setPlayerCharId(s.playerCharId || '');
         if (s.openingSequence) {
             try { setOpeningSegments(JSON.parse(s.openingSequence)); } catch { setOpeningSegments([]); }
         } else { setOpeningSegments([]); }
@@ -1106,7 +1119,7 @@ const GuidebookApp: React.FC = () => {
         } else {
             setCachedRecentMsgs('');
             const resumeChar = characters.find(c => c.id === s.charId);
-            fetchRecentMessages(s.charId).then(setCachedRecentMsgs);
+            if (!s.playerCharId) fetchRecentMessages(s.charId).then(setCachedRecentMsgs);
             setView('playing');
         }
     };
@@ -1158,7 +1171,7 @@ const GuidebookApp: React.FC = () => {
                             return (
                                 <button
                                     key={c.id}
-                                    onClick={() => { trackEvent('选择攻略角色进入配置页'); setSelectedCharId(c.id); setView('setup'); }}
+                                    onClick={() => { trackEvent('选择攻略角色进入配置页'); setSelectedCharId(c.id); setPlayerCharId(''); setView('setup'); }}
                                     className="w-full block relative overflow-hidden active:scale-[0.97] transition-all duration-200 group"
                                     style={{ borderRadius: '4px' }}
                                 >
@@ -1418,6 +1431,15 @@ const GuidebookApp: React.FC = () => {
                         </div>
                     )}
 
+                    {setupChar && <div className="mx-4 mt-3 rounded-2xl border border-[#d4c1c5]/40 bg-[#f5eeeb]/70 p-3.5">
+                        <div className="flex items-center justify-between"><span className="text-xs font-bold text-[#8b6f6f]">这局的攻略对象</span><span className="text-[10px] text-[#a08585]">{setupChar.name} 攻略 {playerCharId ? guidebookUserFor(playerCharId).name : userProfile.name}</span></div>
+                        <div className="mt-2 flex gap-2 overflow-x-auto no-scrollbar">
+                            <button type="button" aria-pressed={!playerCharId} onClick={() => setPlayerCharId('')} className={`shrink-0 rounded-full border px-3 py-2 text-[11px] font-semibold ${!playerCharId ? 'border-[#b88a8a] bg-[#c9a0a0] text-white' : 'border-[#d8c8ca] bg-white/60 text-[#8b6f6f]'}`}>玩家本人</button>
+                            {characters.filter(character => character.id !== setupChar.id).map(character => <button type="button" key={character.id} aria-pressed={playerCharId === character.id} onClick={() => setPlayerCharId(character.id)} className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-semibold ${playerCharId === character.id ? 'border-[#b88a8a] bg-[#c9a0a0] text-white' : 'border-[#d8c8ca] bg-white/60 text-[#8b6f6f]'}`}><TokenImg value={character.avatar} className="h-5 w-5 rounded-full object-cover" />{character.name}</button>)}
+                        </div>
+                        <p className="mt-2 text-[10px] leading-relaxed text-[#a08585]">选角色就是角色+角色模式：由另一位角色来当“玩家”，被攻略角色会围绕 TA 展开这一局。</p>
+                    </div>}
+
                     {/* Settings Area - Morandi dusty pink palette */}
                     <div className="px-4 pt-4 pb-3 space-y-3">
                         {/* Initial Affinity */}
@@ -1597,7 +1619,7 @@ const GuidebookApp: React.FC = () => {
             {/* Header */}
             <GameHeader
                 title={isReplay ? '攻略本 · 回放' : `攻略本 · ${session?.currentRound || 0}/${session?.maxRounds || 0}`}
-                subtitle={`${charName} vs ${userProfile.name}`}
+                subtitle={`${charName} vs ${guidebookUserFor(session?.playerCharId).name}`}
                 onBack={() => {
                     if (isReplay || !session?.rounds.length || session?.status === 'ended') {
                         backToLobby();

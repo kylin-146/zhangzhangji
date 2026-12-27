@@ -51,6 +51,16 @@ it('同一商品并发购买与下架只能有一种结果', async () => {
     expect(Boolean(archived)).not.toBe(Boolean(order));
 });
 
+it('玩家可以直接使用自己的钱包购买二手商品', async () => {
+    const listing = await publishSecondhand({ title: '二手台灯', description: '', amountYuan: '20', seller: buyer, payoutChannel: 'alipay' });
+    const economy = createEconomy(createIndexedDbEconomyStore(() => openSpaceDB('default')));
+    await economy.execute({ type: 'open-balance', account: { owner: player, channel: 'wechat' }, amountCents: 5000, commandId: 'player-buyer-opening', at: 1 });
+    const order = await buySecondhand(listing.id, player, 'wechat');
+    expect(order.status).toBe('held');
+    expect(await economy.getBalance({ owner: player, channel: 'wechat' })).toBe(3000);
+    expect(await economy.getBalance({ owner: buyer, channel: 'alipay' })).toBe(0);
+});
+
 it('已确认的亲属卡可为角色购买，撤销后不能再支付', async () => {
     const seller = { kind: 'character', characterId: 'shop-seller' } as const;
     const first = await publishSecondhand({ title: '手账', description: '', amountYuan: '20', seller, payoutChannel: 'bank' });

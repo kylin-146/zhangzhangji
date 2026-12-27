@@ -4,6 +4,7 @@ import { getDailyScheduleForChar } from './dailySchedule';
 import { getCurrentScheduleSlotIndex, getScheduleWallClock } from './scheduleTime';
 import { getLocalDateKey } from './localDate';
 import { extractScheduleChangeDirectives } from './scheduleChangeParse';
+import { readWeChatAutonomyPermission } from './wechatAutonomy';
 import type { ExtractedScheduleChanges, ScheduleChangeDirective } from './scheduleChangeParse';
 
 export const SCHEDULE_CHANGE_EVENT = 'schedule-change-applied';
@@ -34,8 +35,9 @@ export interface AppliedScheduleChangeResult extends ExtractedScheduleChanges {
     /**
      * rejectedCount > 0 时说明是哪一种拒绝，给调用方拼准确的提示语用。
      * `cross-day` 是这句话不是今天说的、整批作废；`no-slot` 是今天的表里没有能落的时段。
+     * `permission` 是角色执行时已关闭更改自己日程的权限。
      */
-    rejectedReason?: 'cross-day' | 'no-slot';
+    rejectedReason?: 'cross-day' | 'no-slot' | 'permission';
 }
 
 const minutesOf = (time: string): number | null => {
@@ -155,6 +157,12 @@ export const applyScheduleChangeDirectives = async (
 ): Promise<Omit<AppliedScheduleChangeResult, keyof ExtractedScheduleChanges>> => {
     if (directives.length === 0) {
         return { schedule: null, changes: [], rejectedCount: 0 };
+    }
+
+    // Both spoken replies and headless schedule-change results converge here. Read the current
+    // character rather than trusting a prompt snapshot taken before the setting changed.
+    if (!await readWeChatAutonomyPermission(char.id, 'ownSchedule')) {
+        return { schedule: null, changes: [], rejectedCount: directives.length, rejectedReason: 'permission' };
     }
 
     // 日历日门槛：说出口那天不是角色当地的今天，这批改动就已经没有落点了

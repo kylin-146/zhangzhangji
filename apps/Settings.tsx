@@ -98,9 +98,9 @@ import LegalAboutLinks from '../components/legal/LegalAboutLinks';
 import Amsg2RescueGuidePage from '../components/Amsg2RescueGuidePage';
 import { createPortal } from 'react-dom';
 import DevDebugAboutRow from '../components/settings/DevDebugAboutRow';
-import SullySupportEntry, { SupportIcon } from '../components/settings/SullySupportEntry';
 import ApiCallLogModal from '../components/settings/ApiCallLogModal';
 import AppLockSettingsSection from '../components/settings/AppLockSettingsSection';
+import CardPoolModelSettingsSection from '../components/settings/CardPoolModelSettingsSection';
 import WebCacheControl from '../components/settings/WebCacheControl';
 import McpConnectionConsole from '../components/settings/McpConnectionConsole';
 import { DB } from '../utils/db';
@@ -132,7 +132,6 @@ import {
     type FirecrawlCreditUsage,
 } from '../utils/firecrawl';
 
-const SullySupportPage = React.lazy(() => import('../components/settings/SullySupportPage'));
 const UsageStatsPage = React.lazy(() => import('../components/settings/UsageStatsPage'));
 import UsageLoading from '../components/settings/UsageLoading';
 
@@ -705,23 +704,6 @@ const Settings: React.FC = () => {
   const [copyingPreset, setCopyingPreset] = useState(false);
   
   // UI States
-  const [showSupport, setShowSupport] = useState(false);
-  const [supportLanding, setSupportLanding] = useState<'report' | 'payment' | undefined>();
-  const supportEntryRef = useRef<HTMLButtonElement>(null);
-  const supportWasOpen = useRef(false);
-  useSettingsFocus('support', detail => {
-      // iOS 包不带打赏入口：打赏须走应用内购买（docs/ios-package.md）。
-      if (!packageHas('tipping')) return;
-      supportEntryRef.current?.scrollIntoView({ block: 'center' });
-      trackEvent('打开打赏 Sully', { 入口: '更新提醒' });
-      setSupportLanding(detail === 'report' || detail === 'payment' ? detail : undefined);
-      setShowSupport(true);
-  });
-  useLocalBackHandler(() => { setShowSupport(false); return true; }, 30, showSupport);
-  useEffect(() => {
-      if (!showSupport && supportWasOpen.current) supportEntryRef.current?.focus({ preventScroll: true });
-      supportWasOpen.current = showSupport;
-  }, [showSupport]);
   const [showUsage, setShowUsage] = useState(false);
   // 从找存储的两个入口进来，直接落在「存储用量」页签
   const [usageTab, setUsageTab] = useState<'stats' | 'storage'>('stats');
@@ -2499,7 +2481,7 @@ const Settings: React.FC = () => {
       )}
 
       {/* Header */}
-      {!floating && <div className="bg-[#fffefe] border-b border-slate-200 shrink-0 z-10 sticky top-0" style={{ paddingTop: 'var(--chrome-top)' }} {...(showSupport || amsgPage || showRealtimeModal || showUsage ? { inert: '' } : {})} aria-hidden={Boolean(showSupport || amsgPage || showRealtimeModal || showUsage) || undefined}>
+      {!floating && <div className="bg-[#fffefe] border-b border-slate-200 shrink-0 z-10 sticky top-0" style={{ paddingTop: 'var(--chrome-top)' }} {...(amsgPage || showRealtimeModal || showUsage ? { inert: '' } : {})} aria-hidden={Boolean(amsgPage || showRealtimeModal || showUsage) || undefined}>
         <div className="flex items-center px-4 py-3">
         <div className="flex items-center gap-2 w-full">
             <BackButton onClick={closeApp} className="text-slate-600" />
@@ -2508,7 +2490,7 @@ const Settings: React.FC = () => {
         </div>
       </div>}
 
-      <div className={floating ? 'flex-1 overflow-y-auto overscroll-contain p-2' : 'flex-1 overflow-y-auto p-5 space-y-6 no-scrollbar pb-20'} {...(showSupport || amsgPage || showRealtimeModal || showUsage ? { inert: '' } : {})} aria-hidden={Boolean(showSupport || amsgPage || showRealtimeModal || showUsage) || undefined}>
+      <div className={floating ? 'flex-1 overflow-y-auto overscroll-contain p-2' : 'flex-1 overflow-y-auto p-5 space-y-6 no-scrollbar pb-20'} {...(amsgPage || showRealtimeModal || showUsage ? { inert: '' } : {})} aria-hidden={Boolean(amsgPage || showRealtimeModal || showUsage) || undefined}>
 
         {!floating && <NavigationBallSettings characters={characters} loadWorlds={() => DB.getWorlds()} />}
         {/* 外观救急入口统一放在设置顶部，无需进入已被错误 CSS 遮住的聊天或日记。 */}
@@ -2632,7 +2614,7 @@ const Settings: React.FC = () => {
                 • <b>整合导出</b>: {listUserSpaces().length > 1 ? '导出所选用户的文字、图片与引用的模型，共享文件只保存一份。' : '一次性导出文字与图片媒体；VRM / Live2D 模型请使用下方独立备份。'}<br/>
                 • <b>纯文字备份</b>: 包含所有聊天记录、角色设定、剧情数据。所有图片会被移除（减小体积）。<br/>
                 • <b>媒体与美化素材</b>: 导出相册、表情包、聊天图片、头像、主题气泡、壁纸、图标等图片资源和外观配置。<br/>
-                • <b>活动与哔哔</b>: 万圣节收集、装扮选择、恐龙箱庭、哔哔正文与设置、家园串门和秘密记录随纯文字/整合备份保存；哔哔上传配图随媒体/整合备份保存，补导媒体不覆盖正文或活动进度。<br/>
+                • <b>活动与微博</b>: 万圣节收集、装扮选择、恐龙箱庭、微博正文与设置、家园串门和秘密记录随纯文字/整合备份保存；微博上传配图随媒体/整合备份保存，补导媒体不覆盖正文或活动进度。<br/>
                 • <b>装扮与搭配</b>: 整合/媒体备份包含桌面主题、聊天装扮、搭配收藏、旧气泡及实际素材，并保留来源权限{IS_IOS_PACKAGE ? '和角色搭配' : '、角色搭配和投稿更新绑定'}。纯文字备份不能完整恢复美化。<br/>
                 {!IS_IOS_PACKAGE && <>• <b>作者搬家</b>: 整合备份还包含 Repo 状态、美化偏好和引导记录；已在作者页开启“记住作者身份”时，也携带作者码与密码。导入后恢复这些数据，不会自动登录或投稿。<br/></>}
                 • <b>语音范围</b>: 整合/媒体备份仅包含已收藏语音，以及 Live2D 开机、触摸预设实际引用的语音；未收藏的聊天、通话等临时语音不会导出。<br/>
@@ -2859,7 +2841,7 @@ const Settings: React.FC = () => {
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="m9 6 6 6-6 6" /></svg>
             </button>
             <WebCacheControl />
-            {/* 备份提醒频率：糯米机数据只在本机，隔 N 天没导出会弹一次提醒 */}
+            {/* 备份提醒频率：蟑蟑机数据只在本机，隔 N 天没导出会弹一次提醒 */}
             <div className="mb-4 p-3.5 bg-white border border-slate-200 rounded-xl">
                 <div className="flex items-center justify-between mb-1">
                     <span className="text-xs font-bold text-slate-600">备份提醒频率</span>
@@ -3020,6 +3002,22 @@ const Settings: React.FC = () => {
               </div>
             )}
             </SettingsTabs>
+        </SettingsSection>}
+
+        {/* 角色卡池模型：卡面生图/视频共用配置，已从卡池主界面移入系统设置 */}
+        {(!entry || section === 'api') && <SettingsSection
+            title="角色卡池模型"
+            sectionProps={{ 'data-card-pool-model-settings': '' }}
+            icon={
+                <div className="p-2 bg-violet-100/60 rounded-xl text-violet-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4" aria-hidden="true">
+                        <rect x="3.75" y="5.25" width="16.5" height="13.5" rx="2.25" />
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 15l2.75-2.75 2.25 2.25 2-2 2.5 2.5" />
+                    </svg>
+                </div>
+            }
+        >
+            <CardPoolModelSettingsSection />
         </SettingsSection>}
 
         {/* 语音与写歌 — 非 LLM 类 API，不会跟随预设切换 */}
@@ -3529,7 +3527,7 @@ const Settings: React.FC = () => {
                     不碰你和角色的任何对话、记忆、设定，不碰你输入的任何文字，不碰 API 和 MCP 配置。
                 </p>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                    SullyOS·糯米机 的功能已经多到我们自己也扫不完，但「哪些真的有人用、大家配置时卡在哪一步」
+                    SullyOS·蟑蟑机 的功能已经多到我们自己也扫不完，但「哪些真的有人用、大家配置时卡在哪一步」
                     基本靠猜。留着这个开关开着能帮我们看清这些，好把精力放在有人用的地方。
                     不想参与就关掉，功能一点不受影响。
                 </p>
@@ -3554,19 +3552,10 @@ const Settings: React.FC = () => {
             {IS_IOS_PACKAGE && <DevDebugAboutRow />}
         </SettingsSection>
 
-        {/* 打赏入口放在设置卡片之后，免得把应用锁、关于这些设置项隔开 */}
-        {packageHas('tipping') && <SullySupportEntry ref={supportEntryRef} onOpen={() => { trackEvent('打开打赏 Sully', { 入口: '设置' }); setSupportLanding(undefined); setShowSupport(true); }} />}
-
         <VersionInfo />
         </>}
 
       </div>
-
-      {showSupport && packageHas('tipping') && <React.Suspense fallback={
-          <section className="sully-support support-page" aria-label="打赏 Sully" onKeyDown={event => {
-              if (event.key === 'Escape') { event.stopPropagation(); setShowSupport(false); }
-          }}><div className="support-loading"><header className="support-header"><button autoFocus className="header-back" type="button" onClick={() => setShowSupport(false)} aria-label="返回设置"><SupportIcon name="back" /></button><h1>打赏 Sully</h1><span /></header><p role="status">猫猫正在准备小票…</p></div></section>
-      }><SullySupportPage key={supportLanding} initialReport={supportLanding === 'report'} initialPayment={supportLanding === 'payment'} characterGroups={characterGroups} characters={characters} userProfile={userProfile} onClose={() => setShowSupport(false)} /></React.Suspense>}
 
       {/* Cloud Config Modal */}
       {/* 取消和保存放进弹窗底栏，替掉通用弹窗自带的「关闭」，避免两个退出入口叠在一起 */}
@@ -4358,7 +4347,7 @@ const Settings: React.FC = () => {
               <div className="bg-sky-50/60 rounded-xl p-3 space-y-1.5">
                   <p className="font-bold text-sky-700">🏠 为什么服务器要自己准备？</p>
                   <p>
-                      SullyOS·糯米机 的核心前端可以静态部署，也没有强制所有 MCP 流量经过项目方的中央代理。
+                      SullyOS·蟑蟑机 的核心前端可以静态部署，也没有强制所有 MCP 流量经过项目方的中央代理。
                       URL 和凭据默认留在本机，工具服务器需要你自己准备，三选一：
                   </p>
                   <p>
@@ -4387,7 +4376,7 @@ const Settings: React.FC = () => {
                   <button
                       type="button"
                       onClick={async () => {
-                          const text = `请阅读这份教程，然后一步一步教我把 MCP 工具服务器接入 SullyOS·糯米机。先问清楚我想接什么工具、准备部署在哪（云端/本地电脑/本地+内网穿透），再给对应路线的步骤：\n${MCP_USER_GUIDE_URL}`;
+                          const text = `请阅读这份教程，然后一步一步教我把 MCP 工具服务器接入 SullyOS·蟑蟑机。先问清楚我想接什么工具、准备部署在哪（云端/本地电脑/本地+内网穿透），再给对应路线的步骤：\n${MCP_USER_GUIDE_URL}`;
                           try { await navigator.clipboard.writeText(text); trackEvent('复制 MCP 部署指引给 AI', { result: 'copied' }); addToast('已复制，去粘贴给你的 AI 吧', 'success'); }
                           catch { trackEvent('复制 MCP 部署指引给 AI', { result: 'clipboard-failed' }); addToast('复制失败，请手动复制教程链接', 'error'); }
                       }}

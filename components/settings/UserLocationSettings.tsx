@@ -96,7 +96,7 @@ export default function UserLocationSettings({ value, onChange, onSave, page, on
             <details className="group"><summary className={`${FOLD_SUMMARY} text-xs`}>Geoapify Key 申请与说明{FOLD_ARROW}</summary><p className="text-xs">注册免费账户，不用绑信用卡。</p>
             <a href="https://myprojects.geoapify.com/" target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-primary">注册并获取免费 Key ↗</a>
             <ol className="space-y-2 text-xs leading-6 text-slate-600"><li>1. 注册或登录 Geoapify MyProjects。</li><li>2. 创建项目，在 API Keys 中复制自动生成的 Key。</li><li>3. 回到这里粘贴，再保存并预览。</li></ol>
-            <details className="group"><summary className={`${FOLD_SUMMARY} text-xs`}>保护 Key 与免费额度{FOLD_ARROW}</summary><p className="text-xs leading-6 text-slate-600">可在 Key 设置中添加允许的网站 Origin，填写你打开糯米机的网址。每个账户有免费额度，最新限额以官方页面为准；用自己的 Key，不与所有用户共用一份额度。</p><a href="https://myprojects.geoapify.com/help/api-keys/" target="_blank" rel="noreferrer" className="text-xs text-primary underline">Key 设置说明 ↗</a></details>
+            <details className="group"><summary className={`${FOLD_SUMMARY} text-xs`}>保护 Key 与免费额度{FOLD_ARROW}</summary><p className="text-xs leading-6 text-slate-600">可在 Key 设置中添加允许的网站 Origin，填写你打开蟑蟑机的网址。每个账户有免费额度，最新限额以官方页面为准；用自己的 Key，不与所有用户共用一份额度。</p><a href="https://myprojects.geoapify.com/help/api-keys/" target="_blank" rel="noreferrer" className="text-xs text-primary underline">Key 设置说明 ↗</a></details>
             <a href="https://www.geoapify.com/pricing/" target="_blank" rel="noreferrer" className="inline-block py-2 text-xs text-primary underline">查看免费额度与价格 ↗</a>
             <p className="text-[11px] leading-5 text-slate-500">地址来自地图数据，部分地方可能只有街道或地区；不能判断你是否进了店或在哪一层。隐藏地点附近不查询任何地图。</p></details>
         </div>}
@@ -124,10 +124,10 @@ export default function UserLocationSettings({ value, onChange, onSave, page, on
             <button disabled={busy || !value.enabled} onClick={() => void preview()} className="min-h-11 w-full rounded-xl bg-primary px-3 text-xs font-bold text-white disabled:opacity-40">{busy ? '正在定位…' : '定位并预览'}</button>
             <details className="group"><summary className={`${FOLD_SUMMARY} text-xs`}>一直定位超时，或找不到权限开关？{FOLD_ARROW}</summary><div className="space-y-2 text-xs leading-6 text-slate-600">
                 {IS_IOS_PACKAGE ? <>
-                <p>到 iPhone「设置 → 隐私与安全性 → 定位服务」确认定位服务已打开，再在同一页找到糯米机，选择「使用 App 期间」。需要街道级地址时，打开「精确位置」。</p>
+                <p>到 iPhone「设置 → 隐私与安全性 → 定位服务」确认定位服务已打开，再在同一页找到蟑蟑机，选择「使用 App 期间」。需要街道级地址时，打开「精确位置」。</p>
                 <p>室内定位可能不准，打开 Wi-Fi 可以辅助定位；也可以到窗边或室外重试。</p>
                 </> : <>
-                <p>先检查系统给浏览器的定位权限，再检查浏览器「设置 → 网站设置 → 位置信息」中糯米机的权限。安装到桌面的版本（PWA）也使用浏览器定位，不一定有单独的 App 权限开关。</p>
+                <p>先检查系统给浏览器的定位权限，再检查浏览器「设置 → 网站设置 → 位置信息」中蟑蟑机的权限。安装到桌面的版本（PWA）也使用浏览器定位，不一定有单独的 App 权限开关。</p>
                 <p>手机的「定位精度」服务可能影响室内定位。Wi-Fi／蓝牙扫描可以辅助定位，但不要求必须开蓝牙；也可以到窗边或室外重试。</p>
                 </>}
                 <p>首次取得位置可能需要约 25 秒。如果提示「设备定位超时」，说明还没拿到坐标，更换地图方式或 Key 无法解决这一步；如果提示「地点查询失败」，再检查地图服务和网络。</p>
@@ -138,11 +138,11 @@ export default function UserLocationSettings({ value, onChange, onSave, page, on
         </>}
         {page === 'characters' && <CharacterLocationAudience characters={characters} value={value.characterIds} onChange={characterIds=>onChange({...value,characterIds})}/>}
         {page === 'about' && <div className="space-y-3 text-xs leading-6 text-slate-600">
-            <p>{IS_IOS_PACKAGE ? '让角色知道你在哪。首次使用要允许糯米机使用定位。' : '让角色知道你在哪。首次使用要允许手机或浏览器定位。'}</p>
+            <p>{IS_IOS_PACKAGE ? '让角色知道你在哪。首次使用要允许蟑蟑机使用定位。' : '让角色知道你在哪。首次使用要允许手机或浏览器定位。'}</p>
             <p>任何形式的 API 中转站，理论上都能看到你发给角色的聊天内容。地址涉及隐私，不想把家、公司等具体地址发出去，就把这些地点隐藏。</p>
             <div className="rounded-xl bg-white/80 p-3 text-xs leading-6 text-slate-700"><div className="font-bold">举个例子，发给角色的内容：</div><div className="mt-1"><span className="text-slate-500">隐藏前：</span>你现在在 XX市XX区XX路123号附近。</div><div><span className="text-primary">隐藏后：</span>你现在在家附近。</div></div>
             <p>{IS_IOS_PACKAGE ? '先从手机' : '先从手机或浏览器'}拿到你现在的位置，再在这台设备上判断是不是在隐藏地点附近。比如设置了「家周围 3 公里」，范围里就只告诉角色「在家附近」，不会拿这个位置去查地图。</p>
-            <p>其他地方由你的设备直接查询所选地图服务，不走糯米机后台。免 Key 方式可以查全球大概地区；高德可以查街道和附近地点；Geoapify 适合海外街道地址。地图服务会收到这次定位；免费地区服务 BigDataCloud 还会用定位和 IP 改进自己的数据。</p>
+            <p>其他地方由你的设备直接查询所选地图服务，不走蟑蟑机后台。免 Key 方式可以查全球大概地区；高德可以查街道和附近地点；Geoapify 适合海外街道地址。地图服务会收到这次定位；免费地区服务 BigDataCloud 还会用定位和 IP 改进自己的数据。</p>
             <p>选了高德或 Geoapify，就使用所选 API 返回的地址。查询失败会在位置预览中说明是哪项服务失败及原因，不会自动换成免费地区查询或另一家地图。设备取坐标的重试也不会更换你选的地图服务。</p>
             <p>地址会跟天气一起发给角色。API 中转站理论上能看到这段聊天内容，所以家、公司等不想发送的地点建议先隐藏。</p>
             <p>定位失败时只告诉角色「位置未知」，不会拿上次的位置代替。关着页面时不会继续定位。</p>

@@ -1,6 +1,6 @@
 # iOS 安装包（TestFlight 内测）
 
-糯米机的 iOS 原生包：用 Capacitor 把网页应用装进 WKWebView，通过 TestFlight 公开链接分发，链接发在 Discord 社区里。这份文档记录这个包**和网页版、安卓包不一样的地方，以及每处为什么这样定**。改 iOS 构建、给 iOS 包增减功能、或提审前核对时先读。
+蟑蟑机的 iOS 原生包：用 Capacitor 把网页应用装进 WKWebView，通过 TestFlight 公开链接分发，链接发在 Discord 社区里。这份文档记录这个包**和网页版、安卓包不一样的地方，以及每处为什么这样定**。改 iOS 构建、给 iOS 包增减功能、或提审前核对时先读。
 
 状态：2026-12-02 通过 TestFlight 外部测试审核，开放测试中。
 
@@ -16,7 +16,7 @@
 - `ios/` 原生工程提交进仓库。Xcode 工程不含签名证书，原生改动需要有记录。
 - 只支持 iPhone（Xcode 的 `TARGETED_DEVICE_FAMILY` 为 `1`，主 App 和通知服务扩展一致）。界面按手机竖屏设计，没有在 iPad 上验证过；声明支持 iPad 时审核可能拿 iPad 测。iPad 上仍能以 iPhone 兼容模式安装运行。适配 iPad 的计划见 [`plans/apple-platforms-roadmap.md`](../plans/apple-platforms-roadmap.md)。
 - 图标用 `assets/icon.png` 的粉色水母，缩成 1024 并去掉透明通道；启动图是米白底、水母居中。两者替换了 Capacitor 生成工程时自带的蓝色十字，`utils/iosPackageShell.test.ts` 防止换回默认图。
-- 主屏显示名用「糯米机」，不带「OS」字样（审核指南 5.2.5 不允许让人误以为是系统组件）。
+- 主屏显示名用「蟑蟑机」，不带「OS」字样（审核指南 5.2.5 不允许让人误以为是系统组件）。
 - 应用包名 `com.friedsully.os`，只写在 Xcode 工程里。`capacitor.config.json` 的 `appId` 是安卓包名，安卓的官方包识别依赖它，两边互不影响。
 - 设置页底部的版本卡在 iOS 包里写平台「iOS TF」和苹果构建号（Xcode 的 `MARKETING_VERSION` 与 `CURRENT_PROJECT_VERSION`，每次上传 TestFlight 要把构建号加一），不显示离线缓存那行，也不查询、不上报 Service Worker 版本：WKWebView 没有 Service Worker。目前只走 TestFlight 分发，Xcode 直装的开发包同样显示「iOS TF」。
 
@@ -56,7 +56,7 @@ AI 生成的 HTML 卡片、协同工作作品、美化装扮、桌面的自制�
 | 彼方 · 信号坠落处诗集 | 同上，且活动已结束 |
 | 网易云音乐音源 | 非官方接口播放有版权的音乐（5.2.3）；改用本地导入的音频 |
 | 小红书自由活动、小红书图库 | 用用户的登录凭据在第三方平台自动发帖评论，无官方接口（5.2.2） |
-| 哔哔的微博接入 | 同上；哔哔本体保留 |
+| 微博的微博接入 | 同上；微博本体保留 |
 | 美化投稿 | 投稿有作者账号，但没有删除账号的途径（5.1.1(v)）；凭码领取与装扮库浏览保留，装扮库补举报入口 |
 | 打赏入口（赞赏码） | 给开发者的打赏须走应用内购买（3.1.1） |
 | 主屏图标编辑器 | 注入网页图标对原生应用无效 |
@@ -105,7 +105,7 @@ AI 生成的 HTML 卡片、协同工作作品、美化装扮、桌面的自制�
 | 桌面坐标布局 | 小红书两个 App 和没过审的自定义 App 带着原来的页号和格子写回存储，回到网页版优先占回原位 | `mergeLayoutForSave`（`utils/launcherLayout.ts`） |
 | 悬浮球快捷导航 | 只写改动的那一格，其余格子按存储原值写回 | `setNavigationBallSlot`（`utils/navigationBall.ts`） |
 | 音乐播放队列 | 网易云歌留在原位置，本地歌那几格换成现在的；没在放本地歌时仍指向原来那首 | `saveState`（`context/MusicContext.tsx`） |
-| 哔哔接话任务 | 挂在微博帖子上的任务不因「帖子看不到」被标记结束 | `prepareFriendFeedEmotionTask`（`utils/friendFeedEmotion.ts`） |
+| 微博接话任务 | 挂在微博帖子上的任务不因「帖子看不到」被标记结束 | `prepareFriendFeedEmotionTask`（`utils/friendFeedEmotion.ts`） |
 | 彼方自动活动排除项 | 「恢复全部可去」不清掉邮局的排除项 | `VRActivityRestrictions`（`apps/vrWorld/VRActivityPicker.tsx`） |
 | 实时感知里的小红书配置 | 保存时不写这两项；存储与备份导出用原值 | `gateXhsForPackage`、`updateRealtimeConfig` |
 
@@ -165,7 +165,7 @@ App 容器里有哪些文件、各多大，可以用 `xcrun devicectl device inf
 
 iOS 包定期把整合备份写进 `Documents/自动备份`，只留最近几份，细节见 [`auto-backup.md`](./auto-backup.md)。
 
-- `Info.plist` 打开了 `UIFileSharingEnabled` 和 `LSSupportsOpeningDocumentsInPlace`，`Documents` 出现在「文件」App 的 我的 iPhone › 糯米机 里，用户可以直接拷走或在导入时选中。
+- `Info.plist` 打开了 `UIFileSharingEnabled` 和 `LSSupportsOpeningDocumentsInPlace`，`Documents` 出现在「文件」App 的 我的 iPhone › 蟑蟑机 里，用户可以直接拷走或在导入时选中。
 - 原生插件 `ios/App/App/AutoBackupPlugin.swift`（页面里叫 `AutoBackup`，在 `MainViewController.swift` 注册）提供可用空间、建文件夹并排除出 iCloud 设备备份、`beginBackgroundTask` 续时三样；写文件用 `@capacitor/filesystem`。
 - 网页数据（IndexedDB 等）在 WKWebView 里拿不到持久化许可，存储用量面板和存储空间组件里原来的「持久化许可」在 iOS 包里换成自动备份的状态。
 
@@ -196,7 +196,7 @@ iPhone 的网页内核不支持 `navigator.vibrate`。iOS 包启动时把它接�
 - **AI 标识**：内置聊天主题的输入框占位文字写明对方是 AI。它常驻可见，又不出现在气泡上，截图里不显眼。用户自己导入的美化可以改掉输入框外观，那是用户的选择。
 - **自伤求助信息**：只在本机匹配用户自己发出的、明确表达自伤意图的说法，口头禅不算。命中后在聊天记录之外显示一张可关闭的求助卡片，不进聊天记录、不发给模型、不上报。不交给模型判断，是为了结果确定，也不往角色提示词里加东西。
 - **连续使用提醒**：连续使用每满 2 小时弹窗提醒一次，默认开启，设置里可以关。依据是《人工智能拟人化互动服务管理暂行办法》第十八条；用弹窗是因为点掉即消失，不在聊天记录里留痕。
-- **反馈与联系方式**：设置里的反馈入口、隐私政策和用户协议统一写 `legal@yukine.cc`，运营方署名「糯米机开发组」。
+- **反馈与联系方式**：设置里的反馈入口、隐私政策和用户协议统一写 `legal@yukine.cc`，运营方署名「蟑蟑机开发组」。
 
 ## 屏幕使用时间与健康数据
 

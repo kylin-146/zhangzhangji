@@ -1,0 +1,242 @@
+/* 整机微信悬浮窗：盖在 PhoneShell 与普通悬浮聊天之上。窗口自身不卸载 WeChatApp。 */
+.floating-wechat-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    pointer-events: none;
+}
+.floating-wechat-layer[hidden] {
+    display: none;
+}
+.floating-wechat-window {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid rgba(15, 23, 42, 0.16);
+    border-radius: 24px;
+    background: #ededed;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, 0.34), 0 4px 14px rgba(15, 23, 42, 0.16);
+    color: #111827;
+    /* 给窗口创建包含块：WeChat 内的 fixed 弹层会被限制在这个悬浮窗里 */
+    transform: translateZ(0);
+    isolation: isolate;
+    pointer-events: auto;
+}
+.floating-wechat-window.is-fullscreen {
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+.floating-wechat-chrome {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 8px;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    background: #f7f7f7;
+    color: #4b5563;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+.floating-wechat-chrome:active {
+    cursor: grabbing;
+}
+.floating-wechat-window.is-fullscreen .floating-wechat-chrome {
+    display: none;
+}
+.floating-wechat-grip {
+    width: 28px;
+    height: 4px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: #d1d5db;
+    pointer-events: none;
+}
+.floating-wechat-title {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    font-size: 11px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+}
+.floating-wechat-actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 4px;
+}
+.floating-wechat-actions button {
+    display: grid;
+    width: 24px;
+    height: 22px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #6b7280;
+    cursor: pointer;
+}
+.floating-wechat-actions button:hover {
+    background: #e5e7eb;
+    color: #111827;
+}
+.floating-wechat-body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+}
+/* 小窗形态由外壳条负责避让，微信本体不再额外给状态栏/home 条留空；全屏时恢复根安全区。 */
+.floating-wechat-window:not(.is-fullscreen) .floating-wechat-body {
+    --chrome-top: 0px;
+    --safe-top: 0px;
+    --safe-bottom: 0px;
+}
+.floating-wechat-body > * {
+    min-height: 0;
+    flex: 1;
+}
+.floating-wechat-loading {
+    display: grid;
+    flex: 1;
+    height: 100%;
+    place-items: center;
+    color: #6b7280;
+    font-size: 12px;
+}
+.floating-wechat-resize {
+    position: absolute;
+    z-index: 6;
+    touch-action: none;
+}
+.floating-wechat-window.is-fullscreen .floating-wechat-resize {
+    display: none;
+}
+.floating-wechat-resize.is-n {
+    top: 0;
+    left: 14px;
+    right: 14px;
+    height: 9px;
+    cursor: ns-resize;
+}
+.floating-wechat-resize.is-s {
+    bottom: 0;
+    left: 14px;
+    right: 14px;
+    height: 9px;
+    cursor: ns-resize;
+}
+.floating-wechat-resize.is-e {
+    top: 14px;
+    right: 0;
+    bottom: 14px;
+    width: 9px;
+    cursor: ew-resize;
+}
+.floating-wechat-resize.is-w {
+    top: 14px;
+    bottom: 14px;
+    left: 0;
+    width: 9px;
+    cursor: ew-resize;
+}
+.floating-wechat-resize.is-ne {
+    top: 0;
+    right: 0;
+    width: 18px;
+    height: 18px;
+    cursor: nesw-resize;
+}
+.floating-wechat-resize.is-nw {
+    top: 0;
+    left: 0;
+    width: 18px;
+    height: 18px;
+    cursor: nwse-resize;
+}
+.floating-wechat-resize.is-se {
+    right: 0;
+    bottom: 0;
+    width: 18px;
+    height: 18px;
+    cursor: nwse-resize;
+}
+.floating-wechat-resize.is-sw {
+    bottom: 0;
+    left: 0;
+    width: 18px;
+    height: 18px;
+    cursor: nesw-resize;
+}
+.floating-wechat-resize.is-se::after {
+    position: absolute;
+    right: 5px;
+    bottom: 5px;
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid rgba(107, 114, 128, 0.55);
+    border-bottom: 1.5px solid rgba(107, 114, 128, 0.55);
+    border-radius: 0 0 2px 0;
+    content: '';
+}
+.floating-wechat-bubble {
+    position: fixed;
+    right: 14px;
+    bottom: calc(96px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+    z-index: 70;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px 6px 7px;
+    border: 1px solid rgba(7, 193, 96, 0.35);
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.2);
+    color: #166534;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+.floating-wechat-bubble:active {
+    cursor: grabbing;
+}
+.floating-wechat-bubble-icon {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    border-radius: 50%;
+    background: #07c160;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+}
+.floating-wechat-bubble-label {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+    .floating-wechat-window,
+    .floating-wechat-bubble {
+        animation: none;
+        transition: none;
+    }
+}

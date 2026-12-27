@@ -23,7 +23,7 @@ Capacitor 的数据（IndexedDB、localStorage、OPFS）全在 WKWebView 的网�
 ## 文件在哪、叫什么
 
 - 路径：`Documents/自动备份/SullyOS-自动备份-20261205-093012.zip`，时间是本地时间，精确到秒，文件名的字典序就是时间顺序。
-- 「文件」App 里的位置：我的 iPhone › 糯米机 › 自动备份。`Info.plist` 打开了 `UIFileSharingEnabled` 和 `LSSupportsOpeningDocumentsInPlace`，`Documents` 才会出现在这里。
+- 「文件」App 里的位置：我的 iPhone › 蟑蟑机 › 自动备份。`Info.plist` 打开了 `UIFileSharingEnabled` 和 `LSSupportsOpeningDocumentsInPlace`，`Documents` 才会出现在这里。
 - 文件夹标了 `isExcludedFromBackup`，不进 iCloud 设备备份：里面是整份数据的副本，网页数据库本身已经在设备备份里，再备一份只是白占用户的 iCloud 空间。
 - 写的过程中文件名带 `.partial`，写完核对大小才改成 `.zip`。
 - 内容和手动的「整合导出」一样：`exportSystem('full', { userScope: 'all' })`，单用户走单用户格式，多用户走多用户格式，全部用户。带不带 API 密钥和后端连接见下面「带不带后端连接和 API 密钥」。
@@ -119,7 +119,7 @@ Capacitor 的数据（IndexedDB、localStorage、OPFS）全在 WKWebView 的网�
 
 ## 还没在真机上验证的
 
-- 「文件」App 里能看到「糯米机 › 自动备份」，能直接选里面的 ZIP 导入。
+- 「文件」App 里能看到「蟑蟑机 › 自动备份」，能直接选里面的 ZIP 导入。
 - 大备份（1 GB 以上）写原生文件时网页进程的内存峰值、耗时，以及写到一半切后台、锁屏后能不能写完。
 - `beginBackgroundTask` 在真机上实际给多少时间，时间用完被挂起后回到前台能不能接着写完。
 - 可用空间查询的口径和「设置 › 通用 › iPhone 储存空间」对不对得上。

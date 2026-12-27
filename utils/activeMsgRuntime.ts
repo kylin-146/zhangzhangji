@@ -633,6 +633,7 @@ const processInboxMessageWithPostProcessing = async (
     await replyStep(async () => DB.getEmojis()),
     await replyStep(async () => DB.getEmojiCategories()),
     message.charId,
+    characters.find(character => character.id === message.charId)?.fixedStickerGroupId,
   );
   const contextMsgs = await replyStep(async () => loadCharacterContextMessages(char));
 

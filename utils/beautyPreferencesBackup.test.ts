@@ -1,6 +1,6 @@
 import {it,expect,beforeEach} from 'vitest';
 import {exportBeautyPreferences,importBeautyPreferences} from './beautyPreferencesBackup';
-const metadata={name:'搭配',credit:'作者',platforms:['糯米机美化群'],contact:'',allowRemix:false,allowRedistribute:false,exportVersion:'test',bugFeedback:'welcome',message:''};
+const metadata={name:'搭配',credit:'作者',platforms:['蟑蟑机美化群'],contact:'',allowRemix:false,allowRedistribute:false,exportVersion:'test',bugFeedback:'welcome',message:''};
 beforeEach(()=>localStorage.clear());
 it('moves repo status, reminders and author defaults without sessions or unknown fields',()=>{
  localStorage.setItem('sully-beauty-catalog-notice-v1','seen');

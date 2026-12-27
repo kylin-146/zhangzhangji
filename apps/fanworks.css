@@ -14,6 +14,14 @@
 .fanworks-identity select{min-width:0;max-width:65%;padding:8px 12px;border:1px solid var(--fw-line);border-radius:8px;background:#fff;color:var(--fw-ink)}
 .fanworks-error{padding:10px 12px;border-left:3px solid #b73944;background:#fceced;color:#8a2630;font:13px system-ui,sans-serif}
 .fanworks-empty{text-align:center;padding:48px 10px;color:var(--fw-muted);font-size:14px}
+.fanworks-archive-entry{display:flex;align-items:center;gap:12px;width:100%;min-height:84px;margin-bottom:18px;padding:11px 12px;text-align:left;border:1px solid #e7d6d0;border-radius:12px;background:#fffdf9;color:var(--fw-ink);box-shadow:0 4px 15px #35211a0c}
+.fanworks-archive-entry:focus-visible{outline:2px solid var(--fw-accent);outline-offset:2px}
+.fanworks-archive-entry:active{transform:scale(.99)}
+.fanworks-archive-icon{width:56px;height:56px;flex-shrink:0;object-fit:cover;border-radius:12px}
+.fanworks-archive-copy{display:grid;gap:3px;min-width:0;flex:1}
+.fanworks-archive-copy strong{font:600 16px Georgia,'Noto Serif SC',serif;color:#78252d}
+.fanworks-archive-copy span{font:12px/1.45 system-ui,sans-serif;color:var(--fw-muted)}
+.fanworks-archive-action{flex-shrink:0;color:var(--fw-accent);font:600 13px system-ui,sans-serif}
 .fanworks-list{display:grid;gap:14px}
 .fanworks-card,.fanworks-detail{background:#fffdf9;border:1px solid var(--fw-line);border-radius:3px;box-shadow:0 4px 16px #35211a0c}
 .fanworks-card-body{width:100%;padding:20px 18px 12px;text-align:left;border:0;background:none;color:inherit}
@@ -28,6 +36,14 @@
 .fanworks-editor input,.fanworks-editor textarea,.fanworks-editor select,.fanworks-comments textarea{width:100%;padding:12px;border:1px solid var(--fw-line);border-radius:5px;background:#fffdf9;color:var(--fw-ink);outline-color:var(--fw-accent)}
 .fanworks-editor textarea,.fanworks-comments textarea{resize:vertical;line-height:1.7}
 .fanworks-editor label{display:grid;gap:6px;font:13px system-ui,sans-serif}
+.fanworks-ai{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;padding:10px;border:1px dashed var(--fw-line);border-radius:5px;background:#fffaf4}
+.fanworks-editor .fanworks-ai input{flex:1 1 180px;min-width:0;width:auto}
+.fanworks-ai button{flex-shrink:0}
+.fanworks-cover{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:5px;margin-bottom:12px;background:#f4ebe4}
+.fanworks-detail-cover{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:5px;margin:12px 0;background:#f4ebe4}
+.fanworks-cover-preview{position:relative}
+.fanworks-cover-preview img{display:block;width:100%;max-height:360px;object-fit:cover;border:1px solid var(--fw-line);border-radius:5px;background:#f4ebe4}
+.fanworks-cover-preview button{margin-top:6px;border:0;background:none;color:#9d4145;font:12px system-ui,sans-serif;padding:0}
 .fanworks-actions{display:flex;gap:10px}
 .fanworks-actions button{flex:1}
 .fanworks-primary,.fanworks-secondary{min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:5px;padding:9px 14px;border:1px solid var(--fw-accent);font:600 13px system-ui,sans-serif!important}
@@ -36,4 +52,4 @@
 .fanworks-detail{padding:22px 18px;overflow-wrap:anywhere}.fanworks-prose{white-space:pre-wrap;line-height:1.9;font-size:15px;margin:18px 0 24px}
 .fanworks-detail-tools{display:flex;justify-content:flex-end;gap:18px;padding:14px 0;border-top:1px solid var(--fw-line)}
 .fanworks-detail-tools button{margin:0}.fanworks-like{display:flex;align-items:center;gap:8px;padding:12px 0;border:0;background:none;color:var(--fw-accent)}
-.fanworks-comments{border-top:1px solid var(--fw-line);padding-top:10px}.fanworks-comments h3{font-size:16px}.fanworks-comment{border-bottom:1px solid #f1e7dd;padding:10px 0}.fanworks-comment strong{font-size:13px}.fanworks-comment time{margin-left:9px;color:var(--fw-muted);font:11px system-ui,sans-serif}.fanworks-comment p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:14px}.fanworks-comments form{display:grid;gap:9px;margin-top:16px}
+.fanworks-comments{border-top:1px solid var(--fw-line);padding-top:10px}.fanworks-comments h3{font-size:16px}.fanworks-comment{border-bottom:1px solid #f1e7dd;padding:10px 0}.fanworks-comment strong{font-size:13px}.fanworks-comment time{margin-left:9px;color:var(--fw-muted);font:11px system-ui,sans-serif}.fanworks-comment p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:14px}.fanworks-comments form{display:grid;gap:9px;margin-top:16px}.fanworks-header-actions{display:flex;align-items:center;gap:8px}.fanworks-ai-create{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 12px;border:1px solid var(--fw-line);border-radius:999px;background:#fffdf9;color:var(--fw-accent);font:600 12px system-ui,sans-serif;white-space:nowrap}.fanworks-pull{display:flex;align-items:center;justify-content:center;gap:6px;overflow:hidden;flex-shrink:0;color:var(--fw-muted);font:12px system-ui,sans-serif}

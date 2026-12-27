@@ -92,6 +92,55 @@ export async function prepareChatHistoryCleanup(owner: ChatCleanupOwner, selecti
     });
 }
 
+/** 按消息 ID 精确清理（聊天设置的多选/全选删除）；仍然逐条校验归属和正文指纹。 */
+export async function prepareChatHistoryCleanupByIds(owner: ChatCleanupOwner, ids: number[], signal?: AbortSignal): Promise<ChatCleanupPlan> {
+    const charId = typeof owner === 'string' ? owner : '';
+    const groupId = typeof owner === 'string' ? undefined : owner.groupId;
+    const wanted = [...new Set(ids)].filter(validId);
+    if ((!charId && !groupId) || !wanted.length) throw new Error('请选择要删除的消息');
+    const hwm = groupId ? Infinity : getMemoryPalaceHighWaterMarkForContext(charId);
+    const db = await openDB();
+    if (signal?.aborted) throw new DOMException('已取消', 'AbortError');
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('messages', 'readonly');
+        const store = tx.objectStore('messages');
+        const plan: ChatCleanupPlan = { charId, ...(groupId ? { groupId } : {}), ids: [], fingerprints: [], firstTimestamp: 0, lastTimestamp: 0, afterWaterlineCount: 0 };
+        let pending = wanted.length;
+        let failed = false;
+        const done = () => {
+            if (failed) return;
+            const pairs = plan.ids.map((id, index) => [id, plan.fingerprints[index]] as const).sort((a, b) => a[0] - b[0]);
+            plan.ids = pairs.map(pair => pair[0]);
+            plan.fingerprints = pairs.map(pair => pair[1]);
+            resolve(plan);
+        };
+        const fail = (error: unknown) => {
+            if (failed) return;
+            failed = true;
+            reject(error instanceof Error ? error : new Error('删除记录读取失败'));
+        };
+        signal?.addEventListener('abort', () => { try { tx.abort(); } catch {} }, { once: true });
+        for (const id of wanted) {
+            const req = store.get(id);
+            req.onsuccess = () => {
+                if (failed) return;
+                const message = req.result as Message | undefined;
+                if (!message || !belongsToPlan(message, plan)) {
+                    fail(new Error('选中的记录已变化，请重新选择'));
+                    return;
+                }
+                if (plan.ids.length === 0 || message.timestamp > plan.lastTimestamp) plan.lastTimestamp = message.timestamp;
+                if (plan.ids.length === 0 || message.timestamp < plan.firstTimestamp) plan.firstTimestamp = message.timestamp;
+                plan.ids.push(message.id);
+                plan.fingerprints.push(fingerprint(message));
+                if (message.id > hwm) plan.afterWaterlineCount++;
+                if (--pending === 0) done();
+            };
+            req.onerror = () => fail(req.error);
+        }
+    });
+}
+
 /** 两次确认后原子删除；任何选中正文发生变化都回滚，重新预览再确认。 */
 export async function deleteChatHistoryCleanup(plan: ChatCleanupPlan, confirmation: { reviewed: boolean; text: string }): Promise<number> {
     if (!confirmation.reviewed || confirmation.text !== CHAT_CLEANUP_CONFIRMATION) throw new Error('请完成两次确认并输入完整确认文字');

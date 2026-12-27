@@ -13,7 +13,7 @@ export function trackHomeFeature(value: unknown): void {
         case 'journal': feature = '日常记录'; break;
         case 'more': feature = '家园设置'; break;
         case 'interact': feature = '人物互动'; break;
-        case 'phone': feature = '小手机'; break;
+        case 'phone': feature = '蟑蟑机'; break;
         case 'phone-chat': feature = '手机聊天'; break;
         case 'camera': feature = '拍照'; break;
         case 'edit': feature = '布置房屋'; break;

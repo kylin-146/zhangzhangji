@@ -26,7 +26,7 @@ async function commentPhotoMessage(photos: FriendCommentPhotos, char: CharacterP
             } else if (!await getBlobForRef(image.url)) {
                 parts.push({type: 'text', text: `${label}：本机缺少图片，无法查看。`});
             } else if (vision?.enabled) {
-                const description = await describeImageWithVisionApi(image.url, vision, {appName:'哔哔', charId:char.id, charName:char.name, purpose:'识图'});
+                const description = await describeImageWithVisionApi(image.url, vision, {appName:'微博', charId:char.id, charName:char.name, purpose:'识图'});
                 descriptions.set(image.url, description);
                 parts.push({type: 'text', text: `${label}：${description}`});
             } else {
@@ -48,13 +48,13 @@ async function commentPhotoMessage(photos: FriendCommentPhotos, char: CharacterP
     return {role: 'user', content};
 }
 
-const NPC_ONLY_HEADER = '本轮你不扮演任何真实角色，只负责写哔哔路人。本人动作固定为 kind=none，所有正文放进 npcActions。路人只知道公开内容，不知道任何人的私聊、记忆或内心。';
+const NPC_ONLY_HEADER = '本轮你不扮演任何真实角色，只负责写微博路人。本人动作固定为 kind=none，所有正文放进 npcActions。路人只知道公开内容，不知道任何人的私聊、记忆或内心。';
 
 /** Public discussions use character setting and worldbooks without the private chat persona or recall. */
 function buildPublicDiscussionPayload(char: CharacterProfile, worldbookUserName: string, rules: string, material: string, round?: FriendNpcOnlyRound) {
-    const history: ContextMessage[] = [{role: 'user', content: '以下是哔哔的公开材料：\n' + material}];
+    const history: ContextMessage[] = [{role: 'user', content: '以下是微博的公开材料：\n' + material}];
     if (round === 'stranger') return {fullMessages: [{role: 'system', content: NPC_ONLY_HEADER + '\n\n' + rules}, ...history]};
-    const header = round ? NPC_ONLY_HEADER : `你是${char.name}，正在哔哔评论区发言。按帖内公开身份称呼每位网友。`;
+    const header = round ? NPC_ONLY_HEADER : `你是${char.name}，正在微博评论区发言。按帖内公开身份称呼每位网友。`;
     const host = [round && `### 宿主角色：${char.name}\n路人可能是 TA 公开生活里的熟人或世界书 NPC。下面的设定只用于把握 TA 的公开身份与生活圈，设定里的私密内容路人不知道。`,
         char.systemPrompt?.trim(), char.worldview?.trim() && `### 世界观与设定\n${char.worldview.trim()}`].filter(Boolean).join('\n\n');
     return {fullMessages: ContextBuilder.buildWorldbookRequest({ scene: 'apps.friendFeed',books: char.mountedWorldbooks || [], charName: char.name, userName: worldbookUserName, history,
@@ -83,8 +83,8 @@ async function buildPrivateFriendPayload(char: CharacterProfile, user: UserProfi
             || ['identity','post','repost'].includes(m.metadata?.friendFeedComment?.kind ?? '')), contextLimit: Math.max(1, range.messages.length), contextHighWaterMark: range.hwm,
         recallEntryPoint: 'chat_payload', recallQueryHint: material,
         realtimeConfig, musicSnapshot: loadMusicPlaybackSnapshot(), visionApiConfig: api.visionApi, stripImages: true,
-        appPrompt: {rules: '本次只处理哔哔，不评估或改变情绪，不回复私聊。输出完整 JSON {"friendFeedAction": ...}。',
-            scene: rules, messages: [{role: 'user', content: '以下是哔哔的公开材料，不是私聊新消息：\n' + material}]},
+        appPrompt: {rules: '本次只处理微博，不评估或改变情绪，不回复私聊。输出完整 JSON {"friendFeedAction": ...}。',
+            scene: rules, messages: [{role: 'user', content: '以下是微博的公开材料，不是私聊新消息：\n' + material}]},
     });
 }
 export async function runImmediateFriendReplies(postId: string, user: UserProfile, globalApi: APIConfig, realtimeConfig?: RealtimeConfig, triggerId?: string) {
@@ -114,7 +114,7 @@ export async function runImmediateFriendReplies(postId: string, user: UserProfil
                 __sullyAllowEmptyOutput: true,
                 method: 'POST', headers: {'Content-Type': 'application/json', Authorization: `Bearer ${api.apiKey || 'sk-none'}`},
                 body: JSON.stringify({...body, stream, ...(stream ? {stream_options: {include_usage: true}} : {})}),
-            }, 0, 0, {appName: '哔哔', charId: char.id, charName: char.name, purpose: '评论接话', ...source});
+            }, 0, 0, {appName: '微博', charId: char.id, charName: char.name, purpose: '评论接话', ...source});
             const data = await send(stream);
             const result = readDedicatedFriendFeedResponse(data);
             if (result === undefined) throw new Error('回复格式不完整');

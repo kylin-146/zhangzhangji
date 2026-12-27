@@ -89,7 +89,7 @@ export function mergeRestoredCustomAppIcon(existing: InstalledCustomApp, media: 
 
 type ReferenceRemap = (id: string) => string;
 
-/** effect 的 id 是 [编号, 编号] 的 JSON（日度记忆是 [角色, 记忆]，哔哔评论是 [动态, 评论]），两段各自改。 */
+/** effect 的 id 是 [编号, 编号] 的 JSON（日度记忆是 [角色, 记忆]，微博评论是 [动态, 评论]），两段各自改。 */
 const remapPair = (id: string, reference: ReferenceRemap): string | null => {
   let parsed: unknown;
   try { parsed = JSON.parse(id); } catch { return null; }

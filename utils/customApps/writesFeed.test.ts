@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 写入目标 feed.post：以用户身份在哔哔发一条动态，以及由它连带出来的角色评论、路人评论、私聊记忆卡怎么挂到同一笔写入上。
+// 写入目标 feed.post：以用户身份在微博发一条动态，以及由它连带出来的角色评论、路人评论、私聊记忆卡怎么挂到同一笔写入上。
 // 规则见 docs/custom-apps.md「写入记录与撤销」：后续流程拿着带来源标记的动态再生成东西时，新东西登记到同一笔写入的 effects，撤销时倒着全删。
 // 用户自己手发的动态走同一条链，不带来源标记、不碰写入记录（回归守卫）。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -50,7 +50,7 @@ const postById = async (id: string) => (await readFriendFeed()).posts.find((post
 const cards = async (charId: string) => (await DB.getMessagesByCharId(charId, true)).filter((m: Message) => m.type === 'friend_feed_card');
 const effectsOf = async (writeId: string) => (await DB.getCustomAppWrite(writeId))!.effects;
 
-/** 角色在下一次私聊回复里捎带处理哔哔通知：本人评论一句，另带一位路人。不发网络请求。 */
+/** 角色在下一次私聊回复里捎带处理微博通知：本人评论一句，另带一位路人。不发网络请求。 */
 async function replyInChat(charId: string, postId: string, comment: string) {
   const task = await prepareFriendFeedMainTask(charId);
   if (!task) return undefined;
@@ -61,7 +61,7 @@ async function replyInChat(charId: string, postId: string, comment: string) {
   return task;
 }
 
-/** 模型对每个哔哔请求都回一条本人评论。 */
+/** 模型对每个微博请求都回一条本人评论。 */
 const modelComments = (postId: string, comment: string) => vi.mocked(safeFetchJson).mockImplementation(async (_url, init) => {
   const body = JSON.parse(String(init!.body));
   const requestId = body.messages.map((m: { content: unknown }) => JSON.stringify(m.content)).join('\n').match(/\\"requestId\\":\\"([^\\"]+)\\"/)![1];
@@ -117,7 +117,7 @@ describe('发动态', () => {
   });
 });
 
-it('没打开过哔哔（公共广场还没建）：unavailable，不弹确认，不替用户建，不留写入记录', async () => {
+it('没打开过微博（公共广场还没建）：unavailable，不弹确认，不替用户建，不留写入记录', async () => {
   await expect(write({ text: '嗨' })).rejects.toThrow('unavailable');
   expect(confirmWrite).not.toHaveBeenCalled();
   const feed = await readFriendFeed();
@@ -153,7 +153,7 @@ describe('连带的评论和记忆卡', () => {
     modelComments(post.id, '我在');
     await runImmediateFriendReplies(post.id, user, api, undefined, 'mine');
     expect(vi.mocked(safeFetchJson).mock.calls.map((call) => call[4])).toStrictEqual([
-      { appName: '哔哔', charId: 'a', charName: '小白', purpose: '评论接话', initiatedBy: { appName: '写字板', purposeLabel: '发动态' } },
+      { appName: '微博', charId: 'a', charName: '小白', purpose: '评论接话', initiatedBy: { appName: '写字板', purposeLabel: '发动态' } },
     ]);
     const comments = (await postById(post.id))!.comments;
     expect(comments.find((comment) => comment.id === 'mine')).not.toHaveProperty('initiatedBy');
@@ -174,7 +174,7 @@ describe('连带的评论和记忆卡', () => {
     await commentOnFriendPost(post.id, user.name, '有人吗', 'mine', () => 0);
     modelComments(post.id, '我在');
     await runImmediateFriendReplies(post.id, user, api, undefined, 'mine');
-    expect(vi.mocked(safeFetchJson).mock.calls[0][4]).toStrictEqual({ appName: '哔哔', charId: 'a', charName: '小白', purpose: '评论接话' });
+    expect(vi.mocked(safeFetchJson).mock.calls[0][4]).toStrictEqual({ appName: '微博', charId: 'a', charName: '小白', purpose: '评论接话' });
     expect((await postById(post.id))!.comments.some((comment) => comment.authorId === 'a')).toBe(true);
   });
 
@@ -186,7 +186,7 @@ describe('连带的评论和记忆卡', () => {
     modelComments(postId, '我在');
     await runImmediateFriendReplies(postId, user, api, undefined, 'mine');
     expect(vi.mocked(safeFetchJson).mock.calls.map((call) => call[4])).toStrictEqual([
-      { appName: '哔哔', charId: 'a', charName: '小白', purpose: '评论接话' },
+      { appName: '微博', charId: 'a', charName: '小白', purpose: '评论接话' },
     ]);
     const post = (await postById(postId))!;
     expect(post.comments.length).toBeGreaterThanOrEqual(3);
@@ -223,7 +223,7 @@ describe('撤销', () => {
     expect((await DB.getCustomAppWrite(id))!.undoneAt).toEqual(expect.any(Number));
   });
 
-  it('用户在哔哔里手动删这条动态：角色写下的记忆卡照旧保留', async () => {
+  it('用户在微博里手动删这条动态：角色写下的记忆卡照旧保留', async () => {
     await write({ text: '今天去看海了' });
     const post = await appPost();
     await replyInChat('a', post.id, '真好');

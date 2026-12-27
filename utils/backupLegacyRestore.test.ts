@@ -431,7 +431,7 @@ describe('懒加载与一次读全写出的库完全一致', () => {
             collaborationBackupMode: 'media_only',
             mediaAssets: [{ charId: 'c1', avatar: PNG_DATA_URL }, { charId: 'c2', avatar: PNG_DATA_URL }, { charId: 'ghost', avatar: PNG_DATA_URL }],
             messages: [{ id: 2, charId: 'c1', role: 'user', type: 'image', content: PNG_DATA_URL }, { id: 3, charId: 'c1', role: 'user', type: 'emoji', content: PNG_DATA_URL }, { id: 4, charId: 'c2', role: 'user', type: 'image', content: PNG_DATA_URL }],
-            // 旧的媒体包没有 friendFeedMedia，哔哔图片要从 assets 里的整份正文中取。
+            // 旧的媒体包没有 friendFeedMedia，微博图片要从 assets 里的整份正文中取。
             assets: [{ id: 'friend_feed_v1', data: feed('备份里的旧正文', [picture]) }, { id: 'wallpaper', data: PNG_DATA_URL }, { id: 'icon_chat', data: PNG_DATA_URL }],
             customThemes: [{ id: 't1', name: '主题一' }, { id: 't2', name: '主题二' }, { id: 't3', name: '主题三' }],
         });
@@ -446,7 +446,7 @@ describe('懒加载与一次读全写出的库完全一致', () => {
         expect(lazy.messages.map(row => row.id)).toEqual([1]);
         expect(lazy.assets.map(row => row.id).sort()).toEqual(['friend_feed_v1', 'icon_chat', 'old-asset', 'wallpaper']);
         expect(lazy.themes).toHaveLength(3);
-        // 哔哔只补图片，正文留本机的。
+        // 微博只补图片，正文留本机的。
         expect(JSON.parse(lazy.assets.find(row => row.id === 'friend_feed_v1')!.data).posts[0]).toMatchObject({ text: '本机更新的正文', images: [picture] });
     });
 

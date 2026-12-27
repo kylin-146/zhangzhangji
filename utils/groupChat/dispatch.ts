@@ -17,10 +17,14 @@ import { normalizeAssistantEmojiFormatting } from '../assistantActionFormat';
 import { extractHtmlBlocks } from '../htmlPrompt';
 import { resolveEmojiForSend } from '../applyAssistantPostProcessing';
 import { ChatParser } from '../chatParser';
+import { extractSecondhandCommands } from '../secondhandCommands';
+import { executeCharacterSecondhandAction } from '../xiaoshoujiMarketplace';
+import { executeHousingIntents } from '../housingIntent';
 import { normalizeTranslationTags, normalizeVoiceTags } from '../sanitize';
 import { extractGroupModerationCommands } from './moderationCommands';
 import type { GroupModerationCommand } from '../groupModeration';
 import { actOnWalletGroupPacket, isWalletGroupPacket, sendWalletGroupPacket } from './walletPacket';
+import { extractAiImageTags, explicitAiImageRequestFromUser, generateAiImageForCharacter } from '../aiImage';
 
 interface EmojiItem { name: string; url: string; categoryId?: string }
 
@@ -53,6 +57,8 @@ export interface DispatchContext {
     instant?: boolean;
     /** 角色管理员动作；权限和目标校验由宿主处理，失败不会影响普通聊天正文。 */
     moderate?: (actorId: string, commands: GroupModerationCommand[]) => Promise<void>;
+    /** 用户明确索要图片时的兜底描述；仅在模型没有写 SEND_IMAGE 标签时使用一次。 */
+    requestedImagePrompt?: string;
 }
 
 /**
@@ -66,6 +72,7 @@ export async function dispatchMemberActions(actions: DirectorAction[], ctx: Disp
     const wait = (ms: number) => ctx.instant ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
     // 心象挂在该成员本轮第一条落进群里的文字、表情或卡片上（与私聊同一字段 metadata.thinkingChain）。
     // 成员的第一个动作可能只有悄悄话或红包，所以按成员记着，遇到第一条群气泡再挂。
+    let fallbackImageRequested = false;
     const pendingPsyche = new Map<string, string>();
     for (const action of actions) {
         if (action.psyche && !pendingPsyche.has(action.charId)) pendingPsyche.set(action.charId, action.psyche);
@@ -86,6 +93,26 @@ export async function dispatchMemberActions(actions: DirectorAction[], ctx: Disp
 
         // 0. Check for Private Message Command (Regex updated for robustness)
         let publicContent = action.content;
+        if (!npc && publicContent.includes('[[HOUSING_BUY')) {
+            try {
+                const housing = await executeHousingIntents({ text: publicContent, characterId: targetId,
+                    source: 'group_chat', eventKey: `${groupId}:${action.charId}:${action.content}`,
+                    at: Date.now() });
+                publicContent = housing.text;
+                for (const outcome of housing.outcomes) {
+                    if (outcome.decision.status === 'insufficient-funds') addToast(`${charName}看房后余额不足，决定已保存，可在58同城重试`, 'info');
+                    else if (outcome.decision.status === 'failed') addToast(`${charName}看房未成交：${outcome.error?.message || '房源不可购买'}`, 'info');
+                }
+            } catch (error) {
+                addToast(`${charName}的购房决定未处理：${error instanceof Error ? error.message : '请稍后重试'}`, 'error');
+            }
+        }
+        // AI 发图标签：在任何公屏/悄悄话/卡片拆分之前统一摘掉，别让它混进正文。
+        // 群友（NPC）暂时不生成真实图片，但同样不允许把自己的标签显示给用户。
+        const imageTagExtraction = extractAiImageTags(publicContent);
+        publicContent = imageTagExtraction.text;
+        const aiImageRequests = imageTagExtraction.requests;
+
         const privateMatches: RegExpExecArray[] = [];
         // Handle multiple private messages in one block or mixed content
         const privateRegex = /\[\[PRIVATE\s*[:：]\s*([\s\S]*?)\]\]/g;
@@ -130,6 +157,27 @@ export async function dispatchMemberActions(actions: DirectorAction[], ctx: Disp
             await executePacketCommand(cmd, targetId, charName, ctx);
         }
 
+        // 0.7b 二手商品指令：只由真实群成员执行，角色余额/买卖双方身份由 marketplace 校验。
+        const secondhand = extractSecondhandCommands(publicContent);
+        publicContent = secondhand.text;
+        if (secondhand.commands.length > 0) {
+            for (const cmd of npc ? [] : secondhand.commands) {
+                if (signal?.aborted) return;
+                try {
+                    await executeCharacterSecondhandAction({
+                        listingId: cmd.listingId,
+                        characterId: targetId,
+                        action: cmd.action,
+                        tracking: cmd.tracking,
+                    });
+                } catch (error) {
+                    const message = error instanceof Error ? error.message : '二手商品操作失败';
+                    addToast(`${charName}的二手商品操作未完成：${message}`, 'info');
+                }
+            }
+            await refresh();
+        }
+
         // 0.8 Group moderation commands, authorized only by the host. Markers never leak into chat.
         const moderation = extractGroupModerationCommands(publicContent);
         publicContent = moderation.text;
@@ -138,7 +186,12 @@ export async function dispatchMemberActions(actions: DirectorAction[], ctx: Disp
             await ctx.moderate(targetId, moderation.commands);
         }
 
-        if (!publicContent) continue;
+        if (!publicContent && aiImageRequests.length === 0) continue;
+
+        if (!npc && !fallbackImageRequested && aiImageRequests.length === 0 && ctx.requestedImagePrompt && publicContent.trim()) {
+            aiImageRequests.push({ intent: 'requested', prompt: ctx.requestedImagePrompt });
+            fallbackImageRequested = true;
+        }
 
         publicContent = normalizeAssistantEmojiFormatting(publicContent);
 
@@ -241,6 +294,52 @@ export async function dispatchMemberActions(actions: DirectorAction[], ctx: Disp
                 });
                 quoteReplyTo = undefined;
                 await refresh();
+            }
+        }
+
+        // 3. AI 发图：正文/表情/卡片先落库，图片生成慢也不会把前面的气泡堵住。
+        // 只给真实群成员生成；群友（NPC）没有角色外貌与额度设置，保留文字标签以外不生成。
+        if (!npc && aiImageRequests.length > 0 && targetId) {
+            const character = characters.find(item => item.id === targetId);
+            if (character) {
+                let lastImageFailure = '';
+                for (const request of aiImageRequests) {
+                    if (signal?.aborted) return;
+                    const result = await generateAiImageForCharacter({
+                        character,
+                        scene: request.prompt,
+                        intent: request.intent,
+                        allowRemote: true,
+                        signal,
+                    });
+                    if (!result.ok) {
+                        if (result.reason === 'proactive-disabled') continue;
+                        if (result.reason !== 'aborted') lastImageFailure = result.message;
+                        break;
+                    }
+                    const psycheMeta = takePsyche(targetId);
+                    await DB.saveMessage({
+                        charId: targetId,
+                        groupId,
+                        role: 'assistant',
+                        type: 'image',
+                        content: result.content,
+                        metadata: {
+                            ...(psycheMeta || {}),
+                            aiImage: {
+                                source: 'group',
+                                intent: request.intent,
+                                prompt: request.prompt,
+                                local: result.local,
+                            },
+                        },
+                    });
+                    await refresh();
+                    break;
+                }
+                if (!signal?.aborted && lastImageFailure) {
+                    addToast(`${charName} 的图片没有生成成功：${lastImageFailure}`, 'error');
+                }
             }
         }
     }

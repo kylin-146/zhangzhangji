@@ -55,6 +55,8 @@ import {FriendFeedNote} from './FriendFeedNote';
 import { ChatTranslationText } from './ChatSubtitleLayer';
 import type { ChatTranslationStyle } from '../../utils/chatTranslationStyle';
 import FriendFeedShareCard from './FriendFeedShareCard';
+import SecondhandCard from './SecondhandCard';
+import { isSecondhandCardMetadata } from '../../utils/xiaoshoujiSecondhandShare';
 import ThinkingActionsMenu from './ThinkingActionsMenu';
 import { readThinkingTranslation, thinkingTranslationPairs, type ThinkingTranslation } from '../../utils/thinkingTranslation';
 // 心象卡片的「破格」装饰：溢出卡片边框的风格化元素。
@@ -1225,6 +1227,8 @@ interface MessageItemProps {
     startsTimeSegment?: boolean;
     /** 当天（设备本地日期）第一条对话：气泡下方 / 头像下方两种时间位置在它上面画一条日期分隔，和群聊一致。 */
     startsDay?: boolean;
+    /** 微信互动达成提醒，仅调用方指定真实达成的消息时显示。 */
+    interactionMilestone?: { label: string; image?: string };
     timestampNow?: Date;
     /** Only the user turn being handed to the Worker receives this prop. */
     sendPhase?: ChatSendPhase;
@@ -1306,6 +1310,7 @@ const MessageItem = React.memo(({
     avatarPlacement = 'beside',
     startsTimeSegment = false,
     startsDay = false,
+    interactionMilestone,
     timestampNow,
     sendPhase,
     toolTrace,
@@ -1818,6 +1823,7 @@ const MessageItem = React.memo(({
     const commonLayout = (content: React.ReactNode) => (
         <>
             {timeDividerNode}
+            {interactionMilestone && <div className="flex justify-center py-1.5"><span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-[11px] text-amber-900">{interactionMilestone.image ? <TokenImg value={interactionMilestone.image} className="h-4 w-4 object-contain" alt="" /> : '✦'}{interactionMilestone.label}</span></div>}
             {/* 群聊：心象卡单独占一行时，发言人名跟到卡片上方，不然名字夹在卡片和气泡中间，看不出卡片是谁的 */}
             {senderNameAbovePsyche && (
                 <div className="px-3"><span className="sully-chat-message-sender block text-[10px] text-slate-400 ml-[52px] mb-1">{senderName}</span></div>
@@ -1944,6 +1950,11 @@ const MessageItem = React.memo(({
 
     const customBody = renderCustomBody?.(m, { selectionMode });
     if (customBody !== undefined) return commonLayout(customBody);
+
+    // 二手商品卡：手动分享的"我在卖"商品卡，私聊/群聊共用同一张卡。
+    if (isSecondhandCardMetadata(m.metadata)) {
+        return commonLayout(<SecondhandCard metadata={m.metadata} fallbackText={m.content} />);
+    }
 
     // [New] Social Card Rendering
     // --- Chat Forward Card ---
@@ -2935,7 +2946,7 @@ const MessageItem = React.memo(({
                     {/* 报头 */}
                     <div className="px-3 pt-2 pb-1.5 border-b-2 border-double border-stone-500/60">
                         <div className="flex items-center justify-between text-stone-500">
-                            <span className="text-[8.5px] tracking-[0.3em] uppercase font-bold">SullyOS·糯米机 Daily</span>
+                            <span className="text-[8.5px] tracking-[0.3em] uppercase font-bold">SullyOS·蟑蟑机 Daily</span>
                             <span className="text-[8.5px] tracking-wide">{dateStr} · 号外</span>
                         </div>
                     </div>
@@ -3796,6 +3807,8 @@ const MessageItem = React.memo(({
            prev.timestampPosition === next.timestampPosition &&
            prev.startsTimeSegment === next.startsTimeSegment &&
            prev.startsDay === next.startsDay &&
+            prev.interactionMilestone?.label === next.interactionMilestone?.label &&
+            prev.interactionMilestone?.image === next.interactionMilestone?.image &&
            prev.timestampNow?.getTime() === next.timestampNow?.getTime() &&
            prev.sendPhase === next.sendPhase &&
            prev.toolTrace === next.toolTrace &&

@@ -134,7 +134,7 @@ it('iOS 安装包里的本地数据报错不提浏览器', () => {
     expect(`${ios?.title}${ios?.action}`).not.toMatch(/浏览器|扩展|无痕/);
     const viaSelfCheck = selfCheck({ id: 'x', timestamp: 0, type: 'error', source: 'App', message: 'indexedDB.open failed', detail: '' } as any, true);
     expect(`${viaSelfCheck.title}${viaSelfCheck.action}`).not.toMatch(/浏览器/);
-    expect(textErrorAdvice('Internal error opening backing store for indexedDB.open.')?.action).toBe('请先保留浏览器数据，重启设备后再打开糯米机。');
+    expect(textErrorAdvice('Internal error opening backing store for indexedDB.open.')?.action).toBe('请先保留浏览器数据，重启设备后再打开蟑蟑机。');
 });
 // 额度太小时原样重试没用，自检要指向输出上限设置；新规则排在通用「被截断」前面
 it('达到输出上限没写出正文时，建议调大最大生成 Token 或调低思考', async () => {

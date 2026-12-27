@@ -43,6 +43,10 @@ export interface CharCloudPurgePlan {
   inFlightPlateJob: boolean;
   /** 撤掉还在飞的云端生成（日程 / 人格模拟 / 梦境），本机登记表里的记录一并删掉。 */
   inFlightCloudGen?: boolean;
+  /** 清掉 A10 后台活动在 client_state/a10_activity 下的角色配置（按 key=charId 存，不在角色命名空间里）。 */
+  a10Activity?: boolean;
+  /** 删角色时把本机 a10_activity_settings_v1 里该角色的设置条目也删掉。 */
+  localA10Settings?: boolean;
 }
 
 /** 删角色用的全量清单：名下一切都清掉。 */
@@ -51,6 +55,8 @@ export const FULL_CHAR_PURGE: CharCloudPurgePlan = {
   credPurposes: ALL_CREDENTIAL_PURPOSES,
   inFlightPlateJob: true,
   inFlightCloudGen: true,
+  a10Activity: true,
+  localA10Settings: true,
 };
 
 /**
@@ -68,6 +74,8 @@ export const disableScheduleCharPurge = (instantChatStillLive: boolean): CharClo
   clientState: !instantChatStillLive,
   credPurposes: instantChatStillLive ? ['chat'] : ['chat', 'instant', 'emotion'],
   inFlightPlateJob: false,
+  // 关闭后台任务时也要把 A10 的远端排程配置撤掉；本机设置保留，由用户之后自行决定是否再开。
+  a10Activity: true,
 });
 
 export type CharCloudStateCleanup =
@@ -113,6 +121,9 @@ export const purgeCharCloudState = async (
   return purgeCloudCharById(char!.id, plan);
 };
 
+/** A10 后台活动配置的云端命名空间（worker/amsg 的 a10Activity.ts 与 utils/a10Activity.ts 同值）。 */
+const A10_ACTIVITY_NAMESPACE = 'a10_activity';
+
 /**
  * 同上，但只认角色 id。
  *
@@ -126,6 +137,17 @@ export const purgeCloudCharById = async (
   plan: CharCloudPurgePlan = FULL_CHAR_PURGE,
 ): Promise<CharCloudStateCleanup> => {
   if (!charId) return { status: 'skipped' };
+
+  // 本机 A10 设置不存在云端配置里那份“重启自动消失”的机制：角色删了就必须顺手删，
+  // 否则删掉的角色仍会出现在「后台自主活动」里。放在最早的本地步骤，断网也会执行。
+  if (plan.localA10Settings) {
+    try {
+      const { removeA10ActivityLocalState } = await import('./a10Activity');
+      await removeA10ActivityLocalState(charId);
+    } catch (error) {
+      console.warn('[Amsg2CharCleanup] 清本机后台活动设置失败', error);
+    }
+  }
 
   if (plan.clientState) {
     clearStoppedReplyReceipts(charId);
@@ -181,11 +203,25 @@ export const purgeCloudCharById = async (
     }
   }
 
-  if (!plan.clientState) return { status: 'cleared', keys: [] };
+  // A10 配置不在 amsg:char:<id> 命名空间下，clearCharClientState 清不到它。删角色或
+  // 关闭后台任务时单独清一次，失败同样算清理失败，让调用方保留“重试/仍然删除”的选择。
+  let a10Error: unknown;
+  if (plan.a10Activity) {
+    try {
+      await ActiveMsgClient.clearClientStateValue(A10_ACTIVITY_NAMESPACE, charId);
+    } catch (error) {
+      a10Error = error;
+      console.warn('[Amsg2CharCleanup] 清云端后台活动配置失败', error);
+    }
+  }
+
+  if (!plan.clientState) {
+    return a10Error ? { status: 'failed', error: a10Error } : { status: 'cleared', keys: [] };
+  }
 
   try {
     const keys = await ActiveMsgClient.clearCharClientState(charId);
-    return { status: 'cleared', keys };
+    return a10Error ? { status: 'failed', error: a10Error } : { status: 'cleared', keys };
   } catch (error) {
     return { status: 'failed', error };
   }

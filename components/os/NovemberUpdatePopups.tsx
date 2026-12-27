@@ -150,6 +150,6 @@ export function SullySupportNotice({ onDone, onVisit, onDonate }: NoticeActions 
         <div className="november-receipt-art"><div><i>Feeding Receipt</i><p>猫儿的十一月成绩单</p></div><img src={receiptCat} alt="抱着爱心的 Sully 黑猫" /></div>
         <NovemberWorkStats />
         <NovemberJournal />
-        <p>投喂过猫儿的你，来领一张和角色的合影小票吧。第一次来，也欢迎翻翻我们的十一月。如果糯米机刚好陪过你一程，你愿意给的小鱼干，会用在它接下来的更新和维护上。♥</p>
+        <p>投喂过猫儿的你，来领一张和角色的合影小票吧。第一次来，也欢迎翻翻我们的十一月。如果蟑蟑机刚好陪过你一程，你愿意给的小鱼干，会用在它接下来的更新和维护上。♥</p>
     </NovemberNotice>;
 }

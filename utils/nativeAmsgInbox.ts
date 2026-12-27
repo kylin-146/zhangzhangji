@@ -6,15 +6,22 @@ import { listUserSpaces } from './userSpaces';
 import { diagnosticRunId } from './amsgReproduction';
 
 const RECEIVED_IDS_KEY = 'amsg2_native_received_ids_v2';
+// Older FCM builds kept their own v1 list before moving onto the shared inbox pipeline.
+const LEGACY_RECEIVED_IDS_KEY = 'amsg2_native_received_ids_v1';
 
-const readReceivedIds = (): string[] => {
+const readStoredIds = (key: string): string[] => {
   try {
-    const parsed = JSON.parse(localStorage.getItem(RECEIVED_IDS_KEY) || '[]');
+    const parsed = JSON.parse(localStorage.getItem(key) || '[]');
     return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === 'string') : [];
   } catch {
     return [];
   }
 };
+
+const readReceivedIds = (): string[] => [
+  ...readStoredIds(RECEIVED_IDS_KEY),
+  ...readStoredIds(LEGACY_RECEIVED_IDS_KEY),
+];
 
 const rememberReceivedId = (messageId: string): void => {
   const next = [messageId, ...readReceivedIds().filter((id) => id !== messageId)].slice(0, 100);

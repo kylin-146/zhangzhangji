@@ -1,6 +1,8 @@
-import { defineConfig, loadEnv, type ProxyOptions, type UserConfig } from 'vite';
+import { defineConfig, loadEnv, type Plugin, type ProxyOptions, type UserConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { execSync } from 'node:child_process';
+import { resolve as resolvePath } from 'node:path';
+import { formatAndroidPushConfig, resolveAndroidPushConfig } from './scripts/android-push-config.mjs';
 import { bakeVoiceMiddleware } from './server/bake-voice-middleware';
 import { staticCachePlugin } from './scripts/static-cache-build';
 import { homeResourcePacksPlugin } from './scripts/home-resource-packs.mjs';
@@ -86,6 +88,37 @@ const resolveShowBuildBadge = (env: Record<string, string>): boolean => {
 // canary 通道：canary 分支以 RELEASE_CHANNEL=canary 构建，挂在 friedsully.com/canary/（docs/canary-channel.md）。
 const releaseChannel = process.env.RELEASE_CHANNEL === 'canary' ? 'canary' : 'stable';
 
+// FCM needs both the build flag and a google-services.json whose Android package
+// matches the APK. Fail the web build instead of producing an APK that claims FCM
+// but cannot obtain a token; an Android build without the flag stays on UnifiedPush.
+const androidPushConfigPlugin = (mode: string, env: Record<string, string>): Plugin => ({
+  name: 'amsg-android-push-config',
+  apply: 'build',
+  buildStart() {
+    if (mode !== 'capacitor' || env.VITE_NATIVE_TARGET === 'ios') return;
+    let result;
+    try {
+      const androidRoot = process.env.SULLY_ANDROID_ROOT?.trim() || resolvePath(process.cwd(), 'android');
+      result = resolveAndroidPushConfig({
+        root: process.cwd(),
+        androidRoot,
+        env: { ...process.env, ...env },
+        mode,
+      });
+    } catch (error) {
+      this.error(`[AMSG] 无法检查 Android 推送配置：${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
+    if (result.requestedFcm && !result.fcmReady) {
+      this.error(formatAndroidPushConfig(result));
+      return;
+    }
+    if (env.VITE_AMSG_NATIVE_PUSH === 'true' || result.requestedFcm) {
+      console.log(formatAndroidPushConfig(result));
+    }
+  },
+});
+
 const buildConfig = (mode: string, env: Record<string, string>): UserConfig => ({
   resolve: {
     // Live2D subclasses Pixi containers, so both the renderer and the engine
@@ -100,6 +133,7 @@ const buildConfig = (mode: string, env: Record<string, string>): UserConfig => (
     ],
   },
   plugins: [
+    androidPushConfigPlugin(mode, env),
     { name: 'companion-doubao-asr',
       configureServer(server) { if (server.httpServer) installDoubaoAsrRelay(server.httpServer); },
       configurePreviewServer(server) { installDoubaoAsrRelay(server.httpServer); },

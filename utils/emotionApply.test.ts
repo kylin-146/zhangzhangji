@@ -8,9 +8,15 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const saveCharacter = vi.fn(async (_char: any) => {});
+const mocks = vi.hoisted(() => ({
+    saveCharacter: vi.fn(async (_char: any) => {}),
+    readCharacters: vi.fn(async (): Promise<any[]> => [{ id: 'char-1', wechatExperienceSettings: { autonomy: { innerVoice: true } } }]),
+}));
+const saveCharacter = mocks.saveCharacter;
+const readCharacters = mocks.readCharacters;
 vi.mock('./db', () => ({ DB: {
-    saveCharacterEmotion: (id: string, activeBuffs: any, buffInjection: string) => saveCharacter({id, activeBuffs, buffInjection}),
+    getAllCharacters: mocks.readCharacters,
+    saveCharacterEmotion: (id: string, activeBuffs: any, buffInjection: string) => mocks.saveCharacter({id, activeBuffs, buffInjection}),
 } }));
 
 import { parseEmotionEvalOutput, applyEmotionEvalRaw, extractAssistantText } from './emotionApply';
@@ -34,6 +40,26 @@ const VALID = {
 
 beforeEach(() => {
     saveCharacter.mockClear();
+    readCharacters.mockReset();
+    readCharacters.mockResolvedValue([{ id: 'char-1', wechatExperienceSettings: { autonomy: { innerVoice: true } } }]);
+});
+
+it('心声权限关闭：评估结果照常处理 buff，但不缓存、广播或回喂心声', async () => {
+    readCharacters.mockResolvedValueOnce([{ id: 'char-1', wechatExperienceSettings: { autonomy: { innerVoice: false } } }]);
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    const originalWindow = (globalThis as any).window;
+    const fakeWindow = { dispatchEvent: vi.fn() };
+    (globalThis as any).window = fakeWindow;
+    try {
+        const inner = await applyEmotionEvalRaw(JSON.stringify(VALID), makeChar());
+        expect(inner).toBeNull();
+        expect(setItem).not.toHaveBeenCalledWith('sully_last_innerstate_char-1', expect.anything());
+        expect(fakeWindow.dispatchEvent.mock.calls.some(([event]) => event.type === 'emotion-innerstate-updated')).toBe(false);
+        expect(saveCharacter).toHaveBeenCalledOnce();
+    } finally {
+        setItem.mockRestore();
+        if (originalWindow === undefined) delete (globalThis as any).window; else (globalThis as any).window = originalWindow;
+    }
 });
 
 describe('parseEmotionEvalOutput — 正常形态', () => {

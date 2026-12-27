@@ -65,6 +65,24 @@ it('serializes purchases and never creates ownership for an unfunded purchase', 
     expect((await economy.listEvents({ afterSequence: 1, limit: 1 })).map(event => event.type)).toEqual(['property-purchased']);
 });
 
+it('transfers property ownership on resale and credits the seller only once', async () => {
+    await seed(buyerWechat, 9_000);
+    await seed({ owner: player, channel: 'alipay' }, 10_000, 'seed-player');
+    await economy.execute({ type: 'buy-property', actor: buyer, propertyId: 'resale-home',
+        payment: { kind: 'wallet', channel: 'wechat' }, amountCents: 3_000, commandId: 'resale-buy', at: time });
+    const resale = { type: 'sell-property', actor: buyer, buyer: player, propertyId: 'resale-home',
+        payment: { kind: 'wallet', channel: 'alipay' }, amountCents: 4_000, toChannel: 'wechat',
+        commandId: 'resale-sell', at: time + 1 } as const;
+    const result = await economy.execute(resale);
+    expect(result.event.type).toBe('property-resold');
+    expect((await economy.getProperty('resale-home'))?.owner).toEqual(player);
+    expect(await economy.getBalance(buyerWechat)).toBe(10_000);
+    expect(await economy.getBalance(playerAlipay)).toBe(6_000);
+    await expect(economy.execute({ ...resale, commandId: 'resale-sell-again', at: time + 2 }))
+        .rejects.toMatchObject({ code: 'not_authorized' });
+    expect(await economy.execute({ ...resale, at: time + 3 })).toMatchObject({ replayed: true });
+});
+
 it('enforces opt-in, spending caps and revocation on a family card', async () => {
     await seed(playerAlipay, 5_000);
     const cardId = 'family';
@@ -208,4 +226,25 @@ it('expires an only partly claimed packet and returns the remaining cents to its
     expect(await economy.getPacket('expiry-1')).toMatchObject({ status: 'expired', remainingCents: 0 });
     expect(await economy.getBalance(playerWechat)).toBe(50);
     expect(await economy.getBalance(buyerWechat)).toBe(50);
+});
+
+it('pays a service bill as a wallet debit and idempotent command', async () => {
+    await seed(playerAlipay, 5_000);
+    const command = {
+        type: 'pay-service', actor: player, payment: { kind: 'wallet', channel: 'alipay' },
+        serviceId: 'hospital:visit-1', serviceName: '医院诊疗', category: 'medical', amountCents: 1_200,
+        note: '挂号/检查/治疗', commandId: 'service-pay-1', at: time,
+    } as const;
+    const ledgerBefore = (await economy.listLedger(playerAlipay)).length;
+    const paid = await economy.execute(command);
+    expect(paid.event).toMatchObject({ type: 'service-paid', serviceId: 'hospital:visit-1', serviceName: '医院诊疗', category: 'medical', amountCents: 1_200 });
+    expect(paid.event.postings).toEqual(expect.arrayContaining([
+        expect.objectContaining({ kind: 'wallet', deltaCents: -1_200 }),
+        expect.objectContaining({ kind: 'system', reason: 'service-income', deltaCents: 1_200 }),
+    ]));
+    expect(await economy.getBalance(playerAlipay)).toBe(3_800);
+    expect(await economy.listLedger(playerAlipay)).toHaveLength(ledgerBefore + 1);
+    expect(await economy.execute({ ...command, at: time + 1 })).toMatchObject({ event: paid.event, replayed: true });
+    await expect(economy.execute({ ...command, amountCents: 1 })).rejects.toMatchObject({ code: 'idempotency_conflict' });
+    await expect(economy.execute({ ...command, commandId: 'service-pay-broke', amountCents: 5_000, at: time + 2 })).rejects.toMatchObject({ code: 'insufficient_funds' });
 });

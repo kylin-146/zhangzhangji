@@ -131,7 +131,7 @@ describe('多人剧情记忆的人称与归属', () => {
     });
 });
 
-describe('糯米机原生剧情预设边界', () => {
+describe('蟑蟑机原生剧情预设边界', () => {
     it('内置 V6.30 已经是精简的原生文档', () => {
         const document = BUILTIN_NIGHT_SCREENING_PRESET.document;
         expect(document.schema).toBe('sullyos.story-preset');
@@ -199,8 +199,8 @@ describe('糯米机原生剧情预设边界', () => {
     });
 
     it('拒绝其它应用的 prompt/completion JSON', () => {
-        expect(() => parseStoryTheaterPreset(JSON.stringify({ prompts: [], prompt_order: [] }), 'foreign.json')).toThrow('只接受糯米机剧情预设');
-        expect(() => parseStoryTheaterPreset(JSON.stringify({ model: 'x', messages: [] }), 'completion.json')).toThrow('只接受糯米机剧情预设');
+        expect(() => parseStoryTheaterPreset(JSON.stringify({ prompts: [], prompt_order: [] }), 'foreign.json')).toThrow('只接受蟑蟑机剧情预设');
+        expect(() => parseStoryTheaterPreset(JSON.stringify({ model: 'x', messages: [] }), 'completion.json')).toThrow('只接受蟑蟑机剧情预设');
     });
 
     it('内置小剧场对外只使用“你”和“角色”的称呼', () => {
@@ -432,7 +432,7 @@ describe('剧情沙盒辅助逻辑', () => {
         expect(hasStoryTheaterParticipant({ ...entry, writesToCharacterMemory: true }, characters)).toBe(false);
         expect(hasStoryTheaterParticipant({ ...entry, mask: { type: 'user' }, characterIds: ['solo'] }, characters)).toBe(true);
     });
-    it('新虚构剧场默认不读取记忆，真实陪伴强制摘下面具', () => {
+    it('新虚构剧场默认不读取记忆，真实陪伴保留所选身份', () => {
         expect(createStoryTheaterDraft(1)).toMatchObject({ openingMode: 'user', writesToCharacterMemory: false, carryCharacterMemory: false, forceUserLastMessage: false, omitSamplingParams: false });
         const normalized = normalizeStoryTheater({
             ...createStoryTheaterDraft(1),
@@ -443,7 +443,7 @@ describe('剧情沙盒辅助逻辑', () => {
         });
         expect(normalized.openingMode).toBe('assistant');
         expect(normalized.omitSamplingParams).toBe(false);
-        expect(normalized.mask).toEqual({ type: 'user' });
+        expect(normalized.mask).toEqual({ type: 'character', id: 'a' });
         expect(normalized.carryCharacterMemory).toBe(true);
         const legacyFictional = normalizeStoryTheater({
             ...createStoryTheaterDraft(1),

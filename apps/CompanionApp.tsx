@@ -7,6 +7,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { ArrowLeft, ArrowUp, CaretRight, Camera, CameraSlash, Microphone, MicrophoneSlash, PhoneDisconnect, SpeakerHigh, SpeakerSlash, Stop, Timer, Wrench, ClockCounterClockwise, Waveform, Translate, VideoCamera, PlugsConnected, SlidersHorizontal, SunHorizon, User, Question } from '@phosphor-icons/react';
 import { useOS } from '../context/OSContext';
 import { useConfirmDialog } from '../hooks/useConfirmDialog';
+import { useLocalBackHandler } from '../hooks/useLocalBackHandler';
 import { outingWriter, type CompanionArchive } from '../utils/companion/archive';
 import { ArrowsClockwise } from '@phosphor-icons/react';
 import type { APIConfig, CharacterGroup, CharacterProfile, RealtimeConfig, UserProfile } from '../types';
@@ -194,6 +195,13 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
   const [error, setError] = useState<string | CameraSourceHint | { message: string; setting: 'stt' | 'dialogue' }>('');
   const [input, setInput] = useState('');
   const [composerOpen, setComposerOpen] = useState(false);
+  // 通话页自己的两层浮层也要逐级收：历史记录在输入条之上。设置/服务/形象/开场
+  // 各自已在子面板注册更高层的返回处理，这里只补没有独立返回入口的状态。
+  useLocalBackHandler(() => {
+    if (historyOpen) { setHistoryOpen(false); return true; }
+    if (composerOpen) { setComposerOpen(false); return true; }
+    return false;
+  }, 20, foreground);
   const draftText = useRef('');
   const draftTones = useRef<SpeechTone[]>([]);
   const interim = useRef('');
@@ -286,6 +294,13 @@ function CompanionCall({ archive, char, returnToPartners, user, api: storedApi, 
     }
     catch { setOutingActive(true); setError('同行对话尚未保存。请检查本机存储，再点一次结束同行重试。'); }
   };
+
+  // 没有打开任何设置/历史/输入浮层时，系统返回从通话页回到伙伴选择；
+  // 后台保留会话时由 foreground 关闭这一层，避免抢其他 App 的返回。
+  useLocalBackHandler(() => {
+    void leaveOuting(returnToPartners);
+    return true;
+  }, 10, foreground);
 
   useEffect(() => holdCompanionPresence(charId), [charId]);
   useEffect(() => {

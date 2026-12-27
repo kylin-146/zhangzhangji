@@ -1,6 +1,8 @@
 import ChatRecordManager from '../components/chat/ChatRecordManager';
 import { buildChatRerollPrompt } from '../utils/chatRerollPrompt';
 import { findAppLock, readAppLocks } from '../utils/appLock';
+import { closeFloatingChat, getFloatingChatSnapshot } from '../utils/floatingChatWindow';
+import { openFloatingWeChat } from '../utils/floatingWeChatWindow';
 import { clearLocationPin } from '../utils/userLocation';
 import {avatarFrameLayer} from '../utils/avatarFrameTarget';
 import ChatRuntimeStyle from '../components/chat/ChatRuntimeStyle';
@@ -50,7 +52,12 @@ import { isVideoShareUrl, parseVideoShareUrl } from '../utils/videoParser';
 import { isDevDebugAvailable } from '../utils/devDebug';
 import { isImageValue, migrateDataUrlToRef, putImageBlob, putImageBlobDeduped, useBlobRefUrl } from '../utils/blobRef';
 import { buildReplySnapshotContent } from '../utils/applyAssistantPostProcessing';
+import { loadWeChatExperienceGlobal, resolveWeChatExperienceSettings } from '../utils/wechatExperienceSettings';
+import { getWeChatChatGate, type WeChatChatGate } from '../utils/wechatRelations';
+import { getWeChatInteractionStats, loadWeChatInteractionIcons, resolveWeChatInteractionBadges, type WeChatInteractionBadge } from '../utils/wechatInteraction';
 import { mergeLifeRecordReview, resolveLifeRecordCard } from '../utils/lifeRecords';
+import { parseAmountCents } from '../utils/xiaoshoujiEconomy';
+import { getChatWeChatBalance, receiveCharacterTransfer, sendUserTransferToCharacter } from '../utils/chatTransfer';
 import { isMcdConfigured } from '../utils/mcdMcpClient';
 import { isMcdActivatedInMessages, MCD_ACTIVATE_TRIGGER, MCD_DEACTIVATE_TRIGGER } from '../utils/mcdToolBridge';
 import { isLuckinConfigured } from '../utils/luckinMcpClient';
@@ -65,7 +72,6 @@ import { resolveChatTheme } from '../utils/groupChat/theme';
 import ChatHeader from '../components/chat/ChatHeaderShell';
 import {useChatTailProfileGesture} from '../hooks/useChatTailProfileGesture';
 import ChatCharacterProfile from '../components/chat/ChatCharacterProfile';
-import CharacterEntryTransition from '../components/chat/CharacterEntryTransition';
 import {resolveDecorationTheme} from '../utils/chatDecoration';
 import {DecorationTab} from '../components/chat/ChatDecorationPanel';
 import {ChatTrialControls, type ChatDecorationTrial} from '../components/chat/ChatDecorationTrial';
@@ -190,7 +196,7 @@ function DontRemindAgain({ onChange }: { onChange: (next: boolean) => void }) {
 }
 
 export interface HomePhoneChatProps {characterId:string;getContext:()=>string;onBack:()=>void}
-const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
+const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatProps;chatWindowActive?:boolean}> = ({homePhone,floatingChat,chatWindowActive=true}) => {
     const playChatNotificationSound = useChatNotificationSound();
     const { appearancePresets = [] } = useOS();
     const osAppearanceFonts = useMemo(() => appearancePresets.flatMap(preset => preset.theme.customFont?.startsWith('data:')
@@ -199,8 +205,13 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     const wardrobeCharacter = characters.find(c=>c.id===osActiveCharacterId) || characters[0];
     const [trial,setTrial] = useState<(ChatDecorationTrial & {ownerId:string}) | null>(null);
     // 装扮试用能换一个角色预览聊天；那个角色的窗口被锁着时不给预览，否则锁被绕过、未读也会被清掉。
-    const liveTrial = !homePhone && activeApp===AppID.Chat && trial?.ownerId===wardrobeCharacter?.id && characters.some(c=>c.id===trial?.characterId) && !findAppLock(readAppLocks(),'chat',trial.characterId,Date.now()) ? trial : null;
-    const activeCharacterId=homePhone?.characterId??liveTrial?.characterId??osActiveCharacterId;
+    const liveTrial = !homePhone && !floatingChat && activeApp===AppID.Chat && trial?.ownerId===wardrobeCharacter?.id && characters.some(c=>c.id===trial?.characterId) && !findAppLock(readAppLocks(),'chat',trial.characterId,Date.now()) ? trial : null;
+    const activeCharacterId=homePhone?.characterId??floatingChat?.characterId??liveTrial?.characterId??osActiveCharacterId;
+    // 悬浮聊天收起或进锁屏时 Chat 仍保持挂载以保住消息与输入状态，但不再算正在看：
+    // 未读、自动回复和签收提示都以这个可见性为准，避免气泡收起后还替用户“已读”或自动回复。
+    const chatSurfaceActive = homePhone || floatingChat ? chatWindowActive : activeApp === AppID.Chat;
+    const chatSurfaceActiveRef = useRef(chatSurfaceActive);
+    chatSurfaceActiveRef.current = chatSurfaceActive;
     const savedCharacter = characters.find(c=>c.id===activeCharacterId) || characters[0];
     const char = useMemo(()=>liveTrial && savedCharacter ? {...savedCharacter,...liveTrial.patch} : savedCharacter,[savedCharacter,liveTrial]);
     const sendProgress = useSyncExternalStore(subscribeChatSendProgress, () => getChatSendProgress(activeCharacterId), () => null);
@@ -223,11 +234,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     const [windowedFocusMsgId, setWindowedFocusMsgId] = useState<number | null>(null);
     const [historyWindowRange, setHistoryWindowRange] = useState<ChatHistoryWindowRange | null>(null);
     const [flashMsgId, setFlashMsgId] = useState<number | null>(null);
-    // 角色切换/进入时的缓入开关：先 false（透明），下一帧转 true，靠 CSS transition 平滑淡入。
-    // 初值 false 让首次打开也是淡入、且不会有"先显示再变透明"的闪烁。
-    // 角色切换「登场」过场是否显示。切换/进入角色时由 useLayoutEffect 在绘制前置真，覆盖住加载、避免闪到新聊天。
-    const [showEntry, setShowEntry] = useState(false);
     const [input, setInput] = useState('');
+    const inputRef = useRef('');
+    const keyboardDeleteRef = useRef({ chars: 0, lastAt: 0, timer: null as number | null, lastTriggeredAt: 0 });
     const [isInputFocused, setIsInputFocused] = useState(false);
     const [showPanel, setShowPanel] = useState<'none' | 'actions' | 'emojis' | 'chars' | 'voice'>('none');
     const [collaborationOpen, setCollaborationOpen] = useState(false);
@@ -297,11 +306,21 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     const [historyLoadedFor, setHistoryLoadedFor] = useState<string | null>(null);
     const [transferAmt, setTransferAmt] = useState('');
     const [transferNote, setTransferNote] = useState('');
+    const [wechatBalanceCents, setWechatBalanceCents] = useState<number | null>(null);
+    const transferSendingRef = useRef(false);
+    useEffect(() => {
+        if (modalType !== 'transfer') return;
+        let active = true;
+        getChatWeChatBalance().then(balance => { if (active) setWechatBalanceCents(balance); }).catch(() => { if (active) setWechatBalanceCents(null); });
+        return () => { active = false; };
+    }, [modalType]);
     const [settingsContextLimit, setSettingsContextLimit] = useState(500);
     const [settingsContextRangeMode, setSettingsContextRangeMode] = useState<ContextRangeMode>('manual');
     const [settingsHideSysLogs, setSettingsHideSysLogs] = useState(false);
     const [inputPreferences, setInputPreferences] = useState(loadChatInputPreferences);
     const [settingsInputPreferences, setSettingsInputPreferences] = useState(loadChatInputPreferences);
+    const [weChatInteractionBadges, setWeChatInteractionBadges] = useState<WeChatInteractionBadge[]>([]);
+    const [weChatGate, setWeChatGate] = useState<WeChatChatGate | null>(null);
     const [linkCardQuestion, setLinkCardQuestion] = useState<'linkCards' | 'xhsCards' | null>(null);
     const linkCardAnswer = useRef<((convert: boolean) => void) | null>(null);
     useEffect(() => () => { linkCardAnswer.current?.(false); linkCardAnswer.current = null; }, []);
@@ -487,10 +506,12 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     }, [activeCharacterId, draftKey]);
 
     // Filter categories and emojis by active character's visibility (used for both AI prompt and UI)
-    const visibleCategories = useMemo(() => categories.filter(cat => {
-        if (!cat.allowedCharacterIds || cat.allowedCharacterIds.length === 0) return true;
-        return cat.allowedCharacterIds.includes(activeCharacterId);
-    }), [categories, activeCharacterId]);
+    const visibleCategories = useMemo(() => {
+        const canUse = (cat: EmojiCategory) => !cat.personalOnly && (!cat.allowedCharacterIds?.length || cat.allowedCharacterIds.includes(activeCharacterId));
+        const fixed = char?.fixedStickerGroupId ? categories.find(cat => cat.id === char.fixedStickerGroupId && canUse(cat)) : undefined;
+        if (fixed) return [fixed];
+        return categories.filter(canUse);
+    }, [categories, activeCharacterId, char?.fixedStickerGroupId]);
 
     const aiVisibleEmojis = useMemo(() => {
         const hiddenIds = new Set(categories.filter(c => c.personalOnly || !visibleCategories.some(vc => vc.id === c.id)).map(c => c.id));
@@ -538,7 +559,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     const { isTyping, streamingBubbles, streamingThinking, streamingHandoverIds, inboxStatus, recallStatus, searchStatus, diaryStatus, emotionStatus, memoryPalaceStatus, memoryPalaceResult, setMemoryPalaceResult, lastDigestResult, setLastDigestResult, lastTokenUsage, tokenBreakdown, setLastTokenUsage, triggerAI } = useChatAI({
         char,
         worldbookScene: 'chat.private',
-        homePhoneContext:homePhone?.getContext,
+        homePhoneContext:(homePhone ?? floatingChat)?.getContext,
         userProfile,
         apiConfig,
         groups,
@@ -549,6 +570,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         setMessages: setMessagesFromGen,
         loadRefreshMessages,
         onStreamPreviewHandover: registerStreamPreviewHandover,
+        sequentialReplies: true,
         realtimeConfig,
         translationConfig: translationEnabled
             ? { enabled: true, sourceLang: translateSourceLang, targetLang: translateTargetLang }
@@ -1227,7 +1249,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 setSettingsContextRangeMode(resolveContextRangeMode(char));
                 setSettingsHideSysLogs(char.hideSystemLogs || false);
                 setSettingsHtmlModeCustomPrompt((char as any).htmlModeCustomPrompt || '');
-                clearUnread(char.id);
+                if (chatSurfaceActiveRef.current) clearUnread(char.id);
             }
             // Per-character translation toggle + language pair
             try {
@@ -1273,16 +1295,6 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             setFlashMsgId(null);
         }
     }, [activeCharacterId, reloadMessages]);
-
-    // 进入/切换角色时触发「登场」过场。useLayoutEffect 在浏览器绘制前置真，
-    // 让过场层先盖住，避免一帧闪到新角色的空聊天界面。
-    useLayoutEffect(() => {
-        if (!activeCharacterId || osTheme.chatCharacterSwitchAnimationEnabled === false) {
-            setShowEntry(false);
-            return;
-        }
-        setShowEntry(true);
-    }, [activeCharacterId, osTheme.chatCharacterSwitchAnimationEnabled]);
 
     useEffect(() => {
         const onScheduleChange = (event: Event) => {
@@ -1389,10 +1401,15 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     useEffect(() => {
         if (activeCharacterId) {
             reloadMessages(visibleCountRef.current);
-            clearUnread(activeCharacterId);
+            if (chatSurfaceActiveRef.current) clearUnread(activeCharacterId);
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- clearUnread is stable (useCallback with []), omit to prevent stale-dep lint noise
     }, [lastMsgTimestamp, activeCharacterId, char?.hideSystemLogs, reloadMessages, clearUnread]);
+
+    // 悬浮聊天从气泡重新打开或退出全屏/锁屏回来时补一次已读；收起期间不替用户清未读。
+    useEffect(() => {
+        if (chatSurfaceActive && activeCharacterId) clearUnread(activeCharacterId);
+    }, [chatSurfaceActive, activeCharacterId, clearUnread]);
 
     // 即时对话待收记录的跨标签页补听。同一聊天开两个标签页时，回复推送到达后 SW 把
     // 广播发给所有 client，后台标签页的 flush 可能先抢到并落库——销账的 CustomEvent
@@ -1414,13 +1431,22 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
 
     // Resume in the same mounted chat: another page may already have persisted the reply
     // and consumed its inbox event. Read the current records without re-entering the app.
+    // 从桌面重新打开正式聊天页（同一个角色）时，把悬浮会话交还给正式聊天页，
+    // 这样不会同时存在两个能回复同一角色的 Chat。悬浮窗口自己的 embedded Chat
+    // 传了 homePhone（家园蟑蟑机）或 floatingChat（悬浮窗自己的 Chat）时，不进这里。
     useEffect(() => {
-        if (!activeCharacterId || (activeApp !== AppID.Chat && !homePhone)) return;
+        if (homePhone || floatingChat || !activeCharacterId) return;
+        const floating = getFloatingChatSnapshot();
+        if (floating?.characterId === activeCharacterId) closeFloatingChat();
+    }, [homePhone, floatingChat, activeCharacterId]);
+
+    useEffect(() => {
+        if (!activeCharacterId || (activeApp !== AppID.Chat && !homePhone && !floatingChat)) return;
         return subscribePageForeground(() => {
             setInstantChatPending(!!getInstantChatPending(activeCharacterId));
             if (!historyWindowRangeRef.current) void reloadMessages(visibleCountRef.current);
         });
-    }, [activeCharacterId, activeApp, homePhone, reloadMessages]);
+    }, [activeCharacterId, activeApp, homePhone, floatingChat, reloadMessages]);
 
     useEffect(() => {
         visibleCountRef.current = visibleCount;
@@ -1433,7 +1459,63 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     // handler, 导致云端回复时用户不在该角色页的话 buff 回不到前端 (只落 DB), 故移除, 同时
     // 避免和 OSContext 双写.
 
+    useEffect(() => {
+        let active = true;
+        if (!char?.id) {
+            setWeChatGate(null);
+            setWeChatInteractionBadges([]);
+            return () => { active = false; };
+        }
+        const id = char.id;
+        const experience = resolveWeChatExperienceSettings(char.wechatExperienceSettings);
+        void (async () => {
+            try {
+                const global = await loadWeChatExperienceGlobal();
+                const gate = await getWeChatChatGate(id, {
+                    ...experience.relationship,
+                    friendGate: experience.relationship.friendGate || global.relationship.newChatsRequireFriend,
+                });
+                const badges = experience.interaction.enabled
+                    ? resolveWeChatInteractionBadges(await getWeChatInteractionStats(id), experience.interaction, global, await loadWeChatInteractionIcons(id))
+                    : [];
+                if (active) {
+                    setWeChatGate(gate);
+                    setWeChatInteractionBadges(badges);
+                }
+            } catch {
+                // 关系或统计读取失败时不阻断普通聊天，保留原有输入体验。
+            }
+        })();
+        return () => { active = false; };
+    }, [char?.id, char?.wechatExperienceSettings, messages.length]);
+
     const handleInputChange = (val: string) => {
+        const previous = inputRef.current;
+        inputRef.current = val;
+        if (val.length < previous.length && char) {
+            const experience = resolveWeChatExperienceSettings(char.wechatExperienceSettings);
+            if (experience.autonomy.keyboardSensing) {
+                const now = Date.now();
+                const streak = keyboardDeleteRef.current;
+                if (now - streak.lastAt > 60_000) streak.chars = 0;
+                streak.chars += previous.length - val.length;
+                streak.lastAt = now;
+                if (val.trim() === '' && streak.chars >= 12) {
+                    streak.chars = 0;
+                    if (streak.timer !== null) window.clearTimeout(streak.timer);
+                    streak.timer = window.setTimeout(() => {
+                        streak.timer = null;
+                        if (inputRef.current.trim() || isTypingRef.current || Date.now() - streak.lastTriggeredAt < 180_000) return;
+                        streak.lastTriggeredAt = Date.now();
+                        void ensureWeChatChatAllowed().then(allowed => {
+                            if (allowed) void triggerAI(messages, undefined, {
+                                extraSystemHint: '系统提示：玩家刚刚在输入框里反复删改，像是犹豫着要不要说出口。请自然一点回应这个停顿，不要声称自己看到了后台数据，也不要直接点破对方删了什么；可以温和地问一句或给对方一点空间。',
+                            });
+                        });
+                    }, 1500);
+                }
+            }
+        }
         setInput(val);
         if (val.trim()) localStorage.setItem(draftKey, val);
         else localStorage.removeItem(draftKey);
@@ -1564,8 +1646,29 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
 
     // --- Actions ---
 
+    const ensureWeChatChatAllowed = async (): Promise<boolean> => {
+        if (!char?.id) return false;
+        try {
+            const experience = resolveWeChatExperienceSettings(char.wechatExperienceSettings);
+            const global = await loadWeChatExperienceGlobal();
+            const gate = await getWeChatChatGate(char.id, {
+                ...experience.relationship,
+                friendGate: experience.relationship.friendGate || global.relationship.newChatsRequireFriend,
+            });
+            setWeChatGate(gate);
+            if (gate.allowed) return true;
+            addToast(gate.reason === 'blocked' ? '对方已将你拉黑，暂时无法发送'
+                : gate.reason === 'friend-required' ? '先添加好友才能聊天' : '当前聊天暂时不可用', 'error');
+            return false;
+        } catch {
+            addToast('关系状态读取失败，请稍后重试', 'error');
+            return false;
+        }
+    };
+
     const sendText = async (customContent?: string, customType?: MessageType, metadata?: any, recording?: Blob) => {
         if (!char || (!input.trim() && !customContent)) return;
+        if (!await ensureWeChatChatAllowed()) return false;
         // 只累加内存里的计数，这里不发任何请求；页面切走时才按区间报一次。见 utils/analytics.ts
         noteMessageSent();
         // 借用户"发送"这个手势解锁音频上下文，好让稍后 AI 回复时的白框提示音能顺利播放（移动端自动播放策略）。
@@ -1838,6 +1941,19 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         // 只处理仍待处理的转账，避免重复点击造成多张回执。
         if (msg.metadata?.receipt) return;
         if (msg.metadata?.status && msg.metadata.status !== 'pending') return;
+        if (action === 'accepted') {
+            const amountCents = parseAmountCents(String(msg.metadata?.amount ?? ''));
+            if (!amountCents) {
+                addToast('转账金额无效，无法接收', 'error');
+                return;
+            }
+            try {
+                await receiveCharacterTransfer({ charId: char.id, amountCents, ref: msg.id });
+            } catch (error) {
+                addToast(error instanceof Error ? error.message : '接收转账失败，角色余额不足', 'error');
+                return;
+            }
+        }
         await DB.updateMessageMetadata(msg.id, (prev) => ({ ...(prev || {}), status: action, resolvedAt: Date.now() }));
         await DB.saveMessage({
             charId: char.id,
@@ -1847,7 +1963,39 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             metadata: { receipt: action, amount: msg.metadata?.amount, ref: msg.id },
         });
         await reloadMessages(visibleCountRef.current);
-    }, [char, reloadMessages]);
+    }, [char, reloadMessages, addToast]);
+
+    const handleSendTransfer = useCallback(async () => {
+        if (!char || transferSendingRef.current) return;
+        const amountCents = parseAmountCents(transferAmt);
+        if (!amountCents) {
+            addToast('请输入有效的转账金额', 'error');
+            return;
+        }
+        transferSendingRef.current = true;
+        try {
+            const balance = await getChatWeChatBalance();
+            if (balance < amountCents) {
+                addToast(`微信余额不足，可用 ¥${(balance / 100).toFixed(2)}`, 'error');
+                return;
+            }
+            const note = transferNote.trim() || undefined;
+            const result = await sendUserTransferToCharacter({ charId: char.id, amountCents, note });
+            await handleSendText('[转账]', 'transfer', {
+                amount: transferAmt,
+                note,
+                status: 'accepted',
+                walletCommandId: result.commandId,
+            });
+            setTransferAmt('');
+            setTransferNote('');
+            setModalType('none');
+        } catch (error) {
+            addToast(error instanceof Error ? error.message : '转账失败，请稍后重试', 'error');
+        } finally {
+            transferSendingRef.current = false;
+        }
+    }, [char, transferAmt, transferNote, handleSendText, addToast]);
 
     // 用户点「生活记录」代记卡选择确认 / 否决：
     // 否决 → 记录标记 rejected（不再计入注入摘要）+ 回滚银行流水（expense）+
@@ -1889,7 +2037,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     }, [char, addToast, characters, userProfile, groups, realtimeConfig, requestConfirm]);
 
     // 顶栏 ⚡ 手动触发（也是「发完后自动生成」到点时调的那一下）。
-    const handleManualTrigger = () => {
+    const handleManualTrigger = async () => {
         autoReply.cancel();
         if (isTyping || instantChatPending) {
             cancelChatSendProgress(char.id);
@@ -1900,6 +2048,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             });
             return;
         }
+        if (!await ensureWeChatChatAllowed()) return;
         triggerAI(messages);
     };
 
@@ -1999,6 +2148,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     };
 
     const [recordManagerOpen, setRecordManagerOpen] = useState(false);
+    const [recordManagerAction, setRecordManagerAction] = useState<'export' | 'delete' | undefined>(undefined);
     const handlePanelAction = (type: string, payload?: any) => {
         // 只统计「打开某个面板 / 开关某个能力」这几个固定入口，名单写死在这里；
         // 选表情、选分类之类的动作不上报。
@@ -2013,7 +2163,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             trackEvent('打开聊天功能面板项', { action: type });
         }
         switch (type) {
-            case 'export-chat': setShowPanel('none'); setRecordManagerOpen(true); break;
+            case 'export-chat': setShowPanel('none'); setRecordManagerAction(undefined); setRecordManagerOpen(true); break;
             case 'collaboration': setShowPanel('none'); setCollaborationOpen(true); break;
             case 'memory-link': openCalibration(); break;
             case 'favorites': setShowPanel('none'); setFavoritesOpen(true); break;
@@ -2500,7 +2650,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     useEffect(() => {
         const refresh = (event: Event) => {
             const { charId, count } = (event as CustomEvent).detail;
-            if (charId === activeCharacterId && (activeApp === AppID.Chat || homePhone)) {
+            if (charId === activeCharacterId && chatSurfaceActiveRef.current) {
                 addToast('已签收 ' + count + ' 张专属表情', 'success');
                 if (!historyWindowRangeRef.current) void reloadMessages(visibleCountRef.current);
             }
@@ -3895,12 +4045,13 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     const autoReply = useChatAutoReply({
         enabled: inputPreferences.autoReply,
         conversationId: activeCharacterId || null,
-        active: (activeApp === AppID.Chat || !!homePhone) && !!char,
+        active: chatSurfaceActive && !!char,
         blocked: isInputFocused || !!input.trim() || showPanel !== 'none' || modalType !== 'none'
             || selectionMode || isSummarizing || collaborationOpen || memoryRepairOpen || profileOpen || favoritesOpen
             || showActiveMsg2Modal || showAwayMessageModal || showThinkingChainModal
             || mcdAppOpen || luckinAppOpen || showForwardModal,
         generating: isTyping || instantChatPending,
+        delayMs: (char?.wechatChatSettings?.autoReplyDelaySeconds ?? 2) * 1000,
         onGenerate: handleManualTrigger,
     });
     // 角色自定义聊天背景：字段值可能是 blobref 令牌（二进制在 IndexedDB），这里解析成能直接
@@ -3927,7 +4078,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 <div className="text-slate-600 text-sm font-medium">暂时没有可用的角色</div>
                 <div className="text-slate-400 text-xs leading-relaxed">当前用户空间还没有角色，可以前往神经链接创建、导入或继承角色。</div>
                 <button onClick={() => openApp(AppID.Character)} className="mt-2 px-4 py-2 rounded-full bg-slate-800 text-white text-xs">前往神经链接</button>
-                <button onClick={homePhone?.onBack ?? closeApp} className="px-4 py-2 text-slate-500 text-xs">{homePhone ? '返回' : '返回桌面'}</button>
+                <button onClick={homePhone?.onBack ?? floatingChat?.onBack ?? closeApp} className="px-4 py-2 text-slate-500 text-xs">{homePhone || floatingChat ? '返回' : '返回桌面'}</button>
             </div>
         );
     }
@@ -3981,8 +4132,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
         backgroundImage: 'none',
     };
     const finalRootClass = acnh ? acnhRootClass : chatRootClass;
-    // 动森下强制覆盖角色自定义聊天背景，保证整机一致的彩蛋观感
-    // 进入/切换的过场由 CharacterEntryTransition 覆盖层负责，根容器不再自己做淡入。
+    // 动森下强制覆盖角色自定义聊天背景，保证整机一致的彩蛋观感；根容器不做入场淡入。
     const finalRootStyle = acnh ? acnhRootStyle : chatRootStyle;
     const hasInlineVoice = !homePhone && !inputPreferences.voiceInMenuOnly;
     const chatAvatarSizeClass = osTheme.chatAvatarSize === 'small' ? 'w-7 h-7' : osTheme.chatAvatarSize === 'large' ? 'w-12 h-12' : 'w-9 h-9';
@@ -4012,16 +4162,6 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                  onDone={dismissScheduleChangeNotice}
                />
              )}
-             {/* 角色「登场」过场：切换/进入时以 ta 的头像氛围铺底登场，再推进穿过进入聊天。key 切换即重放；同层弹窗必须使用不同前缀，避免残留过场遮罩。 */}
-             {!homePhone && showEntry && char && (
-               <CharacterEntryTransition
-                 key={`character-entry:${activeCharacterId}`}
-                 name={char.name}
-                 avatar={char.avatar}
-                 onDone={() => setShowEntry(false)}
-               />
-             )}
-
              {activeTheme.customCss && <BlobRefStyle css={activeTheme.customCss} hasInlineVoice={hasInlineVoice}/>}
              {!homePhone && selectedAvatarFrameCss && <BlobRefStyle css={selectedAvatarFrameCss} hasInlineVoice={hasInlineVoice}/>}
              {/* 气泡工坊的尾巴频率依赖直接挂在气泡上的稳定类。用户 CSS 即使给
@@ -4109,6 +4249,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 selectedCount={selectedMsgIds.size + Array.from(selectedThinkingMsgIds).filter(id => !selectedMsgIds.has(id)).length}
                 onCancelSelection={() => { setSelectionMode(false); setSelectedMsgIds(new Set()); setSelectedThinkingMsgIds(new Set()); }}
                 activeCharacter={char}
+                interactionBadges={weChatInteractionBadges}
+                statusText={weChatGate?.reason === 'blocked' ? '对方已拉黑你' : weChatGate?.reason === 'locked' ? '聊天已锁定' : undefined}
                 isTyping={isTyping || instantChatPending}
                 isSummarizing={isSummarizing}
                 isEmotionEvaluating={emotionStatus === 'evaluating'}
@@ -4116,7 +4258,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 memoryPalaceStatusText={memoryPalaceStatus}
                 lastTokenUsage={lastTokenUsage}
                 tokenBreakdown={tokenBreakdown}
-                onClose={closeApp}
+                onClose={floatingChat?.onBack ?? closeApp}
+                onFloat={!floatingChat && char ? () => { closeFloatingChat(); openFloatingWeChat(); openApp(AppID.Launcher); } : undefined}
                 onTriggerAI={handleManualTrigger}
                 triggerIcon={isTyping || instantChatPending ? 'stop' : 'lightning'}
                 hideTrigger={inputPreferences.sendButtonGenerates}
@@ -4255,6 +4398,46 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                             sendPhase={m.role === 'user' && sendProgress?.messageId === m.id ? sendProgress.phase : undefined}
                             toolTrace={showToolTrace ? toolTraceText : undefined}
                         />
+                        {!selectionMode && m.role === 'assistant' && (m.metadata as any)?.wechatLinkage && (() => {
+                            const linkage = (m.metadata as any).wechatLinkage as {
+                                invitation?: { characterId: string; text: string };
+                                card?: { characterId: string; name: string; avatar?: string; description?: string };
+                                subtext?: string;
+                                videoCall?: boolean;
+                                reaction?: string;
+                                takeout?: { provider: 'mcd' | 'luckin'; note: string };
+                            };
+                            return <div className="ml-12 mt-1 max-w-[78%] space-y-1.5">
+                                {linkage.subtext && <div className="rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2 text-xs italic text-slate-500">潜台词：{linkage.subtext}</div>}
+                                {linkage.reaction && <div className="inline-flex rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-sm" aria-label={`角色对消息的反应：${linkage.reaction}`}>{linkage.reaction}</div>}
+                                {linkage.takeout && <button type="button" onClick={() => {
+                                    const provider = linkage.takeout?.provider;
+                                    if (provider === 'luckin') {
+                                        if (!isLuckinConfigured()) { addToast('请先在设置 → 瑞幸中完成配置', 'info'); return; }
+                                        setLuckinAppOpen(true);
+                                    } else {
+                                        if (!isMcdConfigured()) { addToast('请先在设置 → 麦当劳中完成配置', 'info'); return; }
+                                        setMcdAppOpen(true);
+                                    }
+                                }} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-left text-xs text-amber-800">
+                                    <span className="min-w-0"><span className="block font-semibold">点餐意向 · {linkage.takeout.provider === 'luckin' ? '瑞幸' : '麦当劳'}</span><span className="mt-0.5 block truncate text-[11px] opacity-80">{linkage.takeout.note}</span></span><span className="shrink-0 font-semibold">打开点餐</span>
+                                </button>}
+                                {linkage.videoCall && <button type="button" onClick={() => {
+                                    try { localStorage.setItem('sully-call-mode-v1', 'video'); } catch { /* ignore */ }
+                                    appShortcutLaunch.request({ appId: AppID.Call, resourceId: char.id });
+                                    openApp(AppID.Call);
+                                }} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-left text-xs text-indigo-700">
+                                    <span><span className="block font-semibold">视频通话邀请</span><span className="mt-0.5 block text-[11px] opacity-80">点击进入视频通话</span></span><span className="shrink-0 font-semibold">打开通话</span>
+                                </button>}
+                                {linkage.invitation && <button type="button" onClick={() => openDateWithChar(char.id)} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-[#07c160]/25 bg-[#f1fbf5] px-3 py-2 text-left text-xs text-[#076c3c]">
+                                    <span className="min-w-0"><span className="block font-semibold">见面邀请</span><span className="mt-0.5 block truncate text-[11px] opacity-80">{linkage.invitation.text}</span></span><span className="shrink-0 font-semibold">去看看</span>
+                                </button>}
+                                {linkage.card && <button type="button" onClick={() => { if (linkage.card?.characterId) { setActiveCharacterId(linkage.card.characterId); openApp(AppID.Chat); } }} className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs text-slate-700">
+                                    <TokenImg value={linkage.card.avatar} className="h-9 w-9 shrink-0 rounded-lg object-cover" alt="" />
+                                    <span className="min-w-0"><span className="block font-semibold">角色名片 · {linkage.card.name}</span><span className="mt-0.5 block truncate text-[11px] text-slate-500">{linkage.card.description || '点击打开名片'}</span></span>
+                                </button>}
+                            </div>;
+                        })()}
                         </div>
                     );
                 })}
@@ -4420,6 +4603,11 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
 
                 {/* 开关写着「已开启」、这一轮却在本地生成时，把原因说给用户听 */}
                 <InstantChatRouteNotice charId={activeCharacterId} />
+                {!selectionMode && weChatGate && !weChatGate.allowed && (
+                    <div role="alert" className="border-t border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800">
+                        {weChatGate.reason === 'blocked' ? '对方已将你拉黑，暂时无法发送消息。' : '需要先加好友才能聊天；可在微信「通讯录」里发送或接受好友申请。'}
+                    </div>
+                )}
 
                 {/* 续答没有新的用户气泡，才在输入栏上沿显示同一个紧凑状态。 */}
                 {!selectionMode && !sendProgressInList && sendProgress && !['accepted', 'cancelled'].includes(sendProgress.phase) &&
@@ -4604,6 +4792,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 api={apiConfig} startImport={stickerManager.startImport} onClose={()=>setStickerManager(null)}
                 characterGroups={characterGroups}
                 onVision={async(id,enabled)=>{await updateCharacter(id,{stickerVision:enabled});}}
+                onFixedGroup={async(id,groupId)=>{await updateCharacter(id,{fixedStickerGroupId: groupId || undefined});}}
                 onChange={async()=>{await loadEmojiData();markEmojiLibraryChanged();}}/>}
             {emojiExport && <EmojiExportDialog {...emojiExport} groups={categories} onClose={() => setEmojiExport(null)} />}
             <ConfirmDialog isOpen={linkCardQuestion !== null}
@@ -4611,7 +4800,14 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 message="检测到分享链接，要关闭自动转卡片吗？关闭后，本条及之后的链接会按原文发送，方便角色用你配置的 MCP 读取。保留卡片也会带上原链接。两类解析可在加号 → 设置中分别调整。"
                 confirmText="关闭，发送原文" cancelText="保留卡片"
                 onConfirm={() => answerLinkCard(false)} onCancel={() => answerLinkCard(true)} />
-            {recordManagerOpen && char && <ChatRecordManager owner={{ id: char.id }} name={char.name} onClose={() => setRecordManagerOpen(false)} onImported={() => { void reloadMessages(visibleCountRef.current); }} />}
+            {recordManagerOpen && char && <ChatRecordManager
+                owner={{ id: char.id }}
+                name={char.name}
+                initialAction={recordManagerAction}
+                onClose={() => { setRecordManagerOpen(false); setRecordManagerAction(undefined); }}
+                onImported={() => { void reloadMessages(visibleCountRef.current); }}
+                onDeleted={async plan => { await handleHistoryCleanupDone(plan); }}
+            />}
             {confirmDialog}
             {showSelfHarmNotice && <SelfHarmNoticeCard onClose={() => { dismissSelfHarmNotice(); setShowSelfHarmNotice(false); }} />}
             <ChatModals
@@ -4619,6 +4815,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 modalType={modalType} setModalType={setModalType}
                 transferAmt={transferAmt} setTransferAmt={setTransferAmt}
                 transferNote={transferNote} setTransferNote={setTransferNote}
+                wechatBalanceCents={wechatBalanceCents}
                 settingsContextLimit={settingsContextLimit} setSettingsContextLimit={setSettingsContextLimit}
                 settingsContextRangeMode={settingsContextRangeMode} setSettingsContextRangeMode={setSettingsContextRangeMode}
                 settingsHideSysLogs={settingsHideSysLogs} setSettingsHideSysLogs={setSettingsHideSysLogs}
@@ -4648,8 +4845,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 newEmojiName={newEmojiName} setNewEmojiName={setNewEmojiName} onRenameEmoji={handleRenameEmoji}
                 selectedCategory={selectedCategory}
 
-                onTransfer={() => { if(parseFloat(transferAmt) > 0) handleSendText(`[转账]`, 'transfer', { amount: transferAmt, note: transferNote.trim() || undefined, status: 'pending' }); setTransferNote(''); setModalType('none'); }}
+                onTransfer={() => { void handleSendTransfer(); }}
                 onSaveSettings={saveSettings}
+                onOpenRecordManager={mode => { setModalType('none'); setRecordManagerAction(mode); setRecordManagerOpen(true); }}
                 onOpenHistoryCleanup={() => { setModalType('none'); setShowHistoryCleanup(true); }} onArchive={handleFullArchive}
                 onCreatePrompt={createNewPrompt} onEditPrompt={editSelectedPrompt} onSavePrompt={handleSavePrompt} onDeletePrompt={handleDeletePrompt}
                 onSetHistoryStart={handleSetHistoryStart} onRestoreAdaptiveContext={restoreAdaptiveContext} onJumpToMessageInChat={handleJumpToMessageInChat} onEnterSelectionMode={handleEnterSelectionMode}
@@ -4952,8 +5150,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
 
             {char && modalType === 'chrome-css' && <ChatAppearanceWardrobe
                 key={`appearance-wardrobe:${wardrobeCharacter?.id || char.id}`}
-                trialActive={!!liveTrial} onTrial={homePhone?undefined:next=>setTrial({...next,ownerId:wardrobeCharacter.id})}
-                character={homePhone?char:wardrobeCharacter} theme={baseOsTheme} onSaveBubble={addCustomTheme} themes={[...Object.values(PRESET_THEMES), ...customThemes]}
+                trialActive={!!liveTrial} onTrial={homePhone || floatingChat ? undefined : next=>setTrial({...next,ownerId:wardrobeCharacter.id})}
+                character={homePhone || floatingChat ? char : wardrobeCharacter} theme={baseOsTheme} onSaveBubble={addCustomTheme} themes={[...Object.values(PRESET_THEMES), ...customThemes]}
                 initialTab={decorationTab} updateCharacter={patch=>updateCharacter(char.id,patch)}
                 updateTheme={updateTheme} onBgUpload={handleBgUpload} backgroundUrl={resolvedChatBackground}
                 onOpenWorkshop={()=>{setModalType('none');openApp(AppID.ThemeMaker);}}
@@ -4980,7 +5178,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                     canRevise={canReroll && !instantChatPending && !isSummarizing}
                     onPreview={(mode, guidance, signal, targetIds) => previewTurnRevision({
                         char, apiConfig, scene: 'chat.private', userProfile, groups, emojis: aiVisibleEmojis, categories: visibleCategories,
-                        realtimeConfig, musicSnapshot: loadMusicPlaybackSnapshot() ?? undefined, homePhoneContext: homePhone?.getContext?.(),
+                        realtimeConfig, musicSnapshot: loadMusicPlaybackSnapshot() ?? undefined, homePhoneContext: (homePhone ?? floatingChat)?.getContext?.(),
                         translationConfig: { enabled: translationEnabled, sourceLang: translateSourceLang, targetLang: translateTargetLang },
                         htmlMode: { enabled: !!char.htmlModeEnabled, customPrompt: char.htmlModeCustomPrompt },
                         thinkingChain: getThinkingChainSettings(char, userProfile), visionApiConfig: apiConfig.visionApi,

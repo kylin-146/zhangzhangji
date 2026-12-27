@@ -1,5 +1,6 @@
-import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { getAndroidNativePushTransport } from './androidPushTransport';
 
 export interface UnifiedPushSubscription {
   endpoint: string;
@@ -46,7 +47,7 @@ interface UnifiedPushNativePlugin {
 const NativeUnifiedPush = registerPlugin<UnifiedPushNativePlugin>('AmsgUnifiedPush');
 
 export const isUnifiedPushPlatform = (): boolean =>
-  Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+  getAndroidNativePushTransport() === 'unified-push';
 
 const readPermission = async (): Promise<UnifiedPushStatus['permission']> => {
   const result = await LocalNotifications.checkPermissions();

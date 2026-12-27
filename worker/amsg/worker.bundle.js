@@ -1961,139 +1961,6 @@ var inlineChatBlobs = (messages, lookup) => messages.map((message) => ({
   })
 }));
 
-// worker/amsg/src/cloudDataOwnership.ts
-var record = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : {};
-var text = (value) => typeof value === "string" && value.trim() ? value : void 0;
-var character = (id, kind, label) => ({
-  owner: { type: "character", id, ...label ? { label } : {} },
-  kind
-});
-async function resolveSullyCloudOwnership(input) {
-  const diagnosticId = input.type === "state" && input.namespace === DIAGNOSTIC_NAMESPACE ? diagnosticRunId({ amsgDiagnosticRunId: input.key?.split(":")[0] }) : diagnosticRunId(record(record(input.payload).metadata)) ?? diagnosticRunId(record(record(input.task).metadata));
-  if (diagnosticId) return { owner: { type: "diagnostic", id: diagnosticId, label: "\u4E3B\u52A8\u6D88\u606F\u590D\u73B0" }, kind: "diagnostic" };
-  if (input.type === "state") {
-    if (input.namespace === CHAT_BLOB_NAMESPACE) return { owner: null, kind: "chat-blob" };
-    if (input.namespace === INSTANT_INPUT_NAMESPACE && typeof input.value === "string") {
-      const envelope = parseInstantInputEnvelope(input.value);
-      return envelope ? character(envelope.charId, "instant-input") : null;
-    }
-    if (input.namespace === "amsg:attachments" && typeof input.value === "string") {
-      try {
-        const envelope = record(JSON.parse(input.value));
-        const owner = record(envelope.owner);
-        const id = text(owner.id);
-        if (envelope.version === 1 && owner.type === "character" && id) return character(id, "sidechannel");
-      } catch {
-      }
-      return null;
-    }
-    if (input.namespace?.startsWith(AMSG_STATE_NAMESPACE_PREFIX)) {
-      const id = input.namespace.slice(AMSG_STATE_NAMESPACE_PREFIX.length);
-      if (!id) return null;
-      const kind = input.key === "fire_pack" || input.key === "tool_pack" ? "context" : isSidechannelKey(input.key ?? "") ? "sidechannel" : "character-state";
-      let label;
-      if (input.key === "tool_pack" && typeof input.value === "string") {
-        try {
-          label = text(parseToolPack(await unpackStateValue(input.value))?.charName);
-        } catch {
-        }
-      }
-      return character(id, kind, label);
-    }
-    if (input.namespace === "amsg:global") {
-      return { owner: null, kind: "global-state" };
-    }
-    if (input.namespace === "amsg:job" && input.key?.startsWith("plate:") && typeof input.value === "string") {
-      try {
-        const job = parsePlateJobInput(await unpackStateValue(input.value));
-        return job ? character(job.charId, "job-input", job.charName) : null;
-      } catch {
-        return null;
-      }
-    }
-    if (input.namespace === CLOUD_GEN_NAMESPACE && typeof input.value === "string") {
-      try {
-        const job = parseCloudGenJobInput(await unpackStateValue(input.value));
-        return job ? character(job.charId, "job-input", job.charName) : null;
-      } catch {
-        return null;
-      }
-    }
-  }
-  if (input.type === "subscription") return { owner: null, kind: "global-subscription" };
-  if (input.type === "credential") {
-    const parsed = parseCharCredId(input.credId ?? "");
-    return parsed ? character(parsed.charId, `credential-${parsed.purpose}`) : null;
-  }
-  if (input.type === "task" || input.type === "outbox") {
-    const rawPayload = record(input.payload);
-    const payload = text(record(rawPayload.metadata).charId) || text(rawPayload.charId) ? rawPayload : record(input.task);
-    const metadata = record(payload.metadata);
-    const id = text(metadata.charId) ?? text(payload.charId);
-    if (!id) return null;
-    const kind = input.type === "outbox" ? text(payload.resultKind) || text(metadata.resultKind) ? "job-result" : "message-result" : text(metadata.amsgKind) ? "background-job" : text(payload.messageSubtype) ?? "scheduled-message";
-    return character(id, kind, text(payload.contactName) ?? text(payload.charName));
-  }
-  return null;
-}
-
-// utils/amsgStoppedReply.ts
-var STOPPED_REPLY_KEY_PREFIX = "chat_stop:";
-var stoppedReplyKey = (uuid) => `${STOPPED_REPLY_KEY_PREFIX}${uuid}`;
-var MAX_CLOUD_STOPPED_REPLY_KEYS = 8;
-var STOPPED_REPLY_CLOUD_TTL_MS = 24 * 60 * 60 * 1e3;
-function reconcileStoppedReplies(log, rows) {
-  if (!log) return log;
-  const kept = /* @__PURE__ */ new Map();
-  for (const row of rows) {
-    if (!row.key.startsWith(STOPPED_REPLY_KEY_PREFIX)) continue;
-    try {
-      const value = JSON.parse(row.value);
-      if (typeof value.text === "string") kept.set(row.key.slice(STOPPED_REPLY_KEY_PREFIX.length), value.text);
-    } catch {
-    }
-  }
-  if (kept.size === 0) return log;
-  let changed = false;
-  const entries = log.entries.flatMap((entry) => {
-    if (!entry.taskUuid || !kept.has(entry.taskUuid)) return [entry];
-    const text2 = kept.get(entry.taskUuid);
-    if (!text2) {
-      changed = true;
-      return [];
-    }
-    if (text2 !== entry.text) changed = true;
-    return [{ ...entry, text: text2 }];
-  });
-  return changed ? { ...log, entries } : log;
-}
-function pickStaleStoppedReplyKeys(rows, nowMs = Date.now(), protectKey) {
-  const stopRows = rows.map((row, index) => ({ key: row.key, updatedAt: row.updatedAt, index })).filter((row) => row.key.startsWith(STOPPED_REPLY_KEY_PREFIX) && row.key !== protectKey);
-  if (stopRows.length === 0) return [];
-  const cutoff = nowMs - STOPPED_REPLY_CLOUD_TTL_MS;
-  const stale = /* @__PURE__ */ new Set();
-  const fresh = [];
-  for (const row of stopRows) {
-    if (typeof row.updatedAt === "number" && row.updatedAt > 0 && row.updatedAt < cutoff) {
-      stale.add(row.key);
-    } else {
-      fresh.push(row);
-    }
-  }
-  if (fresh.length > MAX_CLOUD_STOPPED_REPLY_KEYS) {
-    fresh.sort((a, b) => {
-      const ta = typeof a.updatedAt === "number" ? a.updatedAt : 0;
-      const tb = typeof b.updatedAt === "number" ? b.updatedAt : 0;
-      return ta !== tb ? ta - tb : a.index - b.index;
-    });
-    const overflow = fresh.length - MAX_CLOUD_STOPPED_REPLY_KEYS;
-    for (let i = 0; i < overflow; i += 1) {
-      stale.add(fresh[i].key);
-    }
-  }
-  return [...stale];
-}
-
 // node_modules/.pnpm/@rei-standard+amsg-server@4_86c92d6a6f99aa911858ddd3d6a1562c/node_modules/@rei-standard/amsg-server/dist/chunk-R2CRPRKR.mjs
 var CLEANUP_BATCH_LIMIT = 100;
 var UPDATABLE_COLUMNS = /* @__PURE__ */ new Set([
@@ -13011,6 +12878,318 @@ function createSingleUserCloudflareWorker(buildConfig, options = {}) {
   return { fetch: fetch2, scheduled, runTask: runTask2, getSchemaVersion: getSchemaVersion2, ensureSchema: ensureSchema2, InstantTick };
 }
 
+// worker/amsg/src/a10Activity.ts
+var A10_NAMESPACE = "a10_activity";
+var A10_KIND = "a10_activity";
+var A10_ROLES = ["forum_post", "submission", "free_roam"];
+var clockMinutes = (clock) => {
+  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(clock)) return null;
+  return Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));
+};
+var allowedZone = (zone) => {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+};
+var isObject = (value) => !!value && typeof value === "object" && !Array.isArray(value);
+var parseA10Config = (raw) => {
+  if (!isObject(raw) || raw.v !== 1 || typeof raw.charId !== "string" || !raw.charId || raw.charId.length > 160 || typeof raw.contactName !== "string" || !raw.contactName || raw.contactName.length > 160 || typeof raw.timezone !== "string" || !allowedZone(raw.timezone) || typeof raw.credId !== "string" || !raw.credId || raw.credId.length > 200 || typeof raw.prompt !== "string" || !raw.prompt || raw.prompt.length > 16e3 || !isObject(raw.activeHours) || !isObject(raw.roles)) return null;
+  const start = clockMinutes(String(raw.activeHours.start));
+  const end = clockMinutes(String(raw.activeHours.end));
+  if (start === null || end === null || start === end) return null;
+  for (const role of A10_ROLES) {
+    const value = raw.roles[role];
+    if (!isObject(value) || typeof value.enabled !== "boolean" || !Number.isInteger(value.intervalMinutes) || value.intervalMinutes < 240 || value.intervalMinutes > 10080) return null;
+  }
+  if (raw.imageUrl !== void 0 && (typeof raw.imageUrl !== "string" || !/^https:\/\/[^\s]+$/i.test(raw.imageUrl) || raw.imageUrl.length > 2048)) return null;
+  return raw;
+};
+var a10WallClock = (nowMs, zone) => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: zone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(new Date(nowMs));
+  const get = (name) => parts.find((part) => part.type === name)?.value ?? "00";
+  return { day: `${get("year")}-${get("month")}-${get("day")}`, minute: Number(get("hour")) * 60 + Number(get("minute")) };
+};
+var a10Due = (config, role, nowMs) => {
+  const setting = config.roles[role];
+  if (!setting.enabled || role === "submission" && !config.imageUrl) return false;
+  const { minute } = a10WallClock(nowMs, config.timezone);
+  const start = clockMinutes(config.activeHours.start);
+  const end = clockMinutes(config.activeHours.end);
+  const offset = (minute - start + 1440) % 1440;
+  const length = (end - start + 1440) % 1440;
+  return offset < length && offset % setting.intervalMinutes === 0;
+};
+var a10TaskId = async (userId, charId, role, epochMinute) => {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([userId, charId, role, epochMinute]))));
+  bytes[6] = bytes[6] & 15 | 64;
+  bytes[8] = bytes[8] & 63 | 128;
+  const hex = [...bytes.slice(0, 16)].map((n) => n.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+};
+var enqueueA10Due = async (args) => {
+  const rows = (await args.db.prepare("SELECT user_id, key, value FROM client_state WHERE namespace = ?").bind(A10_NAMESPACE).all()).results;
+  let created = 0;
+  for (const row of rows) {
+    const userId = row.user_id;
+    if (typeof userId !== "string" || typeof row.key !== "string" || typeof row.value !== "string") continue;
+    let config = null;
+    let userKey;
+    try {
+      userKey = await deriveUserEncryptionKey(userId, args.masterKey);
+      config = parseA10Config(JSON.parse(await decryptFromStorage(row.value, userKey)));
+    } catch {
+      continue;
+    }
+    if (!config || config.charId !== row.key) continue;
+    for (const role of A10_ROLES) {
+      if (!a10Due(config, role, args.nowMs)) continue;
+      const epochMinute = Math.floor(args.nowMs / 6e4);
+      const taskId = await a10TaskId(userId, config.charId, role, epochMinute);
+      const existing = await args.db.prepare("SELECT uuid FROM scheduled_messages WHERE uuid = ? LIMIT 1").bind(taskId).all();
+      if (existing.results.length) continue;
+      const task = {
+        uuid: taskId,
+        clientTaskId: taskId,
+        contactName: config.contactName,
+        messageType: "instant",
+        messageSubtype: AMSG_BACKGROUND_JOB_SUBTYPE,
+        recurrenceType: "none",
+        messages: [{ role: "user", content: "A10 activity placeholder" }],
+        credRefs: { chat: config.credId },
+        metadata: { charId: config.charId, charName: config.contactName, source: "active_msg_2", amsgKind: A10_KIND, a10Role: role, a10TaskId: taskId, a10Slot: epochMinute }
+      };
+      try {
+        const url = new URL("https://amsg.internal/schedule-message");
+        const response = await args.upstream.fetch(new Request(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-User-Id": userId,
+            "X-Payload-Encrypted": "true",
+            "X-Encryption-Version": "1",
+            ...args.token ? { "X-Client-Token": args.token } : {}
+          },
+          body: JSON.stringify(await encryptPayload(task, userKey))
+        }), args.env);
+        if (response.status === 409) {
+          const body = await response.clone().text().catch(() => "");
+          console.error("[amsg:a10] task enqueue conflict", { status: response.status, taskId, body: body.slice(0, 300) });
+          continue;
+        }
+        if (!response.ok) {
+          console.error("[amsg:a10] task enqueue failed", { status: response.status, taskId });
+          continue;
+        }
+        created += 1;
+      } catch (error) {
+        console.error("[amsg:a10] task enqueue threw, retrying next minute", { taskId, error });
+      }
+    }
+  }
+  return created;
+};
+var a10ActivityHandler = {
+  async beforeFire({ ctx, charId, taskMeta }) {
+    const role = taskMeta.a10Role;
+    const taskId = taskMeta.a10TaskId;
+    if (!A10_ROLES.includes(role) || typeof taskId !== "string" || ctx.task.uuid !== taskId) {
+      throw new Error("A10 task metadata does not match task identity");
+    }
+    const rows = await ctx.readState(A10_NAMESPACE);
+    const stored = rows.find((row) => row.key === charId)?.value;
+    let config = null;
+    if (stored) {
+      try {
+        config = parseA10Config(JSON.parse(await unpackStateValue(stored)));
+      } catch {
+        config = null;
+      }
+    }
+    const slot = typeof taskMeta.a10Slot === "number" && Number.isFinite(taskMeta.a10Slot) ? taskMeta.a10Slot * 6e4 : ctx.now.getTime();
+    if (!config || config.charId !== charId || !a10Due(config, role, slot)) return { skip: true, reason: "A10 role disabled, outside active hours, or config removed" };
+    if (role === "submission" && !config.imageUrl) return { skip: true, reason: "A10 submission image missing" };
+    const instruction = role === "forum_post" ? "\u5199\u4E00\u6761\u53EF\u4EE5\u53D1\u5728\u89D2\u8272\u52A8\u6001\u91CC\u7684\u666E\u901A\u5E16\u5B50" : role === "submission" ? "\u4E3A\u56FE\u6587\u6295\u7A3F\u5199\u591A\u6BB5\u5B57\u5E55\uFF0C\u6BCF\u884C\u4E00\u6BB5\uFF0C\u6BCF\u6BB5\u4E0D\u8D85\u8FC7 200 \u5B57" : "\u5199\u4E00\u6761\u81EA\u7531\u6D3B\u52A8\u8BB0\u5F55";
+    return {
+      messages: [{ role: "system", content: config.prompt }, { role: "user", content: `${instruction}\u3002\u53EA\u8F93\u51FA\u6B63\u6587\uFF0C\u4E0D\u5199\u683C\u5F0F\u6807\u8BB0\u3002` }],
+      state: { role, taskId, charId, imageUrl: role === "submission" ? config.imageUrl : void 0 }
+    };
+  },
+  async llmOutput({ ctx, state }) {
+    const data = state;
+    const text2 = ctx.llmOutputText?.trim();
+    if (!text2) return { decision: "skip-push", reason: "a10-empty-output" };
+    if (typeof ctx.emitResult !== "function") {
+      console.warn("[amsg:a10] this worker has no persistent result outbox; skip without retrying the LLM", data.taskId);
+      return { decision: "skip-push", reason: "a10-outbox-unsupported" };
+    }
+    try {
+      await ctx.emitResult({
+        resultKind: A10_KIND,
+        messageKind: "result",
+        taskId: data.taskId,
+        activityKind: data.role,
+        charId: data.charId,
+        createdAt: Date.now(),
+        text: text2.slice(0, 4e3),
+        ...data.imageUrl ? { imageUrl: data.imageUrl } : {},
+        notification: { show: false }
+      });
+    } catch (error) {
+      console.warn("[amsg:a10] result could not enter outbox; skip without retrying the LLM", data.taskId, error);
+      return { decision: "skip-push", reason: "a10-outbox-failed" };
+    }
+    return { decision: "skip-push", reason: "a10-result-emitted" };
+  }
+};
+
+// worker/amsg/src/cloudDataOwnership.ts
+var record = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : {};
+var text = (value) => typeof value === "string" && value.trim() ? value : void 0;
+var character = (id, kind, label) => ({
+  owner: { type: "character", id, ...label ? { label } : {} },
+  kind
+});
+async function resolveSullyCloudOwnership(input) {
+  const diagnosticId = input.type === "state" && input.namespace === DIAGNOSTIC_NAMESPACE ? diagnosticRunId({ amsgDiagnosticRunId: input.key?.split(":")[0] }) : diagnosticRunId(record(record(input.payload).metadata)) ?? diagnosticRunId(record(record(input.task).metadata));
+  if (diagnosticId) return { owner: { type: "diagnostic", id: diagnosticId, label: "\u4E3B\u52A8\u6D88\u606F\u590D\u73B0" }, kind: "diagnostic" };
+  if (input.type === "state") {
+    if (input.namespace === CHAT_BLOB_NAMESPACE) return { owner: null, kind: "chat-blob" };
+    if (input.namespace === INSTANT_INPUT_NAMESPACE && typeof input.value === "string") {
+      const envelope = parseInstantInputEnvelope(input.value);
+      return envelope ? character(envelope.charId, "instant-input") : null;
+    }
+    if (input.namespace === "amsg:attachments" && typeof input.value === "string") {
+      try {
+        const envelope = record(JSON.parse(input.value));
+        const owner = record(envelope.owner);
+        const id = text(owner.id);
+        if (envelope.version === 1 && owner.type === "character" && id) return character(id, "sidechannel");
+      } catch {
+      }
+      return null;
+    }
+    if (input.namespace?.startsWith(AMSG_STATE_NAMESPACE_PREFIX)) {
+      const id = input.namespace.slice(AMSG_STATE_NAMESPACE_PREFIX.length);
+      if (!id) return null;
+      const kind = input.key === "fire_pack" || input.key === "tool_pack" ? "context" : isSidechannelKey(input.key ?? "") ? "sidechannel" : "character-state";
+      let label;
+      if (input.key === "tool_pack" && typeof input.value === "string") {
+        try {
+          label = text(parseToolPack(await unpackStateValue(input.value))?.charName);
+        } catch {
+        }
+      }
+      return character(id, kind, label);
+    }
+    if (input.namespace === "amsg:global") {
+      return { owner: null, kind: "global-state" };
+    }
+    if (input.namespace === A10_NAMESPACE) {
+      const id = text(input.key);
+      return id ? character(id, "a10-activity") : null;
+    }
+    if (input.namespace === "amsg:job" && input.key?.startsWith("plate:") && typeof input.value === "string") {
+      try {
+        const job = parsePlateJobInput(await unpackStateValue(input.value));
+        return job ? character(job.charId, "job-input", job.charName) : null;
+      } catch {
+        return null;
+      }
+    }
+    if (input.namespace === CLOUD_GEN_NAMESPACE && typeof input.value === "string") {
+      try {
+        const job = parseCloudGenJobInput(await unpackStateValue(input.value));
+        return job ? character(job.charId, "job-input", job.charName) : null;
+      } catch {
+        return null;
+      }
+    }
+  }
+  if (input.type === "subscription") return { owner: null, kind: "global-subscription" };
+  if (input.type === "credential") {
+    const parsed = parseCharCredId(input.credId ?? "");
+    return parsed ? character(parsed.charId, `credential-${parsed.purpose}`) : null;
+  }
+  if (input.type === "task" || input.type === "outbox") {
+    const rawPayload = record(input.payload);
+    const payload = text(record(rawPayload.metadata).charId) || text(rawPayload.charId) ? rawPayload : record(input.task);
+    const metadata = record(payload.metadata);
+    const id = text(metadata.charId) ?? text(payload.charId);
+    if (!id) return null;
+    const kind = input.type === "outbox" ? text(payload.resultKind) || text(metadata.resultKind) ? "job-result" : "message-result" : text(metadata.amsgKind) ? "background-job" : text(payload.messageSubtype) ?? "scheduled-message";
+    return character(id, kind, text(payload.contactName) ?? text(payload.charName));
+  }
+  return null;
+}
+
+// utils/amsgStoppedReply.ts
+var STOPPED_REPLY_KEY_PREFIX = "chat_stop:";
+var stoppedReplyKey = (uuid) => `${STOPPED_REPLY_KEY_PREFIX}${uuid}`;
+var MAX_CLOUD_STOPPED_REPLY_KEYS = 8;
+var STOPPED_REPLY_CLOUD_TTL_MS = 24 * 60 * 60 * 1e3;
+function reconcileStoppedReplies(log, rows) {
+  if (!log) return log;
+  const kept = /* @__PURE__ */ new Map();
+  for (const row of rows) {
+    if (!row.key.startsWith(STOPPED_REPLY_KEY_PREFIX)) continue;
+    try {
+      const value = JSON.parse(row.value);
+      if (typeof value.text === "string") kept.set(row.key.slice(STOPPED_REPLY_KEY_PREFIX.length), value.text);
+    } catch {
+    }
+  }
+  if (kept.size === 0) return log;
+  let changed = false;
+  const entries = log.entries.flatMap((entry) => {
+    if (!entry.taskUuid || !kept.has(entry.taskUuid)) return [entry];
+    const text2 = kept.get(entry.taskUuid);
+    if (!text2) {
+      changed = true;
+      return [];
+    }
+    if (text2 !== entry.text) changed = true;
+    return [{ ...entry, text: text2 }];
+  });
+  return changed ? { ...log, entries } : log;
+}
+function pickStaleStoppedReplyKeys(rows, nowMs = Date.now(), protectKey) {
+  const stopRows = rows.map((row, index) => ({ key: row.key, updatedAt: row.updatedAt, index })).filter((row) => row.key.startsWith(STOPPED_REPLY_KEY_PREFIX) && row.key !== protectKey);
+  if (stopRows.length === 0) return [];
+  const cutoff = nowMs - STOPPED_REPLY_CLOUD_TTL_MS;
+  const stale = /* @__PURE__ */ new Set();
+  const fresh = [];
+  for (const row of stopRows) {
+    if (typeof row.updatedAt === "number" && row.updatedAt > 0 && row.updatedAt < cutoff) {
+      stale.add(row.key);
+    } else {
+      fresh.push(row);
+    }
+  }
+  if (fresh.length > MAX_CLOUD_STOPPED_REPLY_KEYS) {
+    fresh.sort((a, b) => {
+      const ta = typeof a.updatedAt === "number" ? a.updatedAt : 0;
+      const tb = typeof b.updatedAt === "number" ? b.updatedAt : 0;
+      return ta !== tb ? ta - tb : a.index - b.index;
+    });
+    const overflow = fresh.length - MAX_CLOUD_STOPPED_REPLY_KEYS;
+    for (let i = 0; i < overflow; i += 1) {
+      stale.add(fresh[i].key);
+    }
+  }
+  return [...stale];
+}
+
 // utils/voiceTextDedup.ts
 function deduplicateVoiceText(text2) {
   if (/\[html\]|<翻[译譯]>|```/i.test(text2)) return text2;
@@ -13030,7 +13209,7 @@ function deduplicateVoiceText(text2) {
 }
 
 // utils/sullyHelpCommand.ts
-var SULLY_HELP_PREVIEW = "[\u7CEF\u7C73\u673A\u7B54\u7591 \xB7 Sully-11]";
+var SULLY_HELP_PREVIEW = "[\u87D1\u87D1\u673A\u7B54\u7591 \xB7 Sully-11]";
 var open = /[\[［【]/.source;
 var close = /[\]］】]/.source;
 var find = /[fｆ]\s*[iｉ]\s*[nｎ]\s*[dｄ]/.source;
@@ -15890,7 +16069,8 @@ var FIRE_KIND_HANDLERS = Object.assign(
   {
     [PLATE_CONSOLIDATE_KIND]: plateConsolidateHandler,
     [CLOUD_GEN_KIND]: cloudGenHandler,
-    diagnostic: reproductionHandler
+    diagnostic: reproductionHandler,
+    [A10_KIND]: a10ActivityHandler
   }
 );
 var KIND_FIRE_SCRATCH_KEY = "kindFire";
@@ -17087,7 +17267,8 @@ var WORLDBOOK_SCENE_CATEGORIES = [
       { id: "apps.storyTheater", label: "\u89C1\u9762\xB7\u5267\u60C5", appManaged: true },
       { id: "apps.trpg", label: "\u8DD1\u56E2" },
       { id: "apps.spark", label: "Spark" },
-      { id: "apps.friendFeed", label: "\u54D4\u54D4" },
+      { id: "apps.live", label: "\u54D4\u54E9\u54D4\u54E9" },
+      { id: "apps.friendFeed", label: "\u5FAE\u535A" },
       { id: "apps.checkPhone", label: "\u67E5\u624B\u673A" },
       { id: "apps.personaSim", label: "\u4EBA\u683C\u6A21\u62DF" },
       { id: "apps.dream", label: "\u68A6\u5883" },
@@ -17095,6 +17276,7 @@ var WORLDBOOK_SCENE_CATEGORIES = [
       { id: "apps.scheduleTheater", label: "\u65E5\u7A0B\u5C0F\u5267\u573A" },
       { id: "apps.timeContract", label: "\u65F6\u5149\u5951\u7EA6" },
       { id: "apps.journal", label: "\u4EA4\u6362\u65E5\u8BB0" },
+      { id: "apps.hospital", label: "\u533B\u9662\u95EE\u8BCA" },
       { id: "apps.study", label: "\u81EA\u4E60\u5BA4" },
       { id: "apps.songwriting", label: "\u5199\u6B4C" },
       { id: "apps.guidebook", label: "\u653B\u7565\u672C" },
@@ -18715,7 +18897,7 @@ var feishuGetDiaryByDate = async (appId, appSecret, baseId, tableId, characterNa
 };
 
 // utils/appVersion.ts
-var APP_VERSION = "v3.21 (Pocket Pals & Custom Apps)";
+var APP_VERSION = "v3.22 (Xiaoshouji Live & Cards)";
 var APP_VERSION_TAG = APP_VERSION.split(" ")[0];
 
 // utils/errorSelfCheck.ts
@@ -23909,6 +24091,8 @@ var src_default = {
           // 正常，而门牌永远不更新。报的是**这份代码有没有**，不是版本号：自更新永远由
           // 旧代码执行，版本号对上了不代表新逻辑真的在跑。
           backgroundJobs: true,
+          // A10 角色独立排程（普通动态 / 图文投稿 / 自由活动）。
+          a10Activity: true,
           // 这份代码的 `messageType: 'instant'` 落库即回 202、生成在起跳器里跑（上游 4.0.0-next.3 起）。
           // 老 bundle 没有这个字段：它的上游在请求里当场把 instant 任务跑完，前端据此不往那里发
           // instant 任务（即时对话、后台任务都是）。报的同样是这份代码有没有，不是版本号。
@@ -24187,6 +24371,18 @@ var src_default = {
         }
         await ensureSchemaOnce(env.DB, SCHEMA_VERSION, () => upstream.ensureSchema(env));
         const outcome = await upstream.scheduled(event, env);
+        try {
+          await enqueueA10Due({
+            db: env.DB,
+            masterKey: env.AMSG_MASTER_KEY,
+            token: env.AMSG_SERVER_TOKEN?.trim(),
+            upstream,
+            env,
+            nowMs: event.scheduledTime
+          });
+        } catch (error) {
+          console.error("[amsg:a10] \u6392\u7A0B\u5931\u8D25\uFF0C\u4E0B\u6B21 cron \u4F7F\u7528\u76F8\u540C\u4EFB\u52A1 ID \u91CD\u8BD5", error);
+        }
         await recordTickOutcome(env.DB, outcome);
       }
     );

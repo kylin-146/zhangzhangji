@@ -274,6 +274,18 @@ describe('主动消息 2.0 配置入口', () => {
     expect(host.textContent).toContain('ntfy（UnifiedPush）');
   });
 
+  it('APK 构建走 FCM 时显示系统 FCM 通道，不把 ntfy 当成唯一系统推送', async () => {
+    vi.stubGlobal('Capacitor', { isNativePlatform: () => true, getPlatform: () => 'android' });
+    client.getGlobalConfig.mockResolvedValue({ ...initialConfig, workerUrl: 'https://worker.invalid', initializedAt: 1, pushMode: 'web-push' });
+    client.getPushStatus.mockResolvedValue({ ...subscribedPush, transport: 'fcm' });
+    await render(); await click('通知设置');
+    expect(host.textContent).toContain('系统推送 · FCM');
+    expect(host.textContent).toContain('同 APK FCM（系统推送）');
+    expect(host.textContent).toContain('无需另装 ntfy');
+    expect(host.textContent).not.toContain('ntfy（UnifiedPush）');
+    expect(host.querySelector<HTMLSelectElement>('select')?.value).toBe('ntfy');
+  });
+
   it('APK 将 ntfy 显示为第三方并禁用系统推送，打开或点分类不改现有通道', async () => {
     vi.stubGlobal('Capacitor', { isNativePlatform: () => true, getPlatform: () => 'android' });
     client.getGlobalConfig.mockResolvedValue({ ...initialConfig, workerUrl: 'https://worker.invalid', initializedAt: 1, pushMode: 'web-push' });

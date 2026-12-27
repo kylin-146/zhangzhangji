@@ -7,6 +7,7 @@ import { isSidechannelKey } from '../../../utils/amsgClientStateDelete';
 import { parsePlateJobInput } from '../../../utils/amsgPlateJob';
 import { CLOUD_GEN_NAMESPACE, parseCloudGenJobInput } from '../../../utils/amsgCloudGenJob';
 import { CHAT_BLOB_NAMESPACE } from '../../../utils/amsgChatBlobs';
+import { A10_NAMESPACE } from './a10Activity';
 
 export interface SullyCloudResourceInput {
   type: string;
@@ -69,6 +70,12 @@ export async function resolveSullyCloudOwnership(input: SullyCloudResourceInput)
     }
     if (input.namespace === 'amsg:global') {
       return { owner: null, kind: 'global-state' };
+    }
+    // A10 后台活动按角色保存一份配置，key 就是角色编号；删除角色时它就是该角色
+    // 名下必须一起清掉的云端数据，不能因为不在 amsg:char:<id> 命名空间就漏掉。
+    if (input.namespace === A10_NAMESPACE) {
+      const id = text(input.key);
+      return id ? character(id, 'a10-activity') : null;
     }
     if (input.namespace === 'amsg:job' && input.key?.startsWith('plate:') && typeof input.value === 'string') {
       try {

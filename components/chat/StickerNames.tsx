@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { APIConfig, Emoji } from '../../types';
 import { DB } from '../../utils/db';
 import { planStickerName, suggestStickerNames } from '../../utils/emojiLibrary';
+import { getEmojiSemanticDescription } from '../../utils/emojiSemantics';
 import { trackEvent } from '../../utils/analytics';
 import { useLocalBackHandler } from '../../hooks/useLocalBackHandler';
 import EmojiImage from './EmojiImage';
@@ -26,6 +27,7 @@ export default function StickerNames({
     const [review, setReview] = useState(false);
     const [progress, setProgress] = useState('');
     const [names, setNames] = useState(new Map<string, string>());
+    const [descriptions, setDescriptions] = useState(new Map<string, string>());
     const [errors, setErrors] = useState(new Map<string, string>());
     const [saved, setSaved] = useState(new Set<string>());
     const active = useRef<AbortController | null>(null);
@@ -47,13 +49,18 @@ export default function StickerNames({
         let outcome: '完成' | '部分完成' | '失败' | '停止' = '失败';
         try {
             // 分批发：全选几百张一次塞进同一个请求会把请求体撑到上百 MB，iOS 会直接杀掉网页进程。
-            const result = { names: new Map<string, string>(), errors: new Map<string, string>() };
+            const result = {
+                names: new Map<string, string>(),
+                descriptions: new Map<string, string>(),
+                errors: new Map<string, string>(),
+            };
             for (let start = 0; start < remaining.length; start += STICKER_NAMING_BATCH) {
                 if (start) setProgress('正在起名… ' + start + ' / ' + remaining.length);
                 const rows = remaining.slice(start, start + STICKER_NAMING_BATCH);
                 try {
                     const batch = await suggestStickerNames(rows, api, controller.signal);
                     batch.names.forEach((name, key) => result.names.set(key, name));
+                    batch.descriptions.forEach((description, key) => result.descriptions.set(key, description));
                     batch.errors.forEach((error, key) => result.errors.set(key, error));
                 } catch (error) {
                     // 前面几批已经拿到的名字留着；只把这一批记为失败，后面的批次照常起名。
@@ -80,6 +87,11 @@ export default function StickerNames({
                 nextErrors.delete(row.name);
             }
             setNames(next);
+            setDescriptions((current) => {
+                const merged = new Map(current);
+                result.descriptions.forEach((description, key) => merged.set(key, description));
+                return merged;
+            });
             setErrors(nextErrors);
             outcome = result.errors.size ? (result.names.size ? '部分完成' : '失败') : '完成';
             setProgress(
@@ -112,6 +124,7 @@ export default function StickerNames({
         const finished = new Set(saved);
         const nextErrors = new Map(errors);
         let count = 0,
+            descriptionCount = 0,
             failed = 0;
         try {
             for (const row of items) {
@@ -119,6 +132,11 @@ export default function StickerNames({
                 const name = names.get(row.name)?.trim();
                 if (!name || finished.has(row.name)) continue;
                 try {
+                    const description = (descriptions.get(row.name) ?? getEmojiSemanticDescription(row)).trim();
+                    if (description !== getEmojiSemanticDescription(row)) {
+                        await DB.saveEmojiDescription(row.name, description, row.url);
+                        descriptionCount++;
+                    }
                     await DB.renameEmoji(row.name, name, row.url);
                     finished.add(row.name);
                     nextErrors.delete(row.name);
@@ -130,12 +148,12 @@ export default function StickerNames({
             }
             setSaved(finished);
             setErrors(nextErrors);
-            if (count) {
+            if (count || descriptionCount) {
                 trackEvent('采纳表情识图命名');
                 await onChange();
             }
             if (!failed && !controller.signal.aborted) onClose();
-            else setProgress('已保存 ' + count + ' 个名称' + (failed ? '，' + failed + ' 个需要修改。' : '。'));
+            else setProgress('已保存 ' + count + ' 个名称' + (descriptionCount ? '、' + descriptionCount + ' 条画面语义' : '') + (failed ? '，' + failed + ' 个需要修改。' : '。'));
         } catch (error) {
             setProgress(error instanceof Error ? error.message : '刷新表情库失败');
         } finally {
@@ -152,7 +170,7 @@ export default function StickerNames({
             </header>
             <p>
                 将选中的 {items.length} 张表情一起发给主 API「{api.model || '尚未配置'}」，按图片内容起 2～5
-                个字的名字。你可以直接整批保存，也可以先改几个。
+                个字的名字，并记下画面语义，供聊天时结合上下文选图。你可以直接整批保存，也可以先改几个。
             </p>
             {!api.baseUrl || !api.model ? (
                 <p>请先在设置中配置支持多图输入的主 API。</p>
@@ -177,6 +195,16 @@ export default function StickerNames({
                                 onChange={(e) => {
                                     const value = e.currentTarget.value;
                                     setNames((prev) => new Map(prev).set(row.name, value));
+                                }}
+                            />
+                            <input
+                                aria-label={row.name + '的画面语义'}
+                                placeholder="画面语义，帮助角色按图意选图"
+                                value={descriptions.get(row.name) ?? getEmojiSemanticDescription(row)}
+                                disabled={busy || saved.has(row.name)}
+                                onChange={(e) => {
+                                    const value = e.currentTarget.value;
+                                    setDescriptions((prev) => new Map(prev).set(row.name, value));
                                 }}
                             />
                             {errors.get(row.name) && <small>{errors.get(row.name)}</small>}

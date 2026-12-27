@@ -1,12 +1,52 @@
 import { DB, openDB } from '../db';
-import { createEconomy, createIndexedDbEconomyStore, parseAmountCents } from '../xiaoshoujiEconomy';
-import type { EconomyOwner, EconomyPacket } from '../xiaoshoujiEconomy';
+import { EconomyError, createEconomy, createIndexedDbEconomyStore, parseAmountCents } from '../xiaoshoujiEconomy';
+import type { EconomyChannel, EconomyOwner, EconomyPacket } from '../xiaoshoujiEconomy';
 import type { Message } from '../../types';
 import type { GroupPacketMeta, PacketReceiptMeta } from './redpacket';
 
 const economy = createEconomy(createIndexedDbEconomyStore(openDB));
 const ownerOf = (memberId: string): EconomyOwner => memberId === 'user' ? { kind: 'player' } : { kind: 'character', characterId: memberId };
 const memberOf = (owner: EconomyOwner): string => owner.kind === 'player' ? 'user' : owner.characterId;
+
+/** Preflight-only failure: no packet message or ledger entry has been created yet. */
+export class GroupPacketInsufficientFundsError extends Error {
+    readonly code = 'insufficient_funds' as const;
+    constructor() {
+        super('微信余额不足，请先在钱包从支付宝或银行卡划转');
+        this.name = 'GroupPacketInsufficientFundsError';
+    }
+}
+
+export const isGroupPacketInsufficientFundsError = (error: unknown): error is GroupPacketInsufficientFundsError =>
+    error instanceof GroupPacketInsufficientFundsError;
+
+export async function getGroupPacketWalletBalances(ownerId: string): Promise<Record<EconomyChannel, number>> {
+    return economy.getBalances(ownerOf(ownerId));
+}
+
+/**
+ * Manual top-up from Alipay/Bank into WeChat before retrying a failed packet.
+ * The caller supplies commandId so a retry of the same tap cannot transfer twice.
+ */
+export async function transferGroupPacketWallet(input: {
+    ownerId: string;
+    fromChannel: Exclude<EconomyChannel, 'wechat'>;
+    amountCents: number;
+    commandId: string;
+    at?: number;
+}): Promise<void> {
+    if (!Number.isSafeInteger(input.amountCents) || input.amountCents < 1) throw new EconomyError('invalid_input', '划转金额无效');
+    if (input.fromChannel !== 'alipay' && input.fromChannel !== 'bank') throw new EconomyError('invalid_input', '请选择支付宝或银行卡划转');
+    await economy.execute({
+        type: 'transfer',
+        actor: ownerOf(input.ownerId),
+        fromChannel: input.fromChannel,
+        to: { owner: ownerOf(input.ownerId), channel: 'wechat' },
+        amountCents: input.amountCents,
+        commandId: input.commandId,
+        at: input.at ?? Date.now(),
+    });
+}
 
 export type WalletGroupPacketMeta = GroupPacketMeta & {
     walletPacketId: string;
@@ -43,19 +83,39 @@ export async function sendWalletGroupPacket(input: {
     senderId: string;
     role: 'user' | 'assistant';
     meta: GroupPacketMeta;
+    /** Stable id from the UI retry attempt; omitted means a fresh manual send. */
+    walletPacketId?: string;
 }): Promise<number> {
     const { groupId, senderId, role, meta } = input;
     if (!Number.isFinite(meta.totalAmount) || meta.totalAmount <= 0) throw new Error('红包金额无效');
     const cents = parseAmountCents(meta.totalAmount.toFixed(2));
     if (cents === null || cents < 1 || !Number.isSafeInteger(meta.shares) || meta.shares < 1 || meta.shares > cents ||
         (meta.packetType === 'direct' && (!meta.targetId || meta.shares !== 1))) throw new Error('红包金额或份数无效');
-    if (await economy.getBalance({ owner: ownerOf(senderId), channel: 'wechat' }) < cents) {
-        throw new Error('微信余额不足，请先在钱包从支付宝或银行卡划转');
+    // A retry after a top-up reuses this id, so the funding command and message can recover instead of charging twice.
+    const walletPacketId = input.walletPacketId ?? `group-packet:${crypto.randomUUID()}`;
+    const findMessage = async () => (await DB.getGroupMessages(groupId))
+        .find(message => isWalletGroupPacket(message.metadata) && message.metadata.walletPacketId === walletPacketId);
+
+    const existingPacket = await economy.getPacket(walletPacketId);
+    if (existingPacket) {
+        if (existingPacket.groupId !== groupId) throw new Error('红包所属群聊不匹配');
+        const existingMessage = await findMessage();
+        if (existingMessage) {
+            await DB.updateMessageMetadata(existingMessage.id, previous => project(previous as WalletGroupPacketMeta, existingPacket));
+            return existingMessage.id;
+        }
+        const projected = project({ ...meta, walletPacketId, walletStatus: 'funded' }, existingPacket);
+        return DB.saveMessage({ charId: senderId, groupId, role, type: 'transfer', content: '[红包]', metadata: projected });
     }
-    // The command ID is derived from this persisted packet ID so a retry cannot debit twice.
-    const walletPacketId = `group-packet:${crypto.randomUUID()}`;
+
+    if (await economy.getBalance({ owner: ownerOf(senderId), channel: 'wechat' }) < cents) {
+        throw new GroupPacketInsufficientFundsError();
+    }
     const walletMeta: WalletGroupPacketMeta = { ...meta, walletPacketId, walletStatus: 'funding' };
-    const messageId = await DB.saveMessage({ charId: senderId, groupId, role, type: 'transfer', content: '[红包]', metadata: walletMeta });
+    const existingMessage = await findMessage();
+    const messageId = existingMessage
+        ? (await DB.updateMessageMetadata(existingMessage.id, previous => ({ ...previous, walletStatus: 'funding' })), existingMessage.id)
+        : await DB.saveMessage({ charId: senderId, groupId, role, type: 'transfer', content: '[红包]', metadata: walletMeta });
     try {
         const funded = await economy.execute({ type: 'fund-packet', packetId: walletPacketId, groupId,
             actor: ownerOf(senderId), fromChannel: 'wechat', totalCents: cents, shares: meta.shares,

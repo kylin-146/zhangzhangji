@@ -5,6 +5,9 @@ import { createEconomy } from './economy';
 import { createIndexedDbEconomyStore } from './indexedDb';
 import type { EconomyEvent, EconomyOwner } from './types';
 import { findProperty } from '../xiaoshoujiPropertyStore';
+import {
+    buildHousingNarrative, housingEventIdFromCommandId, saveHousingResultIfAbsent, type HousingResult,
+} from '../xiaoshoujiPropertiesRecords';
 
 export const ECONOMY_MEMORY_COMMITTED = 'xiaoshouji-economy-memory-committed';
 export type EconomyMemoryCommitted = { charId: string; memory: MemoryFragment };
@@ -100,18 +103,46 @@ export async function syncEconomyOrderEvent(event: EconomyEvent): Promise<void> 
     }
 }
 
-export async function syncEconomyPropertyEvent(event: EconomyEvent): Promise<void> {
-    if (event.type !== 'property-purchased' || event.property.owner.kind !== 'character') return;
-    const charId = event.property.owner.characterId;
-    if (!await DB.getCharacter(charId)) return;
-    const property = await findProperty(event.property.propertyId);
-    if (!property) return;
-    const summary = `同城看房：我买下了${property.area}的「${property.name}」，支付虚拟金额 ${amountText(event.property.amountCents)} 元，产权已经登记在我名下。${property.description}`;
-    const deliveryId = `xiaoshouji-economy-property:${event.sequence}:${charId}`;
+/** Returns true only when the committed property event has its story and (for a character) memory projected. */
+export async function syncEconomyPropertyEvent(event: EconomyEvent): Promise<boolean> {
+    if (event.type !== 'property-purchased') return false;
+    const { owner, propertyId, amountCents } = event.property;
+    const character = owner.kind === 'character' ? await DB.getCharacter(owner.characterId) : undefined;
+    if (owner.kind === 'character' && !character) return false;
+    const property = await findProperty(propertyId);
+    if (!property) return false;
+    const ownerName = character?.name ?? '玩家';
+    const eventId = housingEventIdFromCommandId(event.commandId);
+    const memoryId = owner.kind === 'character'
+        ? `xiaoshouji-economy-property:${event.sequence}:${owner.characterId}` : undefined;
+    const result: HousingResult = {
+        commandId: event.commandId,
+        ...(eventId && { eventId }),
+        sequence: event.sequence,
+        owner,
+        ownerName,
+        propertyId,
+        propertyName: property.name,
+        city: property.city,
+        area: property.area,
+        amountCents,
+        payment: event.property.payment,
+        purchasedAt: event.at,
+        narrative: buildHousingNarrative({ ownerName, property, amountCents }),
+        ...(memoryId && { memoryId }),
+    };
+    // The story is a projection of the committed event, so replay can repair a missing row
+    // without changing money or ownership. A rejected purchase never reaches this function.
+    await saveHousingResultIfAbsent(result);
+    if (owner.kind !== 'character') return true;
+    const charId = owner.characterId;
+    const summary = `同城看房：我在${property.city}${property.area}看了很久，最后买下了「${property.name}」。${property.description}我支付了虚拟金额 ${amountText(amountCents)} 元，产权已经登记在我名下。`;
+    const deliveryId = memoryId!;
     const memory: MemoryFragment = { id: deliveryId, date: getLocalDateKey(new Date(event.at)), summary };
-    if (!await appendMemoryOnce(charId, memory)) return;
+    if (!await appendMemoryOnce(charId, memory)) return false;
     await DB.saveMessageOnce(deliveryId, { charId, role: 'system', type: 'text', content: summary,
         timestamp: event.at, metadata: { source: 'xiaoshouji-economy', economySequence: event.sequence } });
+    return true;
 }
 
 export async function replayEconomyMemories(): Promise<void> {

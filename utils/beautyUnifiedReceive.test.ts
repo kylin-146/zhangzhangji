@@ -14,7 +14,7 @@ vi.mock('../components/share/BeautyPresetPreview', () => ({ default: () => null 
 it.each(['appearance', 'chat-decoration'] as const)('receives %s by the code type, irrespective of the starting category', async kind => {
   vi.clearAllMocks();
   const host = document.createElement('div'); const root = createRoot(host);
-  const share = { code: 'S-0123456789AB', kind, metadata: { name: '测试', credit: '作者', platforms: ['糯米机美化群'], exportVersion: 'test', bugFeedback: 'welcome' } };
+  const share = { code: 'S-0123456789AB', kind, metadata: { name: '测试', credit: '作者', platforms: ['蟑蟑机美化群'], exportVersion: 'test', bugFeedback: 'welcome' } };
   vi.mocked(beautyRequest).mockResolvedValue(share);
   const pack = { test: kind }; vi.mocked(downloadBeauty).mockResolvedValue(pack as any);
   const receive = vi.fn(async () => {});
