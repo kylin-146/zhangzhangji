@@ -33,7 +33,7 @@ describe('神经链接 角色 / NPC 归类', () => {
         expect(source).toContain('className="mx-5 mb-3 grid shrink-0 grid-cols-2 gap-1');
         expect(source).toContain('const listCharacters = listTab === \'npc\' ? npcCharacters : roleCharacters;');
         expect(source).toContain('const pageChars = listCharacters.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);');
-        expect(source).toContain("createLabel={listTab === 'npc' ? '新建 NPC' : '新建链接'}");
+        expect(source).toContain('<CharacterLinkActions />');
         expect(source).toContain('aria-label="角色归类"');
     });
 

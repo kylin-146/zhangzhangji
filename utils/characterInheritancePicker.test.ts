@@ -19,7 +19,7 @@ const group = (name: string) => document.querySelector<HTMLInputElement>(`input[
 beforeEach(async () => {
     fixture.load.mockImplementation(async (id, table) => table === 'character_groups' ? [{ id: 'g', name: '朋友', order: 1 }] : id === 'u_a' ? [{ id: 'a', name: '甲', groupId: 'g' }, { id: 'b', name: '乙', groupId: 'g' }, { id: 'c', name: '丙', groupId: 'deleted-group' }] : []);
     host = document.createElement('div'); document.body.append(host); root = createRoot(host);
-    await act(async () => root.render(React.createElement(CharacterLinkActions, { onCreate: vi.fn() })));
+    await act(async () => root.render(React.createElement(CharacterLinkActions)));
     await act(async () => button('从其他用户载入角色').click());
 });
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.clearAllMocks(); });

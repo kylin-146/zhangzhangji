@@ -12,7 +12,7 @@ import { loadCharacterContextMessages } from '../utils/chatContextRange';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useOS } from '../context/OSContext';
 import { AppID, CharacterProfile, CharacterExportData, UserImpression, MemoryFragment, type Worldbook } from '../types';
-import { SlidersHorizontal, SpeakerHigh, Books, BookOpen, GearSix, MagnifyingGlass } from '@phosphor-icons/react';
+import { SlidersHorizontal, SpeakerHigh, Books, BookOpen, GearSix, MagnifyingGlass, Plus, User, UsersThree, Sparkle, CaretRight } from '@phosphor-icons/react';
 import Modal from '../components/os/Modal';
 import Switch from '../components/os/Switch';
 import BackButton from '../components/os/BackButton';
@@ -76,7 +76,7 @@ import {
 /** 顶栏圆角方钮（squircle）：白底细紫描边 + 线性图标 + 底部小字标签 */
 const ToolButton: React.FC<{ label: string; title?: string; onClick: () => void; children: React.ReactNode }> = ({ label, title, onClick, children }) => (
     <button onClick={onClick} title={title} className="flex flex-col items-center gap-1.5 active:scale-90 transition-transform">
-        <span className="w-12 h-12 flex items-center justify-center rounded-2xl bg-white border border-primary/25 text-primary shadow-[0_2px_6px_rgba(15,23,42,0.06)]">
+        <span className="w-11 h-11 flex items-center justify-center rounded-2xl bg-white border border-primary/25 text-primary shadow-[0_2px_6px_rgba(15,23,42,0.06)]">
             {children}
         </span>
         <span className="text-[11px] text-primary/65 font-medium tracking-wider">{label}</span>
@@ -213,6 +213,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
   const [wbModalSearch, setWbModalSearch] = useState('');
   const [wbModalExpandedCategory, setWbModalExpandedCategory] = useState<string | null>(null);
   const [showSettingsModal, setShowSettingsModal] = useState(false); // 分组 / 删除 / 导入
+  const [showCreateMenu, setShowCreateMenu] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const searchActive = showSearch && searchQuery.trim().length > 0;
@@ -381,7 +382,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
       setView('detail');
   };
 
-  // NPC 栏目里手动新建的也直接标为 NPC；普通栏目的「新建链接」仍创建角色。
+  // 「新建 → 创建 NPC」直接标为 NPC；「新建 → 创建角色」仍创建普通角色。
   const handleAddNpc = async () => {
       const created = await addCharacter();
       await updateCharacter(created.id, { isNpc: true });
@@ -414,6 +415,19 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
       closeSearch();
       setShowSettingsModal(true);
       trackEvent('打开神经链接设置');
+  };
+
+  const openCreateMenu = () => {
+      closeSearch();
+      setShowCreateMenu(true);
+      trackEvent('打开神经链接新建菜单');
+  };
+
+  const chooseCreate = (kind: 'character' | 'npc' | 'batch') => {
+      setShowCreateMenu(false);
+      if (kind === 'character') void handleAddCharacter();
+      else if (kind === 'npc') void handleAddNpc();
+      else setShowNpcModal(true);
   };
 
   const handleChange = (field: keyof CharacterProfile, value: any) => {
@@ -1318,14 +1332,17 @@ ${isInitialGeneration ? `
            <div className="flex flex-col h-full animate-fade-in relative"
                 style={{ background: 'linear-gradient(180deg, hsl(var(--primary-hue), 30%, 97%) 0%, hsl(var(--primary-hue), 22%, 93%) 100%)' }}>
                {/* safe-area: pt 用 max(3.5rem, 刘海高度)，保呼吸感同时更高刘海设备不被挡 */}
-               <div className="px-6 pb-4 shrink-0 flex items-start justify-between" style={{ paddingTop: 'max(3.5rem, var(--chrome-top))' }}>
+               <div className="pl-5 pr-4 pb-4 shrink-0 flex items-start justify-between" style={{ paddingTop: 'max(3.5rem, var(--chrome-top))' }}>
                    <div className="relative">
                        <span className="absolute -top-3 -left-2 text-primary/50 text-xs select-none">✦</span>
                        <span className="absolute -top-1 left-9 text-primary/30 text-[10px] select-none">✦</span>
                        <h1 className="text-[30px] font-serif font-bold tracking-wide leading-tight text-slate-800">神经链接</h1>
                        <p className="text-xs text-primary/65 mt-2">已建立 <span className="font-bold text-primary">{characters.length}</span> 条连接</p>
                    </div>
-                   <div className="flex gap-3 pt-1">
+                   <div className="flex gap-1.5 pt-1">
+                        <ToolButton label="新建" title="新建角色或 NPC" onClick={openCreateMenu}>
+                            <Plus className="w-5 h-5" weight="regular" />
+                        </ToolButton>
                         <ToolButton label="人物关系" title="人物关系" onClick={() => openApp(AppID.Relationships)}>
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-5 h-5">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
@@ -1480,7 +1497,7 @@ ${isInitialGeneration ? `
                                            </div>
                                        );
                                    })}
-                                   <CharacterLinkActions onCreate={listTab === 'npc' ? handleAddNpc : handleAddCharacter} onBatchNpc={() => setShowNpcModal(true)} createLabel={listTab === 'npc' ? '新建 NPC' : '新建链接'} />
+                                   <CharacterLinkActions />
                                 </>
                             );
                        }
@@ -1502,7 +1519,7 @@ ${isInitialGeneration ? `
                                        }}
                                    />
                                ))}
-                               <CharacterLinkActions onCreate={listTab === 'npc' ? handleAddNpc : handleAddCharacter} onBatchNpc={() => setShowNpcModal(true)} createLabel={listTab === 'npc' ? '新建 NPC' : '新建链接'} />
+                               <CharacterLinkActions />
                                {totalPages > 1 && (
                                    <div className="flex items-center justify-center gap-3 pt-2 shrink-0">
                                        <button onClick={() => setCharPage(Math.max(0, page - 1))} disabled={page === 0}
@@ -2377,6 +2394,26 @@ ${isInitialGeneration ? `
                         })()}
                     </>
                 )}
+            </div>
+        </Modal>
+
+        {/* 新建菜单：创建角色 / 创建 NPC / 批量创建 NPC */}
+        <Modal isOpen={showCreateMenu} title="新建" onClose={() => setShowCreateMenu(false)}>
+            <div className="space-y-3 pb-1">
+                {([
+                    { key: 'character', label: '创建角色', hint: '新建普通角色，归入角色栏目', icon: <User className="h-5 w-5" weight="regular" /> },
+                    { key: 'npc', label: '创建 NPC', hint: '新建 NPC，归入 NPC 栏目', icon: <UsersThree className="h-5 w-5" weight="regular" /> },
+                    { key: 'batch', label: '批量创建 NPC', hint: '由 AI 批量生成多个 NPC', icon: <Sparkle className="h-5 w-5" weight="regular" /> },
+                ] as const).map(option => (
+                    <button key={option.key} type="button" onClick={() => chooseCreate(option.key)} className="flex w-full items-center gap-4 rounded-2xl border border-slate-100 bg-slate-50 p-3.5 text-left transition-colors hover:border-primary/30 hover:bg-white active:scale-[0.99]">
+                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">{option.icon}</span>
+                        <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-bold text-slate-700">{option.label}</span>
+                            <span className="mt-0.5 block text-xs leading-relaxed text-slate-400">{option.hint}</span>
+                        </span>
+                        <CaretRight className="h-4 w-4 shrink-0 text-slate-300" weight="bold" />
+                    </button>
+                ))}
             </div>
         </Modal>
 
