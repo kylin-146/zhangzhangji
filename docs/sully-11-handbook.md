@@ -908,6 +908,16 @@ iOS 安装包里没有微博接入，微博设置里没有「微博与真实内�
 ### 我的
 底部「我的」会按当前身份显示文章、热度、粉丝和关注数；快捷入口可看喜欢/收藏、我的订阅、我的足迹、稍后再看。我的消息汇总作品/说说的收到喜欢与评论；创作者中心包括创作首页、作品管理、作者橱窗与创作收益（仅本机展示的虚拟激励，不进钱包）。Archive of Ours 同人文库入口在这里保留。首次打开会用当前角色和本地路人铺一层示例内容，之后新建的领域/内容、互动与足迹都保存在本机用户空间并会随备份保留。
 
+## 安装授权 | 邀请码 | 激活 | 管理后台
+能力：按安装包控制使用权限；首次需邀请码激活并绑定设备，管理员可停用邀请码或移除设备，下一次启动/回到前台复核失败就不能进入
+核对：[licenseGate.ts](../utils/licenseGate.ts)、[LicenseGate.tsx](../components/LicenseGate.tsx)、[license-gate Worker](../worker/license-gate/src/index.ts)、[部署说明](license-gate.md)
+
+### 管理员怎么发码和收回
+先按 [license-gate.md](license-gate.md) 部署 Cloudflare Worker、D1 与 `LICENSE_ADMIN_TOKEN`，然后在打包时设置 `VITE_LICENSE_GATE_URL`（`.env.license.example` 有示例）。打开 Worker 的 `/admin` 输入管理密码即可生成邀请码、设置设备数和有效小时数；列表里停用邀请码会立即拒绝该码下所有设备，移除设备只收回一台。
+
+### 用户怎么激活
+安装带门禁的包后只显示邀请码激活页；正确邀请码激活成功才进入主界面。凭证存在本机但不保存邀请码明文，后台只存邀请码和设备凭证的哈希。已安装设备在邀请码被停用、过期、移除设备或联网检查失败时无法进入；严格联网模式断网也不会放行。未配置 `VITE_LICENSE_GATE_URL` 的普通构建不启用此门禁。
+
 ## 写歌 | 歌词 | 乐谱 | 歌词本
 能力：逐行填词、AI 出歌、成品版本、一起写的歌专辑
 核对：[SongwritingApp.tsx](../apps/SongwritingApp.tsx)

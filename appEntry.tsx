@@ -23,11 +23,15 @@ import { RELEASE_CHANNEL, watchCanaryBootHealth } from './utils/releaseChannel';
 import { legalDocFromSearch, needsLegalConsent } from './utils/legalConsent';
 import LegalConsentGate from './components/legal/LegalConsentGate';
 import LegalDocumentPage from './components/legal/LegalDocumentPage';
+import LicenseGate from './components/LicenseGate';
+import { isLicenseGateEnabled } from './utils/licenseGate';
 
 // 首次启动确认页：在其余启动代码之前同步判定，老设备直接放行（docs/legal-consent.md）。
 // 网址直达协议正文（?legal=privacy / ?legal=terms）时只显示正文，不启动应用的后台服务。
 const legalDocFromUrl = legalDocFromSearch(window.location.search);
 const legalConsentNeeded = !legalDocFromUrl && needsLegalConsent();
+// 只有打包时配置了 VITE_LICENSE_GATE_URL 才启用；协议正文仍可直接访问，不被授权页挡住。
+const licenseGateRequired = !legalDocFromUrl && isLicenseGateEnabled();
 
 const startApp = () => {
   // Prepare storage and the SW in parallel. Only background writers wait for both;
@@ -87,7 +91,17 @@ const startApp = () => {
   installLocalGenInterruptionWatch(); // 排在 initAnalytics 之后：上次在后台被关的补报要进得了统计脚本的排队
   return databaseReady;
 };
-const databaseReady = legalDocFromUrl ? null : startApp();
+const databaseReady = legalDocFromUrl || licenseGateRequired ? null : startApp();
+
+// 授权通过后才执行 startApp：未激活/已停用的安装不会启动数据库保活、推送或后台任务。
+let gatedDatabaseReady: ReturnType<typeof startApp> | null = null;
+const GatedAppBootstrap: React.FC = () => {
+  const [readiness] = React.useState(() => {
+    if (!gatedDatabaseReady) gatedDatabaseReady = startApp();
+    return gatedDatabaseReady;
+  });
+  return <LegalConsentGate needed={legalConsentNeeded}><DatabaseGuard readiness={readiness}><App /></DatabaseGuard></LegalConsentGate>;
+};
 
 // 浏览器自动翻译 (Chrome/Edge 等) 会改动 React 托管的 DOM，导致 reconcile 时
 // insertBefore/removeChild 抛 NotFoundError 白屏。挂载前先打护栏。详见该 util 注释。
@@ -103,7 +117,9 @@ document.documentElement.dataset.releaseChannel = RELEASE_CHANNEL;
 const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
-    {databaseReady
+    {licenseGateRequired
+      ? <LicenseGate><GatedAppBootstrap /></LicenseGate>
+      : databaseReady
       ? <LegalConsentGate needed={legalConsentNeeded}><DatabaseGuard readiness={databaseReady}><App /></DatabaseGuard></LegalConsentGate>
       : <LegalDocumentPage doc={legalDocFromUrl!} />}
   </React.StrictMode>

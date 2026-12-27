@@ -42,6 +42,8 @@ const WORKERS = [
     skipPublicOut: true,
   },
   { name: 'bifang', skipPublicOut: true },
+  // 安装包授权：单独部署到 Cloudflare，D1 存邀请码/设备绑定；不随前端静态资源发布。
+  { name: 'license-gate', skipPublicOut: true },
   // amsg = 主动消息 2.0 的单用户 worker（amsg-server/cloudflare, D1 + Cron Trigger）。
   // public/ 副本给设置页「复制 Worker 代码」按钮 fetch。amsg-server 2.6.0-next.2 起
   // 全 Web Crypto，免 nodejs_compat flag。
