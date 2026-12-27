@@ -12,7 +12,7 @@ import { loadCharacterContextMessages } from '../utils/chatContextRange';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useOS } from '../context/OSContext';
 import { AppID, CharacterProfile, CharacterExportData, UserImpression, MemoryFragment, type Worldbook } from '../types';
-import { SlidersHorizontal, SpeakerHigh, Books, BookOpen } from '@phosphor-icons/react';
+import { SlidersHorizontal, SpeakerHigh, Books, BookOpen, GearSix, MagnifyingGlass } from '@phosphor-icons/react';
 import Modal from '../components/os/Modal';
 import Switch from '../components/os/Switch';
 import BackButton from '../components/os/BackButton';
@@ -35,7 +35,8 @@ import TokenImg from '../components/os/TokenImg';
 import OverflowRow from '../components/os/OverflowRow';
 import { resolveBlobRefsDeep, migrateDataUrlToRef } from '../utils/blobRef';
 import { characterLaunch } from '../utils/characterLaunch';
-import { CHARACTER_LIST_TABS, charactersForListTab, type CharacterListTab } from '../utils/characterClassification';
+import { CHARACTER_LIST_TABS, charactersForListTab, isNpcCharacter, type CharacterListTab } from '../utils/characterClassification';
+import { filterCharactersBySearch } from '../utils/characterSearch';
 import { safeFetchJson, extractContent } from '../utils/safeApi';
 import { isOutputLimitError, isTruncatedCompletionAtOutputLimit, outputLimitIncompleteMessage, outputLimitShortMessage } from '../utils/outputLimit';
 import { fetchMiniMaxVoices, MiniMaxVoiceItem } from '../utils/minimaxVoice';
@@ -75,7 +76,7 @@ import {
 /** 顶栏圆角方钮（squircle）：白底细紫描边 + 线性图标 + 底部小字标签 */
 const ToolButton: React.FC<{ label: string; title?: string; onClick: () => void; children: React.ReactNode }> = ({ label, title, onClick, children }) => (
     <button onClick={onClick} title={title} className="flex flex-col items-center gap-1.5 active:scale-90 transition-transform">
-        <span className="w-11 h-11 flex items-center justify-center rounded-2xl bg-white border border-primary/25 text-primary shadow-[0_2px_6px_rgba(15,23,42,0.06)]">
+        <span className="w-12 h-12 flex items-center justify-center rounded-2xl bg-white border border-primary/25 text-primary shadow-[0_2px_6px_rgba(15,23,42,0.06)]">
             {children}
         </span>
         <span className="text-[11px] text-primary/65 font-medium tracking-wider">{label}</span>
@@ -122,7 +123,7 @@ const CharacterCard: React.FC<{
 
 const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacterId }) => {
   const { closeApp, openApp, characters, activeCharacterId, setActiveCharacterId, addCharacter, updateCharacter, deleteCharacter, characterGroups, createCharacterGroup, renameCharacterGroup, deleteCharacterGroup, apiConfig, addToast, userProfile, worldbooks, addWorldbook } = useOS();
-  const { requestConfirm, confirmDialog } = useConfirmDialog();
+  const { requestConfirm, confirmDialog } = useConfirmDialog({ portal: true });
   const launchIntent = profileCharacterId ? null : characterLaunch.peek();
   const [view, setView] = useState<'list' | 'detail'>(() => profileCharacterId || launchIntent ? 'detail' : 'list');
   // 主界面栏目：进入神经链接先看「角色」，从详情返回时保留当前栏目。
@@ -186,6 +187,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
   }, [characters, profileCharacterId]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cardImportRef = useRef<HTMLInputElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   
   // Race Condition Guards
   const editingIdRef = useRef<string | null>(null);
@@ -210,7 +212,12 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
   // 挂载世界书弹窗：搜索词 + 当前展开的分组（分组默认折叠，避免全量条目一次性渲染卡爆）
   const [wbModalSearch, setWbModalSearch] = useState('');
   const [wbModalExpandedCategory, setWbModalExpandedCategory] = useState<string | null>(null);
-  const [showGroupModal, setShowGroupModal] = useState(false); // 角色分组管理
+  const [showSettingsModal, setShowSettingsModal] = useState(false); // 分组 / 删除 / 导入
+  const [showSearch, setShowSearch] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const searchActive = showSearch && searchQuery.trim().length > 0;
+  const roleSearchResults = useMemo(() => searchActive ? filterCharactersBySearch(roleCharacters, searchQuery) : [], [roleCharacters, searchQuery, searchActive]);
+  const npcSearchResults = useMemo(() => searchActive ? filterCharactersBySearch(npcCharacters, searchQuery) : [], [npcCharacters, searchQuery, searchActive]);
   const [newGroupName, setNewGroupName] = useState('');
   // 编辑页「新建分组并指派」的内联输入
   const [detailGroupDraft, setDetailGroupDraft] = useState<string | null>(null);
@@ -384,10 +391,29 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
   };
 
   const switchListTab = (tab: CharacterListTab) => {
-      if (tab === listTab) return;
+      if (tab === listTab && !showSearch) return;
       setListTab(tab);
       setCharPage(0);
+      setShowSearch(false);
+      setSearchQuery('');
       if (listScrollRef.current) listScrollRef.current.scrollTop = 0;
+  };
+
+  const closeSearch = () => {
+      setShowSearch(false);
+      setSearchQuery('');
+  };
+
+  const toggleSearch = () => {
+      if (showSearch) { closeSearch(); return; }
+      setShowSearch(true);
+      window.setTimeout(() => searchInputRef.current?.focus(), 0);
+  };
+
+  const openSettings = () => {
+      closeSearch();
+      setShowSettingsModal(true);
+      trackEvent('打开神经链接设置');
   };
 
   const handleChange = (field: keyof CharacterProfile, value: any) => {
@@ -1292,38 +1318,57 @@ ${isInitialGeneration ? `
            <div className="flex flex-col h-full animate-fade-in relative"
                 style={{ background: 'linear-gradient(180deg, hsl(var(--primary-hue), 30%, 97%) 0%, hsl(var(--primary-hue), 22%, 93%) 100%)' }}>
                {/* safe-area: pt 用 max(3.5rem, 刘海高度)，保呼吸感同时更高刘海设备不被挡 */}
-               <div className="pl-5 pr-4 pb-4 shrink-0 flex items-start justify-between" style={{ paddingTop: 'max(3.5rem, var(--chrome-top))' }}>
+               <div className="px-6 pb-4 shrink-0 flex items-start justify-between" style={{ paddingTop: 'max(3.5rem, var(--chrome-top))' }}>
                    <div className="relative">
                        <span className="absolute -top-3 -left-2 text-primary/50 text-xs select-none">✦</span>
                        <span className="absolute -top-1 left-9 text-primary/30 text-[10px] select-none">✦</span>
                        <h1 className="text-[30px] font-serif font-bold tracking-wide leading-tight text-slate-800">神经链接</h1>
                        <p className="text-xs text-primary/65 mt-2">已建立 <span className="font-bold text-primary">{characters.length}</span> 条连接</p>
                    </div>
-                   <div className="flex gap-1.5 pt-1">
+                   <div className="flex gap-3 pt-1">
                         <ToolButton label="人物关系" title="人物关系" onClick={() => openApp(AppID.Relationships)}>
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-5 h-5">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
                             </svg>
                         </ToolButton>
-                        <ToolButton label="分组" title="角色分组管理" onClick={() => { setShowGroupModal(true); trackEvent('打开角色分组管理弹窗'); }}>
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-5 h-5">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z" />
-                            </svg>
+                        <ToolButton label="搜索" title={showSearch ? '关闭搜索' : '搜索角色和 NPC'} onClick={toggleSearch}>
+                            <MagnifyingGlass className="w-5 h-5" weight="regular" />
                         </ToolButton>
-                        <ToolButton label="导入" title="导入角色卡" onClick={() => cardImportRef.current?.click()}>
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-5 h-5">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
-                            </svg>
-                        </ToolButton>
-                        <ToolButton label="关闭" title="关闭" onClick={closeApp}>
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+                        <ToolButton label="设置" title="神经链接设置" onClick={openSettings}>
+                            <GearSix className="w-5 h-5" weight="regular" />
                         </ToolButton>
                         <input type="file" ref={cardImportRef} className="hidden" accept=".json,.png,application/json,image/png" onChange={handleImportCard} />
                    </div>
                </div>
+               {showSearch && (
+                   <div className="mx-5 mb-3 flex shrink-0 items-center gap-2 rounded-2xl border border-primary/20 bg-white px-3.5 shadow-[0_2px_10px_rgba(15,23,42,0.05)]">
+                       <MagnifyingGlass className="w-4 h-4 shrink-0 text-primary/55" weight="regular" />
+                       <input
+                           ref={searchInputRef}
+                           type="text"
+                           inputMode="search"
+                           enterKeyHint="search"
+                           autoFocus
+                           autoComplete="off"
+                           spellCheck={false}
+                           aria-label="搜索角色和 NPC"
+                           value={searchQuery}
+                           onChange={event => setSearchQuery(event.target.value)}
+                           onKeyDown={event => { if (event.key === 'Escape') closeSearch(); }}
+                           placeholder="搜索角色或 NPC 的名字、备注"
+                           className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-slate-700 outline-none placeholder:text-slate-400"
+                       />
+                       {searchQuery && (
+                           <button type="button" aria-label="清空搜索" onClick={() => { setSearchQuery(''); searchInputRef.current?.focus(); }} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="h-4 w-4"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+                           </button>
+                       )}
+                       <button type="button" onClick={closeSearch} className="shrink-0 px-1.5 py-2 text-xs font-medium text-primary">取消</button>
+                   </div>
+               )}
                <div role="tablist" aria-label="神经链接栏目" className="mx-5 mb-3 grid shrink-0 grid-cols-2 gap-1 rounded-2xl border border-primary/10 bg-primary/[0.06] p-1">
                    {CHARACTER_LIST_TABS.map(tab => {
-                       const active = listTab === tab.id;
+                       const active = !searchActive && listTab === tab.id;
                        const count = tab.id === 'npc' ? npcCharacters.length : roleCharacters.length;
                        return (
                            <button key={tab.id} type="button" role="tab" aria-selected={active} onClick={() => switchListTab(tab.id)}
@@ -1336,6 +1381,46 @@ ${isInitialGeneration ? `
                </div>
                <div ref={listScrollRef} className="flex-1 overflow-y-auto px-5 pb-20 no-scrollbar flex flex-col gap-3">
                    {(() => {
+                       if (searchActive) {
+                           const searchTotal = roleSearchResults.length + npcSearchResults.length;
+                           if (searchTotal === 0) {
+                               return (
+                                   <div className="flex flex-col items-center gap-2 py-12 text-center">
+                                       <MagnifyingGlass className="h-8 w-8 text-primary/25" weight="regular" />
+                                       <p className="text-sm text-slate-500">没有找到匹配的角色或 NPC</p>
+                                   </div>
+                               );
+                           }
+                           return (
+                               <>
+                                   <p className="px-1 text-[11px] text-primary/60">找到 <span className="font-bold tabular-nums">{searchTotal}</span> 个结果</p>
+                                   {([
+                                       { key: 'characters', label: '角色', items: roleSearchResults },
+                                       { key: 'npc', label: 'NPC', items: npcSearchResults },
+                                   ] as const).map(section => section.items.length > 0 && (
+                                       <section key={section.key} aria-label={`${section.label}搜索结果`} className="flex flex-col gap-2">
+                                           <h2 className="flex items-center gap-2 px-1 pt-1 text-xs font-bold tracking-wide text-primary/70">
+                                               {section.label}
+                                               <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-primary">{section.items.length}</span>
+                                               <span className="h-px flex-1 bg-primary/10" />
+                                           </h2>
+                                           {section.items.map(char => (
+                                               <CharacterCard
+                                                   key={char.id}
+                                                   char={char}
+                                                   active={char.id === activeCharacterId}
+                                                   onClick={() => { setEditingId(char.id); setView('detail'); }}
+                                                   onDelete={(e) => {
+                                                       e.stopPropagation();
+                                                       void requestDeleteCharacter(char.id);
+                                                   }}
+                                               />
+                                           ))}
+                                       </section>
+                                   ))}
+                               </>
+                           );
+                       }
                        // 建过分组 → 按组折叠展开（不再分页，分组本身就把列表变短了）；
                        // 没建过分组 → 维持原来的分页列表，零变化。
                        // NPC 栏目只展示真正含有 NPC 的分组，避免角色分组的空壳挤进 NPC 列表；没建分组的分页逻辑沿用。
@@ -2295,53 +2380,99 @@ ${isInitialGeneration ? `
             </div>
         </Modal>
 
-        {/* 角色分组管理 */}
-        <Modal isOpen={showGroupModal} title="角色分组管理" onClose={() => { setShowGroupModal(false); setNewGroupName(''); }}>
-            <div className="space-y-3">
-                <div className="flex gap-2">
-                    <input
-                        value={newGroupName}
-                        onChange={e => setNewGroupName(e.target.value)}
-                        onKeyDown={e => { if (e.key === 'Enter') handleAddGroup(); }}
-                        placeholder="新分组名称"
-                        className="flex-1 px-4 py-2.5 bg-slate-100 rounded-xl text-sm text-slate-700 outline-none focus:ring-2 focus:ring-primary/20"
-                    />
-                    <button onClick={handleAddGroup} className="px-4 py-2.5 bg-primary text-white text-sm font-bold rounded-xl shadow-sm shadow-primary/30 active:scale-95 transition-transform shrink-0">添加</button>
-                </div>
-                {characterGroups.length === 0 ? (
-                    <div className="text-center text-xs text-slate-400 py-6">还没有分组。建一个试试——角色列表和各处选角色的地方都会按组展示。</div>
-                ) : (
-                    <div className="space-y-2 max-h-64 overflow-y-auto no-scrollbar">
-                        {sortCharacterGroups(characterGroups).map(g => (
-                            <div key={g.id} className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                                <input
-                                    defaultValue={g.name}
-                                    onBlur={e => { const v = e.target.value.trim(); if (v && v !== g.name) renameCharacterGroup(g.id, v); else e.target.value = g.name; }}
-                                    onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-                                    className="flex-1 min-w-0 bg-transparent text-sm text-slate-700 outline-none border-b border-transparent focus:border-slate-300 py-0.5"
-                                />
-                                <span className="text-xs text-slate-400 tabular-nums shrink-0">{characters.filter(c => c.groupId === g.id).length} 个角色</span>
-                                <button
-                                    onClick={async () => {
-                                        const ok = await requestConfirm({
-                                            title: `删除分组「${g.name}」？`,
-                                            message: '分组内的角色不会被删除，只会移回「未分组」。',
-                                            confirmText: '删除分组',
-                                            variant: 'danger',
-                                        });
-                                        if (!ok) return;
-                                        deleteCharacterGroup(g.id);
-                                        addToast(`分组「${g.name}」已删除，组内角色回到未分组`, 'info');
-                                    }}
-                                    className="p-1.5 rounded-full text-slate-300 hover:bg-red-50 hover:text-red-400 transition-all shrink-0"
-                                >
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-3.5 h-3.5"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-                                </button>
-                            </div>
-                        ))}
+        {/* 神经链接设置：分组、删除角色 / NPC、导入角色卡 */}
+        <Modal isOpen={showSettingsModal} title="神经链接设置" onClose={() => { setShowSettingsModal(false); setNewGroupName(''); }}>
+            <div className="space-y-5">
+                <section aria-label="分组管理" className="space-y-2.5">
+                    <div>
+                        <h4 className="text-sm font-bold text-slate-700">分组</h4>
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">删除分组只解除分组，不会删除或修改角色、NPC 的其他信息。</p>
                     </div>
-                )}
-                <p className="text-[10px] text-slate-400 leading-relaxed bg-slate-50 p-2.5 rounded-xl">删除分组不会删除角色，组内角色会回到「未分组」。给角色指派分组：进入角色的「设定」页。</p>
+                    <div className="flex gap-2">
+                        <input
+                            value={newGroupName}
+                            onChange={e => setNewGroupName(e.target.value)}
+                            onKeyDown={e => { if (e.key === 'Enter') void handleAddGroup(); }}
+                            placeholder="新分组名称"
+                            aria-label="新分组名称"
+                            className="min-h-10 min-w-0 flex-1 rounded-xl bg-slate-100 px-3.5 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-primary/20"
+                        />
+                        <button type="button" onClick={() => void handleAddGroup()} disabled={!newGroupName.trim()} className="min-h-10 shrink-0 rounded-xl bg-primary px-4 text-sm font-bold text-white shadow-sm shadow-primary/30 transition-transform active:scale-95 disabled:opacity-40">添加</button>
+                    </div>
+                    {characterGroups.length === 0 ? (
+                        <div className="rounded-xl bg-slate-50 px-3 py-4 text-center text-xs text-slate-400">还没有分组</div>
+                    ) : (
+                        <div className="max-h-40 space-y-2 overflow-y-auto no-scrollbar">
+                            {sortCharacterGroups(characterGroups).map(g => (
+                                <div key={g.id} className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 p-2">
+                                    <input
+                                        defaultValue={g.name}
+                                        aria-label={`重命名分组 ${g.name}`}
+                                        onBlur={e => { const v = e.target.value.trim(); if (v && v !== g.name) renameCharacterGroup(g.id, v); else e.target.value = g.name; }}
+                                        onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                                        className="min-w-0 flex-1 border-b border-transparent bg-transparent py-0.5 text-sm text-slate-700 outline-none focus:border-slate-300"
+                                    />
+                                    <span className="shrink-0 text-xs tabular-nums text-slate-400">{characters.filter(c => c.groupId === g.id).length} 个成员</span>
+                                    <button
+                                        type="button"
+                                        aria-label={`删除分组 ${g.name}`}
+                                        onClick={async () => {
+                                            const ok = await requestConfirm({
+                                                title: `删除分组「${g.name}」？`,
+                                                message: '只会解除这个分组，组内的角色和 NPC 不会被删除，其他信息也不会改变。',
+                                                confirmText: '删除分组',
+                                                variant: 'danger',
+                                            });
+                                            if (!ok) return;
+                                            await deleteCharacterGroup(g.id);
+                                            addToast(`分组「${g.name}」已删除，组内角色和 NPC 回到未分组`, 'info');
+                                        }}
+                                        className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-red-400 transition-colors hover:bg-red-50 hover:text-red-500"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="h-4 w-4"><path strokeLinecap="round" strokeLinejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" /></svg>
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
+
+                <section aria-label="删除角色或NPC" className="space-y-2.5 border-t border-slate-100 pt-4">
+                    <div>
+                        <h4 className="text-sm font-bold text-slate-700">删除角色 / NPC</h4>
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">删除后角色资料、聊天连接与记忆会一并移除，无法恢复。</p>
+                    </div>
+                    {characters.length === 0 ? (
+                        <div className="rounded-xl bg-slate-50 px-3 py-4 text-center text-xs text-slate-400">还没有角色或 NPC</div>
+                    ) : (
+                        <div className="max-h-48 space-y-2 overflow-y-auto no-scrollbar">
+                            {[...roleCharacters, ...npcCharacters].map(char => {
+                                const npc = isNpcCharacter(char);
+                                return (
+                                    <div key={char.id} className="flex items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50 p-2">
+                                        <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-primary/15 bg-primary/5">
+                                            <TokenImg value={char.avatar} className="h-full w-full object-cover" alt={char.name} />
+                                        </div>
+                                        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-700">{char.name}</p>
+                                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${npc ? 'bg-primary/10 text-primary' : 'border border-slate-200 bg-white text-slate-400'}`}>{npc ? 'NPC' : '角色'}</span>
+                                        <button type="button" disabled={isDeleting} aria-label={`删除${npc ? 'NPC' : '角色'} ${char.name}`} onClick={() => void requestDeleteCharacter(char.id)} className="min-h-8 shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-500 transition-colors hover:bg-red-50 active:scale-95 disabled:opacity-40">删除</button>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </section>
+
+                <section aria-label="导入角色" className="space-y-2.5 border-t border-slate-100 pt-4">
+                    <div>
+                        <h4 className="text-sm font-bold text-slate-700">导入角色</h4>
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">支持 JSON 或原始 PNG 格式的角色卡，导入后归入「角色」栏目。</p>
+                    </div>
+                    <button type="button" onClick={() => cardImportRef.current?.click()} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-primary/25 bg-primary/5 px-4 text-sm font-semibold text-primary transition-transform active:scale-[0.99]">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="h-4 w-4"><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" /></svg>
+                        导入角色卡
+                    </button>
+                </section>
             </div>
         </Modal>
 
