@@ -1,4 +1,4 @@
--- SullyOS 记忆宫殿：在 Supabase SQL Editor 中整份运行，可重复运行。
+-- 蟑蟑机 记忆宫殿：在 Supabase SQL Editor 中整份运行，可重复运行。
 -- 首次建库或选择原生扩展列时使用。已配置的历史项目由客户端自动兼容。
 begin;
 set local search_path = public, extensions;
