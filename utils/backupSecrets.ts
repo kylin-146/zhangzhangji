@@ -48,6 +48,9 @@ export const LOCAL_SECRET_KEYS: Readonly<Record<string, SecretRule>> = {
     // 主动消息 2.0 待上传的凭据（含 API 密钥）和凭据指纹，跟着密钥一起去掉。
     amsg2_pending_llm_creds: 'whole',
     amsg2_llm_cred_fingerprints: 'whole',
+    // 安装包邀请码凭证与设备绑定标识：不随备份带到另一台设备；同一设备恢复时保留本机现有授权。
+    sullyos_install_license_v1: 'whole',
+    sullyos_device_id_v1: 'whole',
 };
 
 /** 按名字规律共用的键（与 userSpaces.ts 的 isSharedSpaceKey 同一套规律）。 */

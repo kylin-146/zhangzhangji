@@ -4,10 +4,13 @@ compatibility_date = "2026-08-13"
 workers_dev = true
 preview_urls = false
 
+[observability]
+enabled = false
+
 # Create the database first, then replace database_id with the value printed by:
 #   npx wrangler d1 create sully-license-gate
 [[d1_databases]]
 binding = "DB"
 database_name = "sully-license-gate"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "f845b624-1f9e-4499-834f-362efec5632d"
 migrations_dir = "migrations"
