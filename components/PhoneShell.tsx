@@ -27,6 +27,7 @@ import { createPreloadableLazy, type PreloadableLazy } from './os/preloadableLaz
 import { setVisibleTimeout } from '../utils/visibleTimeout';
 import { isUserSpaceArrival, finishUserSpaceTransition } from '../utils/userSpaceTransition';
 import { installDeviceAppearanceListeners, readDeviceAppearance } from '../utils/deviceAppearance';
+import { useLocalTestMouseGestures } from '../hooks/useLocalTestMouseGestures';
 
 // 按需懒加载各 App —— 切到对应 App 时才下载/解析其代码块，首屏只加载首屏入口与外壳，
 // 大体积 App（MemoryPalace / VRWorld / Songwriting 等）不再压在主包里。
@@ -542,6 +543,7 @@ const TOP_BANNER_REM = 1.75;
 
 const PhoneShell: React.FC = () => {
   const { theme, isLocked, unlock, activeApp, closeApp, openApp, virtualTime, isDataLoaded, toasts, unreadMessages, characters, groups, handleBack, suspendedCall, resumeCall, suspendedDate, resumeDate, activeCharacterId, errorDialog, dismissError, sysOperation, activeCustomAppId, openAppManagerToInstallLink } = useOS();
+  useLocalTestMouseGestures(handleBack);
   const useIOSStandaloneLayout = isIOSStandaloneWebApp();
   const reducedBlur = useReducedBlur();
   const [settledApp, setSettledApp] = useState<AppID>(activeApp);
