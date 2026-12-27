@@ -7,7 +7,7 @@ import { AppID } from '../types';
 import TokenImg from '../components/os/TokenImg';
 import { useLocalBackHandler } from '../hooks/useLocalBackHandler';
 
-type WeChatMeProps = { onOpenMoments: () => void; onOpenApp?: (appId: AppID) => void };
+type WeChatMeProps = { onOpenMoments: () => void; onOpenApp?: (appId: AppID) => void; onOpenWallet: () => void };
 
 const WECHAT_ID_KEY = 'xiaoshouji_wechat_id_v1';
 const STATUS_KEY = 'xiaoshouji_wechat_status_v1';
@@ -29,7 +29,7 @@ function readStatus(): string {
     try { return localStorage.getItem(STATUS_KEY) || ''; } catch { return ''; }
 }
 
-const WeChatMe: React.FC<WeChatMeProps> = ({ onOpenMoments, onOpenApp }) => {
+const WeChatMe: React.FC<WeChatMeProps> = ({ onOpenMoments, onOpenApp, onOpenWallet }) => {
     const { userProfile, openApp, addToast } = useOS();
     const openDestination = onOpenApp ?? openApp;
     const [wechatId] = useState(readWeChatId);
@@ -87,7 +87,7 @@ const WeChatMe: React.FC<WeChatMeProps> = ({ onOpenMoments, onOpenApp }) => {
         </section>
 
         <section className="mt-2 bg-white">
-            <MenuRow label="服务" icon={<ShieldCheck size={22} className="text-[#07c160]" />} onClick={() => openDestination(AppID.Wallet)} />
+            <MenuRow label="服务" icon={<ShieldCheck size={22} className="text-[#07c160]" />} onClick={onOpenWallet} />
         </section>
         <section className="mt-2 bg-white">
             <MenuRow label="收藏" icon={<Cube size={22} className="text-[#e5a92f]" />} onClick={() => addToast('收藏夹还没有内容', 'info')} />

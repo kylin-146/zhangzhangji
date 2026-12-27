@@ -12,6 +12,7 @@ import { loadWeChatConversations, type WeChatConversation, type RoleChatPair } f
 import RoleChatApp from './RoleChatApp';
 import WeChatMoments from './WeChatMoments';
 import WeChatMe from './WeChatMe';
+import WeChatWallet from './WeChatWallet';
 import { useConfirmDialog } from '../hooks/useConfirmDialog';
 import { DB } from '../utils/db';
 import { readAllChatRecordIds } from '../utils/chatRecordManagement';
@@ -162,6 +163,7 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
   const [searchOpen, setSearchOpen] = useState(false);
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
   const [roleChatRoute, setRoleChatRoute] = useState<{ mode: 'picker' } | { mode: 'pair'; pair: RoleChatPair } | null>(null);
+  const [walletOpen, setWalletOpen] = useState(false);
   const [conversationVersion, setConversationVersion] = useState(0);
   const [statusTone, setStatusTone] = useState<'light' | 'dark'>(() => tab === 'discover' ? 'light' : 'dark');
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -521,6 +523,8 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
     </div>;
   }
 
+  if (walletOpen) return <WeChatWallet onBack={() => setWalletOpen(false)} />;
+
   return <div className="relative flex h-full w-full flex-col overflow-hidden bg-[#ededed] text-slate-900" data-statusbar-tone={statusTone}>
     {tab !== 'discover' && tab !== 'me' && (
       <header className="shrink-0 bg-[#ededed] px-3 pb-2" style={{ paddingTop: 'var(--chrome-top)' }}>
@@ -553,7 +557,7 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
       {tab === 'chats' && renderChats()}
       {tab === 'contacts' && renderContacts()}
       {tab === 'discover' && <WeChatMoments onBack={() => changeTab('chats')} onStatusToneChange={setStatusTone} />}
-      {tab === 'me' && <WeChatMe onOpenMoments={() => changeTab('discover')} onOpenApp={openWeChatDestination} />}
+      {tab === 'me' && <WeChatMe onOpenMoments={() => changeTab('discover')} onOpenApp={openWeChatDestination} onOpenWallet={() => setWalletOpen(true)} />}
     </main>
     <nav aria-label="微信底部导航" className="shrink-0 grid grid-cols-4 border-t border-black/5 bg-[#f7f7f7]" style={{ paddingBottom: 'var(--safe-bottom)' }}>
       {([

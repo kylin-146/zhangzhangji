@@ -4,7 +4,7 @@ import { useOS } from '../context/OSContext';
 import { useLocalBackHandler } from '../hooks/useLocalBackHandler';
 import { AppID } from '../types';
 import { openDB } from '../utils/db';
-import { createEconomy, createIndexedDbEconomyStore, parseAmountCents } from '../utils/xiaoshoujiEconomy';
+import { createEconomy, createIndexedDbEconomyStore, ECONOMY_CHANGED_EVENT, parseAmountCents } from '../utils/xiaoshoujiEconomy';
 import type { EconomyChannel, EconomyEvent, EconomyOwner, EconomySavings } from '../utils/xiaoshoujiEconomy';
 import { syncEconomyGiftEvent } from '../utils/xiaoshoujiEconomy/memoryBridge';
 import { trackEvent } from '../utils/analytics';
@@ -53,6 +53,7 @@ const player: EconomyOwner = { kind: 'player' };
 const ownerFromKey = (key: string): EconomyOwner => key === 'player' ? player : { kind: 'character', characterId: key };
 const yuan = (cents: number) => `¥${(cents / 100).toFixed(2)}`;
 const channelName = (channel: EconomyChannel) => WALLET_CHANNELS.find(item => item.id === channel)?.name ?? channel;
+const notifyEconomyChanged = () => window.dispatchEvent(new Event(ECONOMY_CHANGED_EVENT));
 
 function dateKey(value: number): string {
     const date = new Date(value);
@@ -268,7 +269,7 @@ export default function WalletApp() {
         busyRef.current = true; setBusy(true); setError(''); setNotice('');
         try {
             await economy.execute({ type: direction === 'deposit' ? 'deposit-savings' : 'withdraw-savings', actor: owner, amountCents, commandId: crypto.randomUUID(), at: Date.now() });
-            await refresh(); setSavingsAmount(''); setNotice(direction === 'deposit' ? '已转入余额宝' : '已转回支付宝');
+            await refresh(); notifyEconomyChanged(); setSavingsAmount(''); setNotice(direction === 'deposit' ? '已转入余额宝' : '已转回支付宝');
             trackEvent('虚拟钱包余额宝操作结果', { 操作: direction, 结果: '成功' });
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : '余额宝操作失败');
@@ -283,7 +284,7 @@ export default function WalletApp() {
         busyRef.current = true; setBusy(true); setError(''); setNotice('');
         try {
             await economy.execute({ type: 'open-balance', account: { owner, channel: initialChannel }, amountCents, commandId: crypto.randomUUID(), at: Date.now() });
-            await refresh(); setInitialAmount(''); setNotice('初始余额已保存');
+            await refresh(); notifyEconomyChanged(); setInitialAmount(''); setNotice('初始余额已保存');
             addToast('初始余额已保存', 'success');
         } catch (cause) { setError(cause instanceof Error ? cause.message : '设置初始余额失败'); }
         finally { busyRef.current = false; setBusy(false); }
@@ -308,6 +309,7 @@ export default function WalletApp() {
                     to: { owner: ownerFromKey(selectedRecipient), channel: to }, amountCents, note: note.trim() || undefined })).event;
             }
             await refresh();
+            notifyEconomyChanged();
             setAmount(''); setNote('');
             trackEvent('虚拟钱包操作结果', { 操作: transferMode === 'gift' ? '转账' : transferIntent, 结果: '成功' });
             if (giftEvent) {
