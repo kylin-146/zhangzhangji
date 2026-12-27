@@ -1,21 +1,17 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, X } from '@phosphor-icons/react';
 import { useLocalBackHandler } from '../../hooks/useLocalBackHandler';
-import { AMSG_RECENT_UPDATE_KEY, HELP_STICKERS_UPDATE_KEY, SULLY_SUPPORT_NOTICE_KEY } from '../../utils/novemberNotices';
+import { AMSG_RECENT_UPDATE_KEY, HELP_STICKERS_UPDATE_KEY } from '../../utils/novemberNotices';
 import { SULLY_HELP_DESK_AVATAR } from '../../utils/sullyIdentity';
 import { trackEvent } from '../../utils/analytics';
 import { shouldOfferRelayNotice } from './RelayUpdatePopup';
-import receiptCat from '../../assets/sully-support/receipts/cat.webp';
 import silverHaloPreview from '../../assets/presets/silver-halo-preview.webp';
 import './NovemberUpdatePopups.css';
-import NovemberJournal from '../settings/receipts/NovemberJournal';
-import { NovemberWorkStats } from './NovemberWorkStats';
-import './SupportSafeDialog.css';
 
 type NoticeActions = { onDone: () => void; onVisit: () => void };
 
-export function NovemberNotice({ noticeKey, title, eyebrow, visitLabel, children, additionalPages = [], onDone, onVisit, onRead = onDone, secondary, support = false }: NoticeActions & {
-    noticeKey: string; title: string; eyebrow: string; visitLabel: string; children: React.ReactNode; support?: boolean;
+export function NovemberNotice({ noticeKey, title, eyebrow, visitLabel, children, additionalPages = [], onDone, onVisit, onRead = onDone, secondary }: NoticeActions & {
+    noticeKey: string; title: string; eyebrow: string; visitLabel: string; children: React.ReactNode;
     additionalPages?: { title: string; body: React.ReactNode }[];
     onRead?: () => void;
     secondary?: { label: string; action: () => void };
@@ -44,7 +40,7 @@ export function NovemberNotice({ noticeKey, title, eyebrow, visitLabel, children
         return true;
     };
     useLocalBackHandler(back, 100);
-    return <dialog ref={dialog} className={`november-notice${support ? ' november-notice--support support-safe-dialog' : ''}`}
+    return <dialog ref={dialog} className="november-notice"
         aria-labelledby={titleId} onCancel={event => { event.preventDefault(); back(); }}>
         <div className="november-notice-layout">
             <header className="november-notice-heading">
@@ -133,23 +129,5 @@ export function AmsgRecentUpdatePopup(props: NoticeActions) {
             <p>新增内置的主动消息 2.0 大陆中转服务，希望改善大陆网络连接自己 Worker 的体验。领取令牌与使用方式，详见 DC 相关说明。</p>
             <p className="november-notice-hint">入口：设置 → 主动消息 2.0 → 后端 Worker → 大陆连接优化。开启前请先阅读数据转发说明。</p>
         </section>}
-    </NovemberNotice>;
-}
-
-export function SullySupportNotice({ onDone, onVisit, onDonate }: NoticeActions & { onDonate: () => void }) {
-    const shown = useRef(false);
-    useEffect(() => {
-        if (!shown.current) trackEvent('打赏报告提醒', { 操作: '展示' });
-        shown.current = true;
-    }, []);
-    return <NovemberNotice support noticeKey={SULLY_SUPPORT_NOTICE_KEY} eyebrow="SULLYOS / NOV. 2026"
-        title="11月打赏报告已出，快来看看吧！" visitLabel="查看感谢名单"
-        onDone={() => { trackEvent('打赏报告提醒', { 操作: '关闭' }); onDone(); }}
-        onVisit={() => { trackEvent('打赏报告提醒', { 操作: '查看名单' }); onVisit(); }}
-        secondary={{ label: '我要打赏', action: () => { trackEvent('打赏报告提醒', { 操作: '我要打赏' }); onDonate(); } }}>
-        <div className="november-receipt-art"><div><i>Feeding Receipt</i><p>猫儿的十一月成绩单</p></div><img src={receiptCat} alt="抱着爱心的阿蟑黑猫" /></div>
-        <NovemberWorkStats />
-        <NovemberJournal />
-        <p>投喂过猫儿的你，来领一张和角色的合影小票吧。第一次来，也欢迎翻翻我们的十一月。如果蟑蟑机刚好陪过你一程，你愿意给的小鱼干，会用在它接下来的更新和维护上。♥</p>
     </NovemberNotice>;
 }

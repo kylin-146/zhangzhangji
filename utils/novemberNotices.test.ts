@@ -2,9 +2,9 @@
 import React, { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { AmsgRecentUpdatePopup, SullySupportNotice } from '../components/os/NovemberUpdatePopups';
+import { AmsgRecentUpdatePopup, HelpStickersUpdatePopup } from '../components/os/NovemberUpdatePopups';
 import { UpdateNotificationController, shouldShowUpdateNotification } from '../components/UpdateNotificationEvent';
-import { AMSG_RECENT_UPDATE_KEY, HELP_STICKERS_UPDATE_KEY, SULLY_SUPPORT_NOTICE_KEY } from './novemberNotices';
+import { AMSG_RECENT_UPDATE_KEY, HELP_STICKERS_UPDATE_KEY } from './novemberNotices';
 import { GAME_NIGHT_UPDATE_KEY } from '../components/os/GameNightUpdatePopup';
 import { PET_UPDATE_KEY } from '../components/os/DesktopPetUpdatePopup';
 import { appShortcutLaunch } from './appShortcutLaunch';
@@ -12,12 +12,10 @@ import { SULLY_HELP_DESK_ID } from './sullyIdentity';
 import * as analytics from './analytics';
 import { createSpaceStorage } from './userSpaces';
 import { handleLocalBack } from './localBackHandlers';
-import { requestSettingsFocus } from './settingsNavigation';
 import { AppID } from '../types';
 
 const { openApp } = vi.hoisted(() => ({ openApp: vi.fn() }));
 vi.mock('../context/OSContext', () => ({ useOS: () => ({ openApp }) }));
-vi.mock('./settingsNavigation', () => ({ requestSettingsFocus: vi.fn() }));
 let root: Root, host: HTMLDivElement;
 beforeEach(() => {
     (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -38,7 +36,6 @@ const renderQueue = async (onClose = vi.fn()) => {
 };
 
 it('shows both features once, opens the help desk, and respects existing support acknowledgements', async () => {
-    localStorage.setItem(SULLY_SUPPORT_NOTICE_KEY, '1');
     const track = vi.spyOn(analytics, 'trackEvent').mockImplementation(() => {});
     const close = await renderQueue();
     expect(host.querySelector('h2')?.textContent).toBe('阿蟑-11 答疑与表情包更新');
@@ -61,8 +58,7 @@ it('shows both features once, opens the help desk, and respects existing support
     expect(shouldShowUpdateNotification()).toBe(false);
 });
 
-it('keeps older announcements in order after the report has been read', async () => {
-    localStorage.setItem(SULLY_SUPPORT_NOTICE_KEY, '1');
+it('keeps older announcements in order after earlier ones have been read', async () => {
     const track = vi.spyOn(analytics, 'trackEvent').mockImplementation(() => {});
     const firstClose = await renderQueue();
     act(() => button('下一页').click());
@@ -96,33 +92,26 @@ it('keeps older announcements in order after the report has been read', async ()
     act(() => { done.click(); done.click(); });
     expect(host.querySelector('dialog')).toBeNull();
     expect(close).toHaveBeenCalledOnce();
-    for (const key of [AMSG_RECENT_UPDATE_KEY, SULLY_SUPPORT_NOTICE_KEY]) {
-        expect(createSpaceStorage(localStorage, 'u_other').getItem(key)).toBe('1');
-    }
-    expect(localStorage.length).toBe(5);
+    expect(createSpaceStorage(localStorage, 'u_other').getItem(AMSG_RECENT_UPDATE_KEY)).toBe('1');
 });
 
-it.each([['查看感谢名单', 'report'], ['我要打赏', 'payment']])('opens %s first on launch, leaving older notices unread', async (label, target) => {
+it('no longer queues the retired tipping report as a launch popup', async () => {
     const close = await renderQueue();
-    expect(host.querySelector('h2')?.textContent).toBe('11月打赏报告已出，快来看看吧！');
-    act(() => button(label).click());
-    expect(requestSettingsFocus).toHaveBeenLastCalledWith('support', target);
-    expect(openApp).toHaveBeenCalledWith(AppID.Settings);
+    expect(host.querySelector('h2')?.textContent).toBe('阿蟑-11 答疑与表情包更新');
+    expect(host.textContent).not.toContain('打赏报告');
+    expect(host.textContent).not.toContain('查看感谢名单');
+    act(() => button('问阿蟑-11').click());
     expect(close).toHaveBeenCalledOnce();
-    expect(localStorage.getItem(SULLY_SUPPORT_NOTICE_KEY)).toBe('1');
     expect(localStorage.getItem(AMSG_RECENT_UPDATE_KEY)).toBeNull();
-    expect(localStorage.getItem(HELP_STICKERS_UPDATE_KEY)).toBeNull();
     await act(async () => root.render(null));
     await renderQueue();
-    expect(host.querySelector('h2')?.textContent).toBe('阿蟑-11 答疑与表情包更新');
+    expect(host.querySelector('h2')?.textContent).toBe('最近的主动消息更新');
 });
 
-it('does not offer either notice again after acknowledgement, or offer the retired standalone relay notice', async () => {
+it('does not offer acknowledged notices again, or offer the retired standalone relay notice', async () => {
     localStorage.setItem(HELP_STICKERS_UPDATE_KEY, '1');
     expect(shouldShowUpdateNotification()).toBe(true);
     localStorage.setItem(AMSG_RECENT_UPDATE_KEY, '1');
-    expect(shouldShowUpdateNotification()).toBe(true);
-    localStorage.setItem(SULLY_SUPPORT_NOTICE_KEY, '1');
     expect(shouldShowUpdateNotification()).toBe(false);
     await renderQueue();
     expect(host.querySelector('dialog')).toBeNull();
@@ -130,12 +119,12 @@ it('does not offer either notice again after acknowledgement, or offer the retir
 
 it.each(['close', 'back', 'cancel'])('supports %s when storage is unavailable', async action => {
     const onDone = vi.fn(), onVisit = vi.fn();
-    await act(async () => root.render(React.createElement(SullySupportNotice, { onDone, onVisit, onDonate: vi.fn() })));
+    await act(async () => root.render(React.createElement(HelpStickersUpdatePopup, { onDone, onVisit })));
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('unavailable'); });
     act(() => {
         if (action === 'back') expect(handleLocalBack()).toBe(true);
         else if (action === 'cancel') host.querySelector('dialog')!.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true }));
-        else host.querySelector<HTMLButtonElement>('[aria-label="关闭11月打赏报告已出，快来看看吧！"]')!.click();
+        else host.querySelector<HTMLButtonElement>('[aria-label="关闭阿蟑-11 答疑与表情包更新"]')!.click();
     });
     expect(onDone).toHaveBeenCalledOnce(); expect(onVisit).not.toHaveBeenCalled();
 });
