@@ -217,6 +217,8 @@ export interface LauncherLayout {
 }
 
 export interface OSTheme {
+  /** 毛绒花园首发自动迁移是否已经完成；内部兼容标记，不用于界面。 */
+  plushGardenMigrated?: boolean;
   /** 时光契约 App 与桌面月历共用；缺省兼容旧 schedule_app_theme。 */
   timeContractPinnedCovers?: Record<string, string>;
   scheduleAppTheme?: 'system' | 'cyber' | 'soft' | 'minimal';

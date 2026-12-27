@@ -24,7 +24,10 @@ describe('毛绒花园内置主题', () => {
     expect(isUntouchedIosSkyTheme(IOS_APPEARANCE)).toBe(true);
     expect(isUntouchedIosSkyTheme({ ...IOS_APPEARANCE, wallpaper: 'my-photo.jpg' })).toBe(false);
     expect(isUntouchedIosSkyTheme({ ...IOS_APPEARANCE, hue: 100 })).toBe(false);
-    expect(isUntouchedIosSkyTheme({ ...IOS_APPEARANCE, launcherIconStyles: { settings: 'original' } })).toBe(false);
+    // 图标混搭不算换掉出厂配色和壁纸：迁移后保留这些逐 App 覆盖。
+    expect(isUntouchedIosSkyTheme({ ...IOS_APPEARANCE, launcherIconStyles: { settings: 'original' } })).toBe(true);
+    // 使用过新版的设备之后亲手选回 iOS 晴空时，主题里有标记，刷新也不能被再次迁走。
+    expect(isUntouchedIosSkyTheme({ ...IOS_APPEARANCE, plushGardenMigrated: true })).toBe(false);
   });
 });
 

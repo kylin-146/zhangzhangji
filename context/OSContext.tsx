@@ -1879,7 +1879,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                  const implicitSkin = parsed.skin == null;
                  const legacyImplicitPaper = implicitSkin && isLegacyImplicitPaperTheme(parsed);
                  loadedTheme = { ...loadedTheme, ...parsed };
-                 const untouchedIosSky = !implicitSkin && isUntouchedIosSkyTheme(parsed);
+                 const untouchedIosSky = !implicitSkin && parsed.plushGardenMigrated !== true && isUntouchedIosSkyTheme(parsed);
                  if (legacyImplicitPaper) {
                      // 未改过的旧出厂主题升级到当前默认的毛绒花园；铺排、组件实例、装饰仍保留。
                      loadedTheme = { ...loadedTheme, ...PLUSH_APPEARANCE };
@@ -1893,6 +1893,8 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                      loadedTheme.skin = 'default';
                      needsImplicitThemeMigrationSave = true;
                  }
+                 // 记在主题里：这一次之后亲手选回 iOS 晴空也会落盘这个标记，不会下次启动又被迁走。
+                 loadedTheme.plushGardenMigrated = true;
                  // 仅迁移旧系统默认值；用户自定义过的壁纸、文字色和主题色全部保留。
                  const preserveNostalgia = shouldPreserveLegacyDefaultWallpaper(loadedTheme.wallpaper, loadedTheme.desktopVariant);
                  if ((!preserveNostalgia && isLegacyDefaultWallpaper(loadedTheme.wallpaper)) || (isPaperWallpaper(loadedTheme.wallpaper) && loadedTheme.wallpaper !== DEFAULT_WALLPAPER)) {
