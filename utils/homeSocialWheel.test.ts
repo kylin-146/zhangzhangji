@@ -7,7 +7,7 @@ import {selectedMotions} from '../apps/room3d/chibi/selectedMotions';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
 const host=document.createElement('div');document.body.append(host);let root:ReturnType<typeof createRoot>;
 const onPlay=vi.fn(),onClose=vi.fn(),onSettings=vi.fn();
-async function render(available=()=>true,selfOnly=false,seated=false,body:'classic'|'blank'='classic',romantic=true){root=createRoot(host);await act(async()=>root.render(React.createElement(HomeSocialWheel,{editor:{canPlaySocial:()=>romantic,getResidentPosture:()=>seated?'seated':'standing',getResidentAnchor:()=>({x:195,y:380,width:390,height:844})} as any,actor:'c',name:'Sully',body,selfOnly,busy:false,status:'',available,onPlay,onClose,onSettings,onStop:vi.fn()})));}
+async function render(available=()=>true,selfOnly=false,seated=false,body:'classic'|'blank'='classic',romantic=true){root=createRoot(host);await act(async()=>root.render(React.createElement(HomeSocialWheel,{editor:{canPlaySocial:()=>romantic,getResidentPosture:()=>seated?'seated':'standing',getResidentAnchor:()=>({x:195,y:380,width:390,height:844})} as any,actor:'c',name:'阿蟑',body,selfOnly,busy:false,status:'',available,onPlay,onClose,onSettings,onStop:vi.fn()})));}
 async function click(name:string){await act(async()=>{const b=[...host.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')===name);expect(b).toBeTruthy();b!.click();});}
 afterEach(()=>{act(()=>root.unmount());vi.clearAllMocks();});
 it('does not offer an intimacy category to an unrelated pair even when all actions are otherwise available',async()=>{await render(()=>true,false,false,'blank',false);for(let i=0;i<2;i++){expect(host.textContent).not.toContain('亲密');expect(host.textContent).not.toContain('公主抱');const next=host.querySelector<HTMLButtonElement>('[aria-label="下一组互动"]');if(next)await act(async()=>next.click());}expect(onPlay).not.toHaveBeenCalled();});
@@ -25,7 +25,7 @@ it('hides the seated startle reaction while standing, and exposes it only while 
 it('keeps pagination next to the wheel rather than in the bottom toolbar',async()=>{await render();expect(host.querySelector('.social-wheel-near-pages')).toBeTruthy();expect(host.querySelector('.social-wheel-footer [aria-label="下一组互动"]')).toBeNull();});
 it('offers a named summon on the self wheel and closes after summoning',async()=>{
  const summonOwner=vi.fn(()=>true);root=createRoot(host);
- await act(async()=>root.render(React.createElement(HomeSocialWheel,{editor:{summonOwner,getOwnerName:()=> 'Sully',getResidentAnchor:()=>({x:195,y:380,width:390,height:844})} as any,actor:'user',name:'自己',selfOnly:true,busy:false,status:'',available:()=>true,onPlay,onClose,onSettings,onStop:()=>{}})));
+ await act(async()=>root.render(React.createElement(HomeSocialWheel,{editor:{summonOwner,getOwnerName:()=> '阿蟑',getResidentAnchor:()=>({x:195,y:380,width:390,height:844})} as any,actor:'user',name:'自己',selfOnly:true,busy:false,status:'',available:()=>true,onPlay,onClose,onSettings,onStop:()=>{}})));
  await click('把大家叫过来');expect(summonOwner).toHaveBeenCalledOnce();expect(onClose).toHaveBeenCalledOnce();expect(onPlay).not.toHaveBeenCalled();
 });
 it('backs up a page beside the ring, then closes only at the root',async()=>{await render();await click('下一组互动');expect(host.querySelector('.social-wheel-navigation [aria-label="上一组互动"]')).toBeTruthy();await click('上一组互动');expect(host.textContent).toContain('亲密');expect(onClose).not.toHaveBeenCalled();await click('返回家园');expect(onClose).toHaveBeenCalledOnce();expect(onPlay).not.toHaveBeenCalled();});

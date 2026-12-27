@@ -69,7 +69,7 @@ describe('worldbook positions', () => {
 });
 
 describe('standard worldbook import', () => {
-    it('converts entries into a SullyOS category without losing activation metadata', () => {
+    it('converts entries into a 蟑蟑机 category without losing activation metadata', () => {
         const imported = parseStandardWorldbook(JSON.stringify({
             entries: {
                 0: {
@@ -119,7 +119,7 @@ describe('standard worldbook import', () => {
         expect(() => parseStandardWorldbook(JSON.stringify(futureBook), '测试')).toThrow('暂不支持此蟑蟑机世界书版本');
     });
 
-    it('exports a distinct SullyOS document and preserves local titles and imported metadata on round trip', () => {
+    it('exports a distinct 蟑蟑机 document and preserves local titles and imported metadata on round trip', () => {
         const source = [{
             ...book({
                 id: 'export-1',

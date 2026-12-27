@@ -12,7 +12,7 @@ const widgetsOf = (result: Awaited<ReturnType<typeof readHelpDeskSettings>>) => 
 };
 const base = { isDataLoaded: true, apiConfig: {}, memoryPalaceConfig: { lightLLM: {}, embedding: {} }, realtimeConfig: {} } as any;
 
-it('Sully-11 读到桌面组件库的个数和被移除的内置组件名，模板、组件样式、角色和照片都不带', async () => {
+it('阿蟑-11 读到桌面组件库的个数和被移除的内置组件名，模板、组件样式、角色和照片都不带', async () => {
     const theme = {
         launcherWidgetInstances: {
             'widget:photo#p1': { config: { image: 'blobref:PRIVATE_IMAGE' } },

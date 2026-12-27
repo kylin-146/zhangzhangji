@@ -1111,7 +1111,7 @@ const Settings: React.FC = () => {
 
   // For web download link
   const [downloadUrl, setDownloadUrl] = useState<string>('');
-  const [downloadFileName, setDownloadFileName] = useState('Sully_Backup.zip');
+  const [downloadFileName, setDownloadFileName] = useState('阿蟑_Backup.zip');
   // 用 ref 跟住当前的 object URL，关弹窗 / 重新导出 / 卸载时都能 revoke 到最新那个，
   // 不受 state 闭包过期影响。
   const downloadUrlRef = useRef<string>('');
@@ -1752,7 +1752,7 @@ const Settings: React.FC = () => {
               markBackupDone();
           };
           
-          const fileName = `Sully_Backup_${mode}_${new Date().toISOString().slice(0, 10)}.zip`;
+          const fileName = `阿蟑_Backup_${mode}_${new Date().toISOString().slice(0, 10)}.zip`;
           if (!Capacitor.isNativePlatform()) {
               // 网页额外保留一条手动下载链接，作为浏览器禁用文件分享/自动下载时的最终救援。
               if (downloadUrlRef.current) URL.revokeObjectURL(downloadUrlRef.current);
@@ -1766,7 +1766,7 @@ const Settings: React.FC = () => {
           }
           try {
               const result = await shareOrDownloadBlob({
-                  blob, fileName, shareTitle: 'Sully Backup', nativeChunked: true, systemBackup: true,
+                  blob, fileName, shareTitle: '阿蟑Backup', nativeChunked: true, systemBackup: true,
               });
               if (result !== 'cancelled') recordBackupOnce();
           } finally {
@@ -1886,8 +1886,8 @@ const Settings: React.FC = () => {
       setAvatarModelBackupProgress({ phase: 'scan', done: 0, total: 1, label: '正在读取本地模型…' });
       try {
           const blob = await createAvatarModelBackup(setAvatarModelBackupProgress);
-          const fileName = `Sully_Models_${new Date().toISOString().slice(0, 10)}_${Date.now()}.zip`;
-          await deliverStandaloneBackup(blob, fileName, 'Sully 模型备份');
+          const fileName = `阿蟑_Models_${new Date().toISOString().slice(0, 10)}_${Date.now()}.zip`;
+          await deliverStandaloneBackup(blob, fileName, '阿蟑模型备份');
           addToast(`模型备份已生成（${formatBackupBytes(blob.size)}）`, 'success');
       } catch (error: any) {
           const details = errorDetails(error);
@@ -3376,7 +3376,7 @@ const Settings: React.FC = () => {
                 连接标准 MCP 服务器，让聊天可以调用资料库、搜索、笔记或智能家居等工具。
             </p>
             <p className="text-[10px] text-slate-400 mt-2 leading-relaxed border-l-2 border-slate-200 pl-2">
-                需要自行准备 Streamable HTTP 服务；不配置不会影响内置 Sully、记忆或普通聊天。
+                需要自行准备 Streamable HTTP 服务；不配置不会影响内置阿蟑、记忆或普通聊天。
             </p>
             {(() => {
                 const list = loadMcpServers();
@@ -3646,13 +3646,13 @@ const Settings: React.FC = () => {
                       <b>⚠️ 在 GitHub 那一页只改一处:</b><br/>
                       把 <b>Expiration</b>(有效期)下拉框 <b>从 90天 改成 No expiration</b>（永不过期）。
                       不改的话 90 天后 token 过期，备份会突然 401。<br/>
-                      其它都别动 —— Note 已经填好「Sully 备份」，<b>repo</b> 权限已经勾上了，
+                      其它都别动 —— Note 已经填好「阿蟑备份」，<b>repo</b> 权限已经勾上了，
                       直接拉到最底点绿色 <b>Generate token</b> 即可。
                   </p>
               </div>
 
               <a
-                  href="https://github.com/settings/tokens/new?scopes=repo&description=Sully%20%E5%A4%87%E4%BB%BD"
+                  href="https://github.com/settings/tokens/new?scopes=repo&description=阿蟑%20%E5%A4%87%E4%BB%BD"
                   target="_blank" rel="noopener noreferrer"
                   onClick={() => trackEvent('跳去 GitHub 创建 Token')}
                   className="block w-full py-3 bg-slate-100 text-slate-600 rounded-xl text-xs font-bold text-center active:scale-95 transition-all"
@@ -4341,7 +4341,7 @@ const Settings: React.FC = () => {
                   <p className="font-bold text-violet-700">MCP 工具服务器</p>
                   <p>
                       MCP（Model Context Protocol）是一套开放协议。接上资料库、联网搜索、笔记或智能家居后，
-                      Sully 可以在聊天中调用它们。MCP 配置不会覆盖角色设定、关系或记忆。
+                     阿蟑可以在聊天中调用它们。MCP 配置不会覆盖角色设定、关系或记忆。
                   </p>
               </div>
               <div className="bg-sky-50/60 rounded-xl p-3 space-y-1.5">

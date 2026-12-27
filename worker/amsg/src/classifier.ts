@@ -1,5 +1,5 @@
 /**
- * amsg worker 服务端工具循环用的 SullyOS 业务标签分类器（调用方见 ./agentic.ts 的 processLLMRound）。
+ * amsg worker 服务端工具循环用的 蟑蟑机 业务标签分类器（调用方见 ./agentic.ts 的 processLLMRound）。
  *
  * 扫一轮 LLM 输出，判定：
  *   - 数据标签 (RECALL / SEARCH / READ_DIARY / FS_READ_DIARY / READ_NOTE / XHS_*) →
@@ -337,7 +337,7 @@ function parseDiaryShort(m: RegExpMatchArray, type: DiaryDirectiveType): Directi
  * 把 LLM 输出分类成一个 decision payload.
  *
  * @param text  ctx.llmOutputText (可能为空串 —— 纯 tool_calls 响应也合法; 不过那种情况我们
- *              不会进 SullyOS 分类器, 因为 SullyOS 走的是文本协议 [[...]], 不是 OpenAI tool
+ *              不会进 蟑蟑机 分类器, 因为 蟑蟑机 走的是文本协议 [[...]], 不是 OpenAI tool
  *              格式. 但保留兼容性: 空字符串 → finish + 空 cleanedText)
  */
 import { extractContractDirectives } from '../../../utils/contractDirective';

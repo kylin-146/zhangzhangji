@@ -87,7 +87,7 @@ export async function saveRoleChatPairFrequency(pairKey: string, mode: RoleChatF
 const contactOf = (owner: CharacterProfile, otherId: string) => owner.phoneState?.contacts?.find(contact =>
     contact.kind === 'real' && (contact.linkedCharId === otherId || contact.id === otherId));
 
-/** 当前 SullyOS 的“关系好”：互为好友 + 双向好感都 >= 60；手动设置档位永远优先。 */
+/** 当前 蟑蟑机 的“关系好”：互为好友 + 双向好感都 >= 60；手动设置档位永远优先。 */
 export function isGoodRoleRelationship(a: CharacterProfile | undefined, b: CharacterProfile | undefined): boolean {
     if (!a || !b) return false;
     const ab = contactOf(a, b.id);

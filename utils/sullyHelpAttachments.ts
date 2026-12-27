@@ -69,7 +69,7 @@ export async function prepareHelpImages(turns: HelpDeskMessage[], api: APIConfig
                 if (!isVisionApiReady(api.visionApi)) throw new HelpImageError(`独立识图 API 配置不完整。请到${helpVisionSettings}，填好 URL、Key 和模型后保存。`);
                 try {
                     const description = await describeImageWithVisionApi(url, api.visionApi,
-                        { appId: AppID.FAQ, appName: '使用帮助', charId: SULLY_HELP_DESK_ID, charName: 'Sully-11', purpose: '答疑附件识图' });
+                        { appId: AppID.FAQ, appName: '使用帮助', charId: SULLY_HELP_DESK_ID, charName: '阿蟑-11', purpose: '答疑附件识图' });
                     content += '\n[截图可见内容] ' + description;
                 } catch (error) {
                     throw new HelpImageError(`独立识图 API 没能读到图片。请到${helpVisionSettings}。\n${error instanceof Error ? error.message : '请检查连接后重试。'}`);

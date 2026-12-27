@@ -34,7 +34,7 @@ export function SARExpressionReview({scene,nodeId,lineIndex,sentence,text,speake
 }) {
     const [target,setTarget]=useState<FamiliarityNpc>(speaker),[error,setError]=useState('');
     useEffect(()=>{setTarget(speaker);setError('');},[scene.id,nodeId,lineIndex,sentence,speaker]);
-    const options=useMemo(()=>Object.entries(scene.nodes).flatMap(([id,node])=>node.lines.flatMap((line,i)=>dialogueSentences(line.text).map((sentence,j)=>({key:`${id}:${i}:${j}`,node:id,line:i,sentence:j,label:`${line.speaker==='caian'?'凯恩':line.speaker==='aiven'?'艾文':line.speaker==='sully'?'Sully':'旁白'} · ${sentence}`})))),[scene]);
+    const options=useMemo(()=>Object.entries(scene.nodes).flatMap(([id,node])=>node.lines.flatMap((line,i)=>dialogueSentences(line.text).map((sentence,j)=>({key:`${id}:${i}:${j}`,node:id,line:i,sentence:j,label:`${line.speaker==='caian'?'凯恩':line.speaker==='aiven'?'艾文':line.speaker==='sully'?'阿蟑':'旁白'} · ${sentence}`})))),[scene]);
     const address={sceneId:scene.id,nodeId,line:lineIndex,sentence,npc:target};
     const changed=edits.some(e=>e.sceneId===scene.id&&e.nodeId===nodeId&&e.line===lineIndex&&e.sentence===sentence&&e.npc===target);
     const selected=cast[target]||'normal',original=originalCast[target]||'normal';

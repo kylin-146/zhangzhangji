@@ -6,7 +6,7 @@ import {shareFigureImages} from './partImages.js';
 
 const records='vector_closet_v1_';
 const pictures='vector_closet_image_v1_';
-// Match SullyOS's per-space assets store and pin the space for this page session.
+// Match 蟑蟑机's per-space assets store and pin the space for this page session.
 let space;
 try{space=localStorage.getItem('sully_active_user_space_v1') || 'default';}catch{}
 // Embedded editors belong to the opening tab, even after a different tab switches users.

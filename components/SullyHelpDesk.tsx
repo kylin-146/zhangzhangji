@@ -219,14 +219,14 @@ export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buil
         ? (helpTopicLabel(page.title) + ' ' + page.areas.map(a => a.label).join(' ')).toLowerCase().includes(filter.trim().toLowerCase())
         : page.category === category);
     const welcome = <div className={'s11-welcome' + (topic ? ' s11-topic' : '') + (thread.length ? ' s11-compact' : '')} aria-label="当前咨询">
-        <div><span>{topic ? 'Sully-11 · 当前正在咨询' : thread.length ? 'Sully-11 · 当前咨询' : '蟑蟑机答疑'}</span>
-            <h2>{topic ? helpTopicLabel(topic.title) : thread.length ? '自动找入口' : 'Sully-11'}</h2>
+        <div><span>{topic ? '阿蟑-11 · 当前正在咨询' : thread.length ? '阿蟑-11 · 当前咨询' : '蟑蟑机答疑'}</span>
+            <h2>{topic ? helpTopicLabel(topic.title) : thread.length ? '自动找入口' : '阿蟑-11'}</h2>
             {!thread.length && <p>{topic ? '想问「' + topic.areas.slice(0, 2).map(a => a.label).join('」或「') + '」？也可以直接说你卡在哪一步。' : <>卡在哪一步啦？<br />你说，我去翻手册。</>}</p>}
         </div><img src={SULLY_HELP_DESK_AVATAR} alt="戴墨镜的 11 号黑猫" />
     </div>;
 
     // Let controlled fields update their values before activity tracking can re-render them.
-    return <section className="s11" aria-label="Sully-11 答疑" onPointerDownCapture={touch} onChange={touch}>
+    return <section className="s11" aria-label="阿蟑-11 答疑" onPointerDownCapture={touch} onChange={touch}>
         <div className="s11-bar">
             <button type="button" disabled={busy || !ready} onClick={() => panel ? setPanel(null) : browse(scope.category)}>
                 {panel ? <ArrowLeft /> : <Compass />} {panel ? '返回咨询' : '功能目录'}
@@ -269,7 +269,7 @@ export function SullyHelpDesk({ knowledge }: { knowledge: ReturnType<typeof buil
                     </div>}
                 </> : thread.slice(-visibleCount).map(row => <div key={row.id} className={'s11-turn ' + row.role}>
                     {row.role === 'assistant' && <img src={SULLY_HELP_DESK_AVATAR} alt="11 号" />}
-                    <div className="s11-bubble" aria-label={row.role === 'user' ? '你' : 'Sully-11'}>
+                    <div className="s11-bubble" aria-label={row.role === 'user' ? '你' : '阿蟑-11'}>
                         {row.attachment && <HelpAttachmentView item={row.attachment} />}
                         {row.content && <p>{row.content}</p>}
                     </div>

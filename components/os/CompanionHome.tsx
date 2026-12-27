@@ -1280,7 +1280,7 @@ const CompanionHome: React.FC<{covered?: boolean}> = ({covered=false}) => {
   const chooseBuiltinSullyQuality = (quality: BuiltinSullyLive2DQuality) => {
     if (!character || !builtinSullyAvatar || builtinSullyAvatar.builtinQuality === quality) return;
     updateCharacter(character.id, { videoAvatar: setBuiltinSullyLive2DQuality(builtinSullyAvatar, quality) });
-    addToast(quality === 'hd' ? 'Sully 已切到高清 4K；低端设备建议使用 2K' : 'Sully 已切回轻量 2K', quality === 'hd' ? 'info' : 'success');
+    addToast(quality === 'hd' ? '阿蟑已切到高清 4K；低端设备建议使用 2K' : '阿蟑已切回轻量 2K', quality === 'hd' ? 'info' : 'success');
   };
   const chooseImportedLive2DTextureQuality = (quality: 'balanced' | 'hd') => {
     if (!character?.videoAvatar || character.videoAvatar.format !== 'live2d' || character.videoAvatar.builtIn) return;

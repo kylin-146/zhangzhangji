@@ -36,13 +36,13 @@ async function boot() {
     const characters = await DB.getAllCharacters();
     if (characters.some(char => !char.id.startsWith('qa-facility-'))) throw Error('Use a fresh isolated browser profile for this fixture.');
     if (!characters.length) {
-        for (let i = 0; i < 60; i++) await DB.saveCharacter({ id: `qa-facility-${i}`, name: i === 0 ? 'Sully' : `角色 ${String(i).padStart(2, '0')}`,
+        for (let i = 0; i < 60; i++) await DB.saveCharacter({ id: `qa-facility-${i}`, name: i === 0 ? '阿蟑' : `角色 ${String(i).padStart(2, '0')}`,
             avatar: '/assets/sar/caian-chibi.png', systemPrompt: '仅供隔离测试', groupId: i < 30 ? 'qa-a' : 'qa-b', vrState: { enabled: false, intervalMinutes: 120 } } as any);
         await DB.saveCharacterGroup({ id: 'qa-a', name: '第一组', createdAt: 1 });
         await DB.saveCharacterGroup({ id: 'qa-b', name: '第二组', createdAt: 1 });
         await DB.saveUserProfile({ name: 'USER', avatar: '', bio: '' } as any);
         const profile = { title: '潮汐图书馆', logline: '在天亮之前，给漂流的书找到一个名字。', identity: '守书人', lifePatch: '生活', relationship: '同伴', steelSeal: '不丢下一页', patchCost: '代价', behaviorShift: '偏移', openingScene: '门口堆着旧书。', openingLine: '进来坐坐。', playerPrompt: '你想翻哪一本？', worldName: '潮汐群岛' };
-        localStorage.setItem('vr_sar_simulations_v1', JSON.stringify({ version: 2, cards: Array.from({ length: 17 }, (_, i) => ({ id: `qa-card-${i}`, charId: 'qa-facility-0', charName: 'Sully', variantId: 'variant-01', storyId: 'story-01', createdAt: i + 1, updatedAt: i + 1, profile: { ...profile, title: ['潮汐图书馆', '昨日来信', '雾中列车'][i % 3] + ' · ' + (i + 1) } })), runs: [] }));
+        localStorage.setItem('vr_sar_simulations_v1', JSON.stringify({ version: 2, cards: Array.from({ length: 17 }, (_, i) => ({ id: `qa-card-${i}`, charId: 'qa-facility-0', charName: '阿蟑', variantId: 'variant-01', storyId: 'story-01', createdAt: i + 1, updatedAt: i + 1, profile: { ...profile, title: ['潮汐图书馆', '昨日来信', '雾中列车'][i % 3] + ' · ' + (i + 1) } })), runs: [] }));
         saveFishingMarketState(createFishingMarketState(42)); await ensureSARCommerce();
         const market = readSARCommerce().market;
         market.sarCommerce!.moduleShop.inventory = Object.fromEntries(SAR_MODULE_CATALOG.map(module => [module.id, 1]));

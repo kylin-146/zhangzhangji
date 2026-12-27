@@ -16,7 +16,7 @@ window.fetch=async(input,init)=>{
   calls.push(body.method);
   if(body.method==='notifications/initialized')return new Response(null,{status:202});
   if(body.method==='tools/call')await new Promise(resolve=>setTimeout(resolve,1200));
-  return new Response(JSON.stringify({jsonrpc:'2.0',id:body.id,result:body.method==='initialize'?{protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:'qa',version:'1'}}:{content:[{type:'text',text:'SullyOS 演示仓库使用 React + TypeScript + Vite。'}]}}),{headers:{'Content-Type':'application/json'}});
+  return new Response(JSON.stringify({jsonrpc:'2.0',id:body.id,result:body.method==='initialize'?{protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:'qa',version:'1'}}:{content:[{type:'text',text:'蟑蟑机 演示仓库使用 React + TypeScript + Vite。'}]}}),{headers:{'Content-Type':'application/json'}});
  }
  const result=body.messages.find((message:any)=>message.role==='tool');
  if(result&&!result.content.includes('React + TypeScript + Vite'))throw Error('工具结果未正确回传');

@@ -44,9 +44,9 @@ it('bounds DOM for 10,000 characters and searches/selects the actual stable ID',
 });
 it('distinguishes room/3D/world, loads worlds only when chosen and allows list-only shortcuts', async () => {
   const onSelect = vi.fn(), loadWorlds = vi.fn(async () => [{ id: 'world', name: '海边的家' }]);
-  await act(async () => root.render(React.createElement(NavigationSlotPicker, { slot: 1, characters: [{ id: 'c', name: 'Sully' }], loadWorlds, onSelect, onClose: vi.fn() })));
+  await act(async () => root.render(React.createElement(NavigationSlotPicker, { slot: 1, characters: [{ id: 'c', name: '阿蟑' }], loadWorlds, onSelect, onClose: vi.fn() })));
   await search('小小窝'); await click('小小窝'); expect(loadWorlds).not.toHaveBeenCalled();
-  await click('拜访 3D'); await click('Sully'); expect(onSelect.mock.lastCall?.[0]).toMatchObject({ appId: AppID.Room, roomTab: 'home3D', characterId: 'c' });
+  await click('拜访 3D'); await click('阿蟑'); expect(onSelect.mock.lastCall?.[0]).toMatchObject({ appId: AppID.Room, roomTab: 'home3D', characterId: 'c' });
   await act(async () => (host.querySelector('[aria-label="返回选择上一级"]') as HTMLButtonElement).click());
   await click('家园'); expect(loadWorlds).toHaveBeenCalledOnce();
   await click('海边的家'); expect(onSelect.mock.lastCall?.[0]).toEqual({ appId: AppID.Room, roomTab: 'worldHome', worldId: 'world', targetName: '海边的家' });
@@ -62,15 +62,15 @@ it('shows world read failure and retries without changing a slot', async () => {
 
 it('exposes other App sections, then characters, and returns without accidentally saving', async () => {
   const onSelect = vi.fn(), loadWorlds = vi.fn();
-  await act(async () => root.render(React.createElement(NavigationSlotPicker, { slot: 0, characters: [{ id: 'c', name: 'Sully' }], loadWorlds, onSelect, onClose: vi.fn() })));
+  await act(async () => root.render(React.createElement(NavigationSlotPicker, { slot: 0, characters: [{ id: 'c', name: '阿蟑' }], loadWorlds, onSelect, onClose: vi.fn() })));
   await search('查手机'); await click('查手机'); expect(host.textContent).toContain('10 个分区'); expect(onSelect).not.toHaveBeenCalled();
   await search('通讯录'); await click('通讯录'); expect(host.textContent).toContain('选择角色');
-  await click('Sully'); expect(onSelect.mock.lastCall?.[0]).toMatchObject({ appId: AppID.CheckPhone, entryId: 'contacts', characterId: 'c' });
+  await click('阿蟑'); expect(onSelect.mock.lastCall?.[0]).toMatchObject({ appId: AppID.CheckPhone, entryId: 'contacts', characterId: 'c' });
   onSelect.mockClear();
   await act(async () => (host.querySelector('[aria-label="返回选择上一级"]') as HTMLButtonElement).click());
   expect(host.textContent).toContain('10 个分区'); expect(onSelect).not.toHaveBeenCalled();
   await act(async () => (host.querySelector('[aria-label="返回选择上一级"]') as HTMLButtonElement).click());
-  await search('记忆宫殿'); await click('记忆宫殿'); await click('像素家园'); await click('Sully');
+  await search('记忆宫殿'); await click('记忆宫殿'); await click('像素家园'); await click('阿蟑');
   expect(onSelect.mock.lastCall?.[0]).toMatchObject({ appId: AppID.MemoryPalace, entryId: 'pixelHome', characterId: 'c' });
   expect(loadWorlds).not.toHaveBeenCalled();
 });
@@ -88,7 +88,7 @@ const press = async (target: Element, key: string, extra: KeyboardEventInit = {}
 });
 it('opens and changes stages without focusing search, and restores the original button on close', async () => {
   const opener=document.createElement('button'); document.body.prepend(opener); opener.focus();
-  await act(async () => root.render(React.createElement(NavigationSlotPicker,{slot:0,characters:[{id:'c',name:'Sully'}],onSelect:vi.fn(),onClose:vi.fn()})));
+  await act(async () => root.render(React.createElement(NavigationSlotPicker,{slot:0,characters:[{id:'c',name:'阿蟑'}],onSelect:vi.fn(),onClose:vi.fn()})));
   expect(document.activeElement).toBe(host.querySelector('[role=dialog]'));
   const input=host.querySelector('input')!;
   await act(async () => input.focus()); await search('Message'); await click('Message');
@@ -119,11 +119,11 @@ it('finishes search with Enter or outside clicks without dropping the query or s
 });
 it('backs out of focused search first, then the selection stage, without saving or reopening the keyboard', async () => {
   const close=vi.fn(), select=vi.fn();
-  await act(async () => root.render(React.createElement(NavigationSlotPicker,{slot:0,characters:[{id:'c',name:'Sully'}],onSelect:select,onClose:close})));
+  await act(async () => root.render(React.createElement(NavigationSlotPicker,{slot:0,characters:[{id:'c',name:'阿蟑'}],onSelect:select,onClose:close})));
   await search('Message'); await click('Message');
-  const input=host.querySelector('input')!; await act(async () => input.focus()); await search('Sully');
+  const input=host.querySelector('input')!; await act(async () => input.focus()); await search('阿蟑');
   await act(async () => {expect(handleLocalBack()).toBe(true);});
-  expect(host.querySelector('h3')!.textContent).toBe('选择角色'); expect(input.value).toBe('Sully'); expect(document.activeElement).not.toBe(input);
+  expect(host.querySelector('h3')!.textContent).toBe('选择角色'); expect(input.value).toBe('阿蟑'); expect(document.activeElement).not.toBe(input);
   await act(async () => {handleLocalBack();});
   expect(host.querySelector('h3')!.textContent).toBe('选择快捷入口'); expect(input.value).toBe(''); expect(close).not.toHaveBeenCalled(); expect(select).not.toHaveBeenCalled();
   await act(async () => input.focus()); await press(input,'Escape'); expect(close).not.toHaveBeenCalled();

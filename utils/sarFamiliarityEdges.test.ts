@@ -78,7 +78,7 @@ describe('SAR personal line production paths and boundaries', () => {
         expect(progress(storage).offerId).toBeNull();
         expect(progress(storage, 'caian').offerId).toBe('C1-01');
     });
-    it.each(['aiven', 'caian'] as const)('%s checks Sully presence again at start and makes the encounter one-time after completion', async (npc) => {
+    it.each(['aiven', 'caian'] as const)('%s checks阿蟑presence again at start and makes the encounter one-time after completion', async (npc) => {
         const encounter = npc === 'caian' ? 'C-SULLY' : 'A-SULLY';
         const topic = npc === 'caian' ? 'C1-01' : 'A1-01';
         const storage = setup();
@@ -89,7 +89,7 @@ describe('SAR personal line production paths and boundaries', () => {
         await startOffer(storage,origin,npc);await finish(storage,origin,npc);await visitFamiliarity(npc,opts);
         expect(progress(storage, npc).offerId).toBe(encounter);
         const before = storage.getItem(FISHING_MARKET_STORAGE_KEY);
-        await expect(startFamiliarity(npc, encounter, { ...opts, sullyInSar: false })).rejects.toThrow('Sully');
+        await expect(startFamiliarity(npc, encounter, { ...opts, sullyInSar: false })).rejects.toThrow('阿蟑');
         expect(storage.getItem(FISHING_MARKET_STORAGE_KEY)).toBe(before);
         await startFamiliarity(npc, encounter, opts);
         // Walking away after the conversation started does not cancel an already witnessed meeting.
@@ -194,7 +194,7 @@ describe('SAR personal line production paths and boundaries', () => {
         expect(progress(storage).stars).toBe(3);
         expect(readyFamiliarityEvent(final.sarFamiliarity!, 'aiven')).toBeUndefined();
     });
-    it('makes the cross-system Sully scene only a one-time local message, without granting a cat or fake item', async () => {
+    it('makes the cross-system阿蟑scene only a one-time local message, without granting a cat or fake item', async () => {
         const storage = setup();
         const at = await reachEvent(storage, 3);
         await startOffer(storage, at); await finish(storage, at);
@@ -235,7 +235,7 @@ it('requires the first paper story before the changed paper, including old queue
     }
 });
 
- it('guarantees Caian Sully encounter after an earlier empty day, without rerolling topics or duplicating completion', async () => {
+ it('guarantees Caian阿蟑encounter after an earlier empty day, without rerolling topics or duplicating completion', async () => {
     const storage=setup(), opts={storage,now:origin,userName:'测试',random:()=>.99};
     await visitFamiliarity('caian',opts);
     expect(progress(storage,'caian').offerId).toBeNull();
@@ -247,7 +247,7 @@ it('requires the first paper story before the changed paper, including old queue
     expect(progress(storage,'caian').offerId).toBeNull();
     expect(progress(storage,'caian').queuedSceneIds).not.toContain('C-SULLY');
  });
- it('queues guaranteed Caian encounter behind an unfinished topic and waits if Sully leaves', async () => {
+ it('queues guaranteed Caian encounter behind an unfinished topic and waits if阿蟑leaves', async () => {
     const storage=setup(), opts={storage,now:origin,userName:'测试',random:()=>0};
     await visitFamiliarity('caian',opts);await startOffer(storage,origin,'caian');
     await visitFamiliarity('caian',{...opts,sullyInSar:true});

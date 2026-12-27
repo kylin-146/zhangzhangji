@@ -518,7 +518,7 @@ describe('describeTaskFailureCause', () => {
     expect(describeTaskFailureCause({ reason: 'stale', errorCode: null, pushStatus: null })).toBe('到点时已经过期太久');
   });
 
-  it('SullyOS 自己的 Worker 抛的错没有 errorCode：原话截一段，代号留在开头', () => {
+  it('蟑蟑机 自己的 Worker 抛的错没有 errorCode：原话截一段，代号留在开头', () => {
     const text = describeTaskFailureCause({
       reason: `AMSG2_FIRE_STATE_MISSING: ${'x'.repeat(400)}`,
       errorCode: null,

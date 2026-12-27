@@ -204,7 +204,7 @@ async function collectBrokenCharacterHints(
 
 function buildPlaceholderCharacter(charId: string, hint?: { name?: string; avatar?: string }): CharacterProfile {
   const shortId = charId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 8) || 'char';
-  const name = hint?.name || (charId === 'preset-sully-v2' ? 'Sully' : `抢救恢复角色 (${shortId})`);
+  const name = hint?.name || (charId === 'preset-sully-v2' ? '阿蟑' : `抢救恢复角色 (${shortId})`);
   const avatar = hint?.avatar || generateAvatar(name);
   return {
     id: charId,
@@ -266,7 +266,7 @@ function buildRescueReportText(
   failedSections: readonly string[],
 ): string {
   const lines = [
-    'SullyOS 数据库紧急抢救导出报告',
+    '蟑蟑机 数据库紧急抢救导出报告',
     `导出时间：${new Date().toISOString()}`,
     '',
     `从本地多槽安全快照自动恢复的角色档案：${healedCharacters.length} 个`,
@@ -563,7 +563,7 @@ export async function exportDamagedDatabaseRescue(
   }
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  const fileName = `Sully_Rescue_Backup_${stamp}.zip`;
+  const fileName = `阿蟑_Rescue_Backup_${stamp}.zip`;
   const blobs = [...unreadableBlobIds];
   const reportText = buildRescueReportText(healedCharacters, placeholderCharacters, skippedRecords, blobs, failedSections);
   const summaryText = buildSummaryBanner(

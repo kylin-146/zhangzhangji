@@ -15,7 +15,7 @@ function render(allowSully:boolean){
  act(()=>root.render(React.createElement(FaceControls,{section:'brows',allowSully,hair,onChange,onBegin:()=>{},onEnd:()=>{},mouthUse:'closed',onMouthUse:()=>{}})));
  return onChange;
 }
-it('changes or removes brows without replacing Sully eyes',()=>{
+it('changes or removes brows without replacing阿蟑eyes',()=>{
  const changed=render(true);
  for(const [label,brow] of [['眉毛款式 02','02'],['眉毛款式 无','none'],['眉毛款式 sully','sully']]){
   act(()=>host.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!.click());

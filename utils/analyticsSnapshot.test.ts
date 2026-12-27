@@ -709,10 +709,10 @@ describe('当前角色设置 · 桌面陪伴与通话形象', () => {
             : { version: 1, format, assetId: id, fileName: POISON.myName, byteLength: 1, importedAt: 1 },
     } as unknown as CharacterProfile);
 
-    /** 预置角色 Sully：开箱就绑着内置 Live2D，用户什么都没做。 */
+    /** 预置角色阿蟑：开箱就绑着内置 Live2D，用户什么都没做。 */
     const builtinSullyChar = (id = 'sully') => ({
         id,
-        name: 'Sully',
+        name: '阿蟑',
         videoAvatar: createBuiltinSullyLive2DConfig('balanced'),
     } as unknown as CharacterProfile);
 
@@ -744,11 +744,11 @@ describe('当前角色设置 · 桌面陪伴与通话形象', () => {
         expect(JSON.stringify(snapshot)).not.toMatch(/43\.789|22\.456/);
     });
 
-    it('内置 Sully 不算「自己导入」——它是开箱就绑着的，数进去人人至少 1', () => {
+    it('内置阿蟑不算「自己导入」——它是开箱就绑着的，数进去人人至少 1', () => {
         const flags = collectCharSettings([builtinSullyChar(), plainChar('b')], 'sully');
         expect(flags.自己导入形象的角色数).toBe('0');
         expect(flags.导入的形象格式).toBe('没导入');
-        expect(flags.内置Sully画质).toBe('2K');
+        expect(flags.内置阿蟑画质).toBe('2K');
     });
 
     it('自己导入的才数，全部角色一起数（不是只看活跃角色）', () => {
@@ -768,8 +768,8 @@ describe('当前角色设置 · 桌面陪伴与通话形象', () => {
 
     it('换到 4K 的人单独看得见，没用内置的不混进 2K', () => {
         const hd = { ...builtinSullyChar(), videoAvatar: createBuiltinSullyLive2DConfig('hd') } as CharacterProfile;
-        expect(collectCharSettings([hd], 'sully').内置Sully画质).toBe('4K');
-        expect(collectCharSettings([withImportedAvatar('a', 'vrm')], 'a').内置Sully画质).toBe('没用内置');
+        expect(collectCharSettings([hd], 'sully').内置阿蟑画质).toBe('4K');
+        expect(collectCharSettings([withImportedAvatar('a', 'vrm')], 'a').内置阿蟑画质).toBe('没用内置');
     });
 
     it('陪伴形象来源没设过报「动态模型」，主动换过的才落到另外两档', () => {

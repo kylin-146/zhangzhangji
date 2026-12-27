@@ -395,7 +395,7 @@ type ListedBackup = {
     file: CloudBackupFile;
     /** 服务器是否给了 getcontentlength；没给时 file.size 记为 0，但不能当成真的 0 字节。 */
     sizeReported: boolean;
-    /** 文件名 Sully_Backup_<mode>_<毫秒时间戳>.zip 里的时间戳；不是这个命名的为 null。 */
+    /** 文件名阿蟑_Backup_<mode>_<毫秒时间戳>.zip 里的时间戳；不是这个命名的为 null。 */
     timestamp: number | null;
 };
 
@@ -592,7 +592,7 @@ const parseWebDAVListing = (xml: string, config: CloudBackupConfig): ListedBacku
         if (!name.endsWith('.zip')) return;
 
         const size = parseSize(contentLength);
-        const timestampMatch = /^Sully_Backup_.+_(\d+)\.zip$/.exec(name);
+        const timestampMatch = /^阿蟑_Backup_.+_(\d+)\.zip$/.exec(name);
         files.push({
             file: {
                 name,

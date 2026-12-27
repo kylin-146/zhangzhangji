@@ -333,17 +333,17 @@ describe('extractTextFakedMcpCalls（掉格式容错）', () => {
     it('括号传参: 引号字符串 / JSON / kwargs 三种形态都能解出 args', async () => {
         const { extractTextFakedMcpCalls } = await import('./mcpToolBridge');
         const resolve = setup();
-        expect(extractTextFakedMcpCalls('我来查查 ask_question("SullyOS")', resolve)[0].args).toEqual({ question: 'SullyOS' });
-        expect(extractTextFakedMcpCalls('ask_question({"question": "SullyOS", "lang": "zh"})', resolve)[0].args).toEqual({ question: 'SullyOS', lang: 'zh' });
-        expect(extractTextFakedMcpCalls('ask_question(question="SullyOS", lang=zh)', resolve)[0].args).toEqual({ question: 'SullyOS', lang: 'zh' });
+        expect(extractTextFakedMcpCalls('我来查查 ask_question("蟑蟑机")', resolve)[0].args).toEqual({ question: '蟑蟑机' });
+        expect(extractTextFakedMcpCalls('ask_question({"question": "蟑蟑机", "lang": "zh"})', resolve)[0].args).toEqual({ question: '蟑蟑机', lang: 'zh' });
+        expect(extractTextFakedMcpCalls('ask_question(question="蟑蟑机", lang=zh)', resolve)[0].args).toEqual({ question: '蟑蟑机', lang: 'zh' });
     });
 
     it('冒号传参(整行) + 尾部标点剥离 + 数字按 schema 转型', async () => {
         const { extractTextFakedMcpCalls } = await import('./mcpToolBridge');
         const resolve = setup();
-        const colon = extractTextFakedMcpCalls('好的！\nask_question: SullyOS。\n稍等哦', resolve);
+        const colon = extractTextFakedMcpCalls('好的！\nask_question: 蟑蟑机。\n稍等哦', resolve);
         expect(colon).toHaveLength(1);
-        expect(colon[0].args).toEqual({ question: 'SullyOS' });
+        expect(colon[0].args).toEqual({ question: '蟑蟑机' });
         // 真实名（带点号）也认, 数字被转型
         const dice = extractTextFakedMcpCalls('roll.dice/v1(20)', resolve);
         expect(dice[0].toolName).toBe('roll.dice/v1');
@@ -364,7 +364,7 @@ describe('extractTextFakedMcpCalls（掉格式容错）', () => {
     it('工具前角色文字可单独展示，调用语法不会漏进气泡', async () => {
         const { extractTextFakedMcpCalls } = await import('./mcpToolBridge');
         const resolve = setup();
-        const raw = '我先帮你看看。\n\nask_question({"question":"SullyOS"})';
+        const raw = '我先帮你看看。\n\nask_question({"question":"蟑蟑机"})';
         const calls = extractTextFakedMcpCalls(raw, resolve);
         expect(stripTextFakedMcpCalls(raw, calls)).toBe('我先帮你看看。');
     });
@@ -397,12 +397,12 @@ describe('MCP 聊天链路不悬挂', () => {
         };
         const input = {
             room: '{"id":"这是普通文本，不该解析"}',
-            game: '{"players":"[{\\"name\\":\\"Sully\\",\\"stats\\":\\"{\\\\\\"coins\\\\\\":100}\\"}]"}',
+            game: '{"players":"[{\\"name\\":\\"阿蟑\\",\\"stats\\":\\"{\\\\\\"coins\\\\\\":100}\\"}]"}',
         };
 
         expect(normalizeMcpToolArguments(input, schema)).toEqual({
             room: input.room,
-            game: { players: [{ name: 'Sully', stats: { coins: 100 } }] },
+            game: { players: [{ name: '阿蟑', stats: { coins: 100 } }] },
         });
     });
 

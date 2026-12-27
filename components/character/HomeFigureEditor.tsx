@@ -26,7 +26,7 @@ export default function HomeFigureEditor({paletteId, name, ownerId, value, seedS
     const [hair, setHair] = useState<HairSettings>(() => {
         let initial: HairSettings = value?.hair ?? {layers: {}, extras: [], bodyShape: 'blank', face: {...cleanFace(undefined), useBaseEyes: true, useBaseMouth: true}};
         if (!isSully && initial.face?.brow === 'sully') initial = {...initial, face: {...initial.face, brow: 'original'}};
-        // The old complete Sully eyes include brows. Use the split sources in 3D
+        // The old complete阿蟑eyes include brows. Use the split sources in 3D
         // so changing brows never replaces the eyes or draws a second brow pair.
         if (isSully && state?.selected?.eyes === 'eyes_99' && initial.face?.useBaseEyes) {
             return {...initial, face: {...cleanFace(initial.face), useBaseEyes: false, eyeArtwork: 'sully'}};

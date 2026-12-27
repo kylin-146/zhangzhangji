@@ -346,7 +346,7 @@ try {
   await button('触摸校准').click();
   await checkStageOrientation(page, false);
   assert.deepEqual(errors, []);
-  console.log('PASS: Sully 73 drawable layers, ' + requests[0].length + ' name rows in one request, ' + bulk.length + ' bulk edits, member exceptions, saved groups and circles');
+  console.log('PASS:阿蟑73 drawable layers, ' + requests[0].length + ' name rows in one request, ' + bulk.length + ' bulk edits, member exceptions, saved groups and circles');
   await page.close();
   await checkTouchPhone(browser);
 } catch (error) {

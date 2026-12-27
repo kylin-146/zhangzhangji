@@ -204,7 +204,7 @@ describe('identifyNetworkRequestSource（多来源精确识别）', () => {
             url: 'https://open.selart.cc/v1/chat/completions',
             method: 'POST',
             body: JSON.stringify({ model: 'claude-sonnet-4-5', messages: [{ role: 'user', content: 'hi' }] }),
-            explicitMeta: { appName: '消息', charName: 'Sully', purpose: '聊天回复' },
+            explicitMeta: { appName: '消息', charName: '阿蟑', purpose: '聊天回复' },
             endpoints: baseEndpoints,
         });
         expect(chat.source).toBe('对话模型 · 消息（聊天回复）');
@@ -432,7 +432,7 @@ describe('SystemLog 组装与关键排障守卫', () => {
             error: new TypeError('Load failed'),
             startedAtPerf: 100,
             // 没有显式 meta，只有用户在消息界面的环境快照
-            ambientMeta: { appId: 'chat', appName: '消息', charId: 'char-1', charName: 'Sully' },
+            ambientMeta: { appId: 'chat', appName: '消息', charId: 'char-1', charName: '阿蟑' },
             visibilityAtStart: 'visible',
             visibilityAtEnd: 'visible',
             caller: 'callEmbeddingAPI (utils/memoryPalace/embedding.ts:129:26)',
@@ -454,11 +454,11 @@ describe('SystemLog 组装与关键排障守卫', () => {
             model: 'BAAI/bge-m3',
             attributionMode: 'ambient',
             appName: '消息',
-            charName: 'Sully',
+            charName: '阿蟑',
             backgroundedDuringRequest: false,
         });
         expect(log.detail).toContain('模块来源: 记忆宫殿 · Embedding 向量化');
-        expect(log.detail).toContain('当时前台状态: 界面=消息 · 当前角色=Sully（未显式传归属，可能是后台自动任务）');
+        expect(log.detail).toContain('当时前台状态: 界面=消息 · 当前角色=阿蟑（未显式传归属，可能是后台自动任务）');
         expect(log.detail).not.toContain('调用点显式标记');
         expect(log.detail).toContain('与主动消息推送订阅及对话主 API 不是同一个接口');
     });
@@ -471,7 +471,7 @@ describe('SystemLog 组装与关键排障守卫', () => {
             durationMs: 8420,
             error: new TypeError('Load failed'),
             startedAtPerf: 200,
-            explicitMeta: { appName: '消息', charName: 'Sully', purpose: '聊天回复' },
+            explicitMeta: { appName: '消息', charName: '阿蟑', purpose: '聊天回复' },
             visibilityAtStart: 'visible',
             visibilityAtEnd: 'visible', // iOS 切回前台后才执行 catch
             backgroundedDuringRequest: true,
@@ -590,10 +590,10 @@ describe('SystemLog 组装与关键排障守卫', () => {
         const appLog = buildConsoleErrorSystemLog({
             message: '❌ [MemoryPalace] 后台处理异常: quota exceeded',
             caller,
-            ambientMeta: { appName: '消息', charName: 'Sully' },
+            ambientMeta: { appName: '消息', charName: '阿蟑' },
         });
         expect(appLog.source).toBe('应用报错 · 记忆宫殿');
-        expect(appLog.detail).toContain('当时前台状态: 界面=消息 · 当前角色=Sully');
+        expect(appLog.detail).toContain('当时前台状态: 界面=消息 · 当前角色=阿蟑');
 
         const exported = buildSystemLogsExportPayload([appLog]);
         expect(exported.count).toBe(1);
@@ -618,7 +618,7 @@ describe('SystemLog 组装与关键排障守卫', () => {
             message: `${longMsg} [object Object]`,
             stacks: safariStack,
             caller: minifiedCaller,
-            ambientMeta: { appName: '音乐', charName: 'Sully' },
+            ambientMeta: { appName: '音乐', charName: '阿蟑' },
         });
         expect(appLog.source).toBe('应用报错（当前界面：音乐）');
         expect(appLog.source).not.toContain('main-7bd7a3cf');

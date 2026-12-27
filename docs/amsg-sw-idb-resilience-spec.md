@@ -2,19 +2,19 @@
 
 目标与红线见 [主动消息 2.0 总纲](./amsg2-overview.md)。
 
-> ✅ **已实现并发版**：Gap 1（onclose + 事务级 InvalidStateError 重开兜底，dedupe / queue / multipart 库全覆盖）和 Gap 2（DELIVER ack 新增可选 `businessError` 字段，并把失败持久化到 dedupe 记录上，重复包也带 businessError）从 `@rei-standard/amsg-sw@2.3.0` 起提供。SullyOS 当前用 `@rei-standard/amsg-sw@2.4.0`、`amsg-shared@0.5.0-next.0`，`worker/sw-keep-alive.ts` 的 `SW_VERSION` 为 1.23.0。下文保留为设计记录。
+> ✅ **已实现并发版**：Gap 1（onclose + 事务级 InvalidStateError 重开兜底，dedupe / queue / multipart 库全覆盖）和 Gap 2（DELIVER ack 新增可选 `businessError` 字段，并把失败持久化到 dedupe 记录上，重复包也带 businessError）从 `@rei-standard/amsg-sw@2.3.0` 起提供。蟑蟑机 当前用 `@rei-standard/amsg-sw@2.4.0`、`amsg-shared@0.5.0-next.0`，`worker/sw-keep-alive.ts` 的 `SW_VERSION` 为 1.23.0。下文保留为设计记录。
 
 > 交接给 amsg-sw 包维护方。本文描述两个**包内**的 IndexedDB 韧性缺口，给出修复方案与验收标准。
-> SullyOS 侧的根因（主库连接风暴）已在 SullyOS 仓库自行修复（见文末「分工」），这里只列需要包升级才能解决的部分。
+> 蟑蟑机 侧的根因（主库连接风暴）已在 蟑蟑机 仓库自行修复（见文末「分工」），这里只列需要包升级才能解决的部分。
 >
-> 写这份 spec 时 SullyOS 锁的版本：`@rei-standard/amsg-sw@2.2.0`、`amsg-shared@0.2.0`。
+> 写这份 spec 时 蟑蟑机 锁的版本：`@rei-standard/amsg-sw@2.2.0`、`amsg-shared@0.2.0`。
 > 下面引用的行号均指 `amsg-sw@2.2.0` 的 `dist/index.mjs`（发布产物），供你对照包源码定位。
 
 ---
 
 ## 背景：现象与触发链
 
-SullyOS 是 local-first 应用，整个 origin 跑着多个 IndexedDB 库（应用主库 `AetherOS_Data`、`ActiveMsg` inbox、以及本包的 `rei-sw` dedupe/queue 库）。在高并发下，Chromium 底层 backing store 一旦报错（`Internal error opening backing store for indexedDB.open`），**可能强制关闭**该 origin 已打开的连接（这是结合「多个库同时报错」的现场得出的推断，不是单条日志能坐实的铁证；也不排除磁盘/配额/profile 损坏等其它诱因）。被强关的连接通常不会触发 `versionchange` 事件，而是触发 `close` 事件，之后对它发起事务会抛：
+蟑蟑机 是 local-first 应用，整个 origin 跑着多个 IndexedDB 库（应用主库 `AetherOS_Data`、`ActiveMsg` inbox、以及本包的 `rei-sw` dedupe/queue 库）。在高并发下，Chromium 底层 backing store 一旦报错（`Internal error opening backing store for indexedDB.open`），**可能强制关闭**该 origin 已打开的连接（这是结合「多个库同时报错」的现场得出的推断，不是单条日志能坐实的铁证；也不排除磁盘/配额/profile 损坏等其它诱因）。被强关的连接通常不会触发 `versionchange` 事件，而是触发 `close` 事件，之后对它发起事务会抛：
 
 ```
 InvalidStateError: Failed to execute 'transaction' on 'IDBDatabase': The database connection is closing
@@ -124,7 +124,7 @@ async function withDedupeStore(dedupe, mode, handler) {
 
 ---
 
-## Gap 2（建议修，SullyOS 不阻塞）：DELIVER ack 的 `ok:true` 不反映业务落库结果
+## Gap 2（建议修，蟑蟑机 不阻塞）：DELIVER ack 的 `ok:true` 不反映业务落库结果
 
 ### 现状
 
@@ -151,7 +151,7 @@ if (businessWork) await businessWork;   // :186 已经 catch 过, 永不 reject
 
 ### 影响评估
 
-- **对 SullyOS 不构成 bug**：SullyOS 客户端不信这个 ack——它把成功信号绑在业务侧自己 `postMessage` 的 `active-msg-received` 事件上（落库成功后才 fire），ack 的 `ok` 只用来区分超时文案。所以「ack 撒谎」在 SullyOS 这条链路上不会变成「假成功」。
+- **对 蟑蟑机 不构成 bug**：蟑蟑机 客户端不信这个 ack——它把成功信号绑在业务侧自己 `postMessage` 的 `active-msg-received` 事件上（落库成功后才 fire），ack 的 `ok` 只用来区分超时文案。所以「ack 撒谎」在 蟑蟑机 这条链路上不会变成「假成功」。
 - **对「信 ack = 业务已处理」的其它消费方是真坑**：这类消费方会把没落库的消息当成功。
 
 ### 建议（二选一，保持向后兼容）
@@ -188,6 +188,6 @@ if (businessWork) await businessWork;   // :186 已经 catch 过, 永不 reject
 | 侧 | 改什么 | 状态 |
 |----|--------|------|
 | **amsg-sw 包** | 本 spec 的 Gap 1（必修）、Gap 2（建议） | ✅ 已实现，随 2.3.0 发版 |
-| **SullyOS** | 主库 `utils/db.ts`、`utils/activeMsgStore.ts`、SW `worker/sw-keep-alive.ts` 的 IDB 连接全部改单例复用 + `onversionchange`/`onclose` 失效自愈 + `onblocked` 统一清缓存重试；另把 `apps/pixelHome/pixelHomeDb.ts`（之前自带一个裸开同一个 `AetherOS_Data` 的 `openDB`）并到共享单例。这是连接风暴的**根因**，消除后 backing store 不再被撑爆，Gap 1 的强关诱因基本消失，Gap 1 退化为「极少数其它原因强关」的兜底 | ✅ 已修 |
+| **蟑蟑机** | 主库 `utils/db.ts`、`utils/activeMsgStore.ts`、SW `worker/sw-keep-alive.ts` 的 IDB 连接全部改单例复用 + `onversionchange`/`onclose` 失效自愈 + `onblocked` 统一清缓存重试；另把 `apps/pixelHome/pixelHomeDb.ts`（之前自带一个裸开同一个 `AetherOS_Data` 的 `openDB`）并到共享单例。这是连接风暴的**根因**，消除后 backing store 不再被撑爆，Gap 1 的强关诱因基本消失，Gap 1 退化为「极少数其它原因强关」的兜底 | ✅ 已修 |
 
-**发版后 SullyOS 侧动作**：bump `package.json` 里 `@rei-standard/amsg-sw` 版本 → `pnpm install` → `pnpm run build:workers`（bundle 自动带上修好的包）→ bump `worker/sw-keep-alive.ts` 的 `SW_VERSION`（触发字节比较让浏览器重装 SW）。
+**发版后 蟑蟑机 侧动作**：bump `package.json` 里 `@rei-standard/amsg-sw` 版本 → `pnpm install` → `pnpm run build:workers`（bundle 自动带上修好的包）→ bump `worker/sw-keep-alive.ts` 的 `SW_VERSION`（触发字节比较让浏览器重装 SW）。

@@ -5,7 +5,7 @@ it('shows thoughts locally, offers without calling a model, and emits one reques
  vi.useFakeTimers();vi.setSystemTime(1000000);const host=document.createElement('div');document.body.append(host);const root=createRoot(host),clicked=vi.fn();let present=true;
  const records=[1,2,3].map(i=>({id:String(i),at:1000000,kind:'action',source:'local',actor:'character',text:'角色坐着看手机',roomId:'r',roomName:'客厅'}));
  const editor={getState:()=>({records,autonomy:true}),getHomeScene:()=>({roomId:'r',present,busy:false}),getCompanionSnapshot:()=>({ready:true}),getResidentAnchor:()=>({x:190,y:330,width:390,height:844})};
- try{act(()=>root.render(React.createElement(HomePresenceBubbles,{editor:editor as any,character:{id:'c',name:'Sully',scheduleFeatureEnabled:true,emotionConfig:{enabled:true},activeBuffs:[{emoji:'❤️'}]} as any,enabled:true,canInvite:true,onInitiative:clicked})));
+ try{act(()=>root.render(React.createElement(HomePresenceBubbles,{editor:editor as any,character:{id:'c',name:'阿蟑',scheduleFeatureEnabled:true,emotionConfig:{enabled:true},activeBuffs:[{emoji:'❤️'}]} as any,enabled:true,canInvite:true,onInitiative:clicked})));
  act(()=>vi.advanceTimersByTime(11000));expect(host.querySelector('img')?.getAttribute('src')).toContain('2764.svg');expect(clicked).not.toHaveBeenCalled();
  act(()=>vi.advanceTimersByTime(80000));expect(host.querySelector('button')).toBeTruthy();expect(clicked).not.toHaveBeenCalled();act(()=>host.querySelector('button')!.click());expect(clicked).toHaveBeenCalledOnce();act(()=>vi.advanceTimersByTime(1000));expect(host.querySelector('button')).toBeNull();present=false;act(()=>vi.advanceTimersByTime(500));expect(host.textContent).toBe('');
  }finally{act(()=>root.unmount());host.remove();vi.useRealTimers();}
@@ -14,7 +14,7 @@ it('keeps an invitation through other actions and panel changes until its close 
  vi.useFakeTimers();vi.setSystemTime(1000000);const host=document.createElement('div');document.body.append(host);const root=createRoot(host),clicked=vi.fn();let busy=false,enabled=true,present=true;
  const records=[1,2,3].map(i=>({id:String(i),at:1000000,kind:'action',source:'local',actor:'character',text:'走动',roomId:'r',roomName:'客厅'}));
  const editor={getState:()=>({records,autonomy:true}),getHomeScene:()=>({roomId:'r',present,busy}),getCompanionSnapshot:()=>({ready:!busy,speechReady:!busy}),getResidentAnchor:()=>({x:190,y:330,width:390,height:844})};
- const render=()=>root.render(React.createElement(HomePresenceBubbles,{editor:editor as any,character:{id:'c',name:'Sully'} as any,enabled,canInvite:true,onInitiative:clicked}));
+ const render=()=>root.render(React.createElement(HomePresenceBubbles,{editor:editor as any,character:{id:'c',name:'阿蟑'} as any,enabled,canInvite:true,onInitiative:clicked}));
  try{act(render);act(()=>vi.advanceTimersByTime(91000));expect(host.querySelector('.home-presence-invite')).toBeTruthy();busy=true;enabled=false;act(render);act(()=>vi.advanceTimersByTime(10000));expect(host.querySelector('.home-presence-invite')).toBeTruthy();present=false;act(()=>vi.advanceTimersByTime(500));expect(host.textContent).toBe('');present=true;act(()=>vi.advanceTimersByTime(500));expect(host.querySelector('.home-presence-invite')).toBeTruthy();act(()=>host.querySelector<HTMLButtonElement>('.home-presence-dismiss')!.click());expect(clicked).not.toHaveBeenCalled();act(()=>vi.advanceTimersByTime(500));expect(host.querySelector('.home-presence-invite')).toBeNull();}finally{act(()=>root.unmount());host.remove();vi.useRealTimers();}
 });
 

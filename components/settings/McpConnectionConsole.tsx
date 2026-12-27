@@ -65,7 +65,7 @@ const formatTestTime = (timestamp?: number): string => {
 };
 
 /**
- * SullyOS 的通用 MCP 入口。
+ * 蟑蟑机 的通用 MCP 入口。
  *
  * 不做服务商模板或关系预设；配置顺序固定为
  * 端点 → 凭据 → 代理 → 适用聊天 → 实际连接测试。

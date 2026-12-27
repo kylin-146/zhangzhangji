@@ -52,14 +52,14 @@ try {
         await page.getByRole('checkbox', { name: '我已阅读作者的使用规范' }).check();
         await page.getByRole('button', { name: '领取装扮', exact: true }).click();
         await page.locator(`[data-applied-code="${code}"]`).waitFor({ timeout: 60000 });
-        await page.evaluate(() => document.fonts.load('700 16px "Sully Subtitle Rounded"', '今天去海边散步'));
+        await page.evaluate(() => document.fonts.load('700 16px "阿蟑Subtitle Rounded"', '今天去海边散步'));
         const runs = [];
         for (const width of [390, 320]) {
             await page.setViewportSize({ width, height: width === 390 ? 844 : 740 });
             for (const colorScheme of ['light', 'dark']) {
                 await page.emulateMedia({ colorScheme });
                 const metrics = await anchors();
-                assert(metrics.family.includes('Sully Subtitle Rounded'));
+                assert(metrics.family.includes('阿蟑Subtitle Rounded'));
                 assert.equal(metrics.color, 'rgb(255, 255, 255)');
                 assert.equal(metrics.pointerEvents, 'none');
                 if (metrics.scrollWidth > width + 1) {

@@ -322,7 +322,7 @@ export const callMcpTool = async (
         try { argsPreview = JSON.stringify(args, null, 2).slice(0, 600); }
         catch { argsPreview = String(args).slice(0, 600); }
         const approved = window.confirm(
-            `Sully 想通过「${server.name || '未命名服务器'}」调用 ${tool?.title || toolName}。\n\n` +
+            `阿蟑想通过「${server.name || '未命名服务器'}」调用 ${tool?.title || toolName}。\n\n` +
             `${argsPreview || '这次调用没有参数。'}\n\n允许这一次吗？`,
         );
         if (!approved) return { success: false, error: '用户拒绝了这次 MCP 调用。' };

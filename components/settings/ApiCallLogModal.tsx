@@ -442,7 +442,7 @@ async function downloadCaptureTxt(capture: ApiRequestCapture, content: string): 
     const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
     await shareOrDownloadFile({
         content: `\uFEFF${content}`,
-        fileName: `SullyOS-LLM本次发送统计-${stamp}.txt`,
+        fileName: `蟑蟑机-LLM本次发送统计-${stamp}.txt`,
         mimeType: 'text/plain;charset=utf-8',
         shareTitle: '蟑蟑机 LLM 本次发送统计',
     });

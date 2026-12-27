@@ -101,10 +101,10 @@ export function FeedbackInvitationDialog({ onClose }: { onClose: () => void }) {
                         </div>
                         <p className="sully-repo-closing">蟑蟑机是免费项目。你愿意分享的每一份真实 repo，都是让我继续更新的一点动力。</p>
                         {/* iOS 包不带打赏入口：打赏须走应用内购买（docs/ios-package.md）。 */}
-                        {packageHas('tipping') && <section className="sully-repo-support" aria-label="打赏 Sully">
-                            <h3>也可以打赏 Sully</h3>
+                        {packageHas('tipping') && <section className="sully-repo-support" aria-label="打赏阿蟑">
+                            <h3>也可以打赏阿蟑</h3>
                             <p>用于项目的更新与维护。按心意与余力，完全自愿，不影响正常使用。</p>
-                            <img src={wechatCode} alt="Sully 的微信赞赏码" width="168" height="168" loading="lazy" />
+                            <img src={wechatCode} alt="阿蟑的微信赞赏码" width="168" height="168" loading="lazy" />
                             <span>长按保存图片，用微信扫一扫</span>
                         </section>}
                     </div>

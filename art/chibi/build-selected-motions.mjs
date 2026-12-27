@@ -59,7 +59,7 @@ for(const selected of selection){
 }
 fs.copyFileSync('output/social-motion-intake/Hanami/vrma/NOTICE.md',`${output}/Hanami-NOTICE.md`);
 fs.copyFileSync('output/social-motion-intake/CMU/README-license.txt',`${output}/CMU-LICENSE.txt`);
-fs.writeFileSync(`${output}/CREDITS.md`,'# Selected home motions\n\nCMU motion capture: Carnegie Mellon University, converted by cgspeed. See CMU-LICENSE.txt.\n\nHanami conversions: Overte / High Fidelity / Vircadia (Apache-2.0), Microsoft Rocketbox (MIT); see the complete Hanami-NOTICE.md.\n\nSullyOS modifications: 30 fps resampling, rest-space retargeting, paired root trajectories and runtime contact adjustment. Source URLs and SHA256 are in manifest.json.\n');
+fs.writeFileSync(`${output}/CREDITS.md`,'# Selected home motions\n\nCMU motion capture: Carnegie Mellon University, converted by cgspeed. See CMU-LICENSE.txt.\n\nHanami conversions: Overte / High Fidelity / Vircadia (Apache-2.0), Microsoft Rocketbox (MIT); see the complete Hanami-NOTICE.md.\n\n蟑蟑机 modifications: 30 fps resampling, rest-space retargeting, paired root trajectories and runtime contact adjustment. Source URLs and SHA256 are in manifest.json.\n');
 // Keep project-authored interactions when rebuilding the imported motion selection.
 entries.unshift(...JSON.parse(fs.readFileSync('apps/room3d/chibi/selectedMotionCatalog.json','utf8')).filter(e=>['home-hug','home-princess-carry','home-princess-carried'].includes(e.id)));
 fs.writeFileSync(`${output}/manifest.json`,JSON.stringify({version:1,entries},null,2)+'\n');

@@ -16,7 +16,7 @@ export function stampBeautyCss(css:string,meta:CssAttribution){
  const clean={name:meta.name.slice(0,80),credit:meta.credit.trim().slice(0,60),category:meta.category,allowRemix:meta.allowRemix,allowRedistribute:meta.allowRedistribute,...(readingPreset?{readingPreset}:{})};
  if(!clean.credit)throw Error('请先填写分享署名');
  const visible=clean.credit.replace(/[\r\n]/g,' ').replace(/\*\//g,'＊／');
- return `/* SULLY-BEAUTY-V1 ${encodeURIComponent(JSON.stringify(clean))} */\n/* SullyOS · 作者：${visible} */\n${css.replace(marker,'').replace(/\/\* SullyOS · 作者：[^\n]*?\*\/\s*/,'').trim()}`;
+ return `/* SULLY-BEAUTY-V1 ${encodeURIComponent(JSON.stringify(clean))} */\n/* 蟑蟑机 · 作者：${visible} */\n${css.replace(marker,'').replace(/\/\* 蟑蟑机 · 作者：[^\n]*?\*\/\s*/,'').trim()}`;
 }
 /** CSS may start with an attribute selector; only successfully parsed JSON is a package. */
 export function isCssImportCandidate(text:string){
@@ -24,7 +24,7 @@ export function isCssImportCandidate(text:string){
  try{JSON.parse(source);return false;}catch{return true;}
 }
 export function cssImportPreset(css:string,name:string,fallbackCategory:DecorationWorkshop='whitebox'):{preset:DecorationPreset;origin:DecorationOrigin|null}{
- const meta=readCssAttribution(css);const text=css.replace(marker,'').replace(/\/\* SullyOS · 作者：[^\n]*?\*\/\s*/,'').trim();
+ const meta=readCssAttribution(css);const text=css.replace(marker,'').replace(/\/\* 蟑蟑机 · 作者：[^\n]*?\*\/\s*/,'').trim();
  if(!isCssImportCandidate(text))throw Error('这里仅接收 CSS，请通过文件导入装扮包');
  const checked=parseDecorationText(text,name);
  if(checked.parts.css===undefined)throw Error('这里仅接收 CSS，请通过文件导入装扮包');

@@ -1865,7 +1865,7 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
           <ApiSecretInput
             value={config.relayToken || ''}
             onApply={next => void saveRelayToken(next)}
-            placeholder="在 SullyOS 的 Discord 群里发 /中转令牌 领取"
+            placeholder="在 蟑蟑机 的 Discord 群里发 /中转令牌 领取"
             className="w-full bg-white border border-slate-200 rounded-2xl px-4 py-3 text-xs font-mono"
           />
           {!isRelayTokenWellFormed(config.relayToken) ? (
@@ -2242,7 +2242,7 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
                   <p className="text-xs leading-relaxed text-slate-500">
                     {IS_IOS_PACKAGE ? '通过手机上的第三方推送 App 转发系统级通知。打开 App 时会自动从云端收件箱拉取完整角色消息。' : <>
                     通过手机上的第三方推送 App 转发系统级通知，可绕过老版本 iOS 不支持网页推送（Web Push）的限制，
-                    也不受 Google 推送服务器在国内网络波动的影响。打开 SullyOS 时会自动从云端收件箱拉取完整角色消息。</>}
+                    也不受 Google 推送服务器在国内网络波动的影响。打开 蟑蟑机 时会自动从云端收件箱拉取完整角色消息。</>}
                   </p>
 
                   {!nativeApp && <div className="space-y-1.5">
@@ -2890,7 +2890,7 @@ const ActiveMsgGlobalSettingsModal: React.FC<ActiveMsgGlobalSettingsModalProps> 
         <ul className="list-disc pl-4 space-y-2.5 text-[15px] leading-relaxed font-medium text-slate-700">
           <li>请求会先到<strong className="font-bold text-slate-900">维护者在美国的中转服务器</strong>，再转给你的 Worker。</li>
           <li>中转要在中间解开加密，<strong className="font-bold text-slate-900">技术上看得到经过的全部内容</strong>：聊天消息、提示词、API Key 和后端密钥。中转<strong className="font-bold text-slate-900">不保存这些内容</strong>，也不会把你的 IP 转给 Worker。</li>
-          <li>要先在 SullyOS 的 Discord 群里，用<strong className="font-bold text-slate-900">已验证的账号</strong>发 /中转令牌 领一个令牌。中转<strong className="font-bold text-slate-900">只按账号、按天记流量和请求次数</strong>，保存 90 天，你随时能查。令牌 30 天不用会失效，也可以随时重领。</li>
+          <li>要先在 蟑蟑机 的 Discord 群里，用<strong className="font-bold text-slate-900">已验证的账号</strong>发 /中转令牌 领一个令牌。中转<strong className="font-bold text-slate-900">只按账号、按天记流量和请求次数</strong>，保存 90 天，你随时能查。令牌 30 天不用会失效，也可以随时重领。</li>
           <li>这是<strong className="font-bold text-slate-900">维护者自费搭的</strong>，不保证一直能用，但会尽力维护。连不上的时候，关掉开关就恢复直连。</li>
           <li className="text-red-600 marker:text-red-600"><strong className="font-bold">中转只允许正常主动消息使用。恶意滥用 Worker 会被禁止使用中转，严重的会被移出社区！</strong></li>
           <li>介意的话请别打开，可以看 Worker 地址下面的直连教程。</li>

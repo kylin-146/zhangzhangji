@@ -183,7 +183,7 @@ export default function SupportReport({ onClose, ...owners }: FigureOwners & { o
                         <div><i lang="en">With love,</i>
                             <h2 tabIndex={-1} ref={heading} id="feeding-letter-title">致十一月<br />投喂过的你</h2>
                         </div>
-                        <img src={cat} alt="Sully 黑猫把一颗粉色爱心抱在怀里" />
+                        <img src={cat} alt="阿蟑黑猫把一颗粉色爱心抱在怀里" />
                     </div>
                     <div className="feeding-letter-note">
                         <p>有时候翻到一句「给猫猫加餐」，我们会在屏幕这头偷偷笑很久。也有的小鱼干安安静静，什么话都没留。猫儿都收到啦。</p>
@@ -191,7 +191,7 @@ export default function SupportReport({ onClose, ...owners }: FigureOwners & { o
                         <p>谢谢在 DC 答疑区贴截图、一起试办法的你。这个月的好多改动，就从这样一个帖子开始。</p>
                         <NovemberJournal />
                         <p>这一页给你留了位置。等你找到自己的名字，就挑几个喜欢的小家伙，拍张合照带回家吧。</p>
-                        <p className="feeding-letter-sign">用爪爪按个印，Sully 猫儿 <span aria-hidden="true">♥</span></p>
+                        <p className="feeding-letter-sign">用爪爪按个印，阿蟑猫儿 <span aria-hidden="true">♥</span></p>
                     </div>
                 </section>}
                 {searching ? <ReceiptLookupForm byMemo={searchMode === 'memo'} onChangeMethod={() => openSearch(searchMode === 'memo' ? 'time' : 'memo')}

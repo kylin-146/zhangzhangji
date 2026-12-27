@@ -33,7 +33,7 @@ export const GroupPacketCard = ({ msg, nameOf, onOpen }: {
                 <img src={redPacketIcon} alt="" className="h-8 w-8 shrink-0 object-contain" />
                 <div className="z-10">
                     <div className="font-bold text-sm tracking-wide">红包 / 转账</div>
-                    <div className="text-[10px] opacity-90">{meta?.packetReceipt ? 'Sully Pay' : ((meta as { amount?: number | string } | undefined)?.amount != null ? `¥${(meta as { amount?: number | string }).amount}` : 'Sully Pay')}</div>
+                    <div className="text-[10px] opacity-90">{meta?.packetReceipt ? '阿蟑Pay' : ((meta as { amount?: number | string } | undefined)?.amount != null ? `¥${(meta as { amount?: number | string }).amount}` : '阿蟑Pay')}</div>
                 </div>
             </div>
         );

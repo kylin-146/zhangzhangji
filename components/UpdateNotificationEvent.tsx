@@ -71,7 +71,7 @@ const HelpStickersAnnouncement: React.FC<UpdatePopupProps> = ({ onExit }) => {
     return <HelpStickersUpdatePopup onDone={onExit} onVisit={() => {
         appShortcutLaunch.request({ appId: AppID.FAQ, entryId: SULLY_HELP_DESK_ID });
         openApp(AppID.FAQ);
-        trackEvent('打开 Sully-11', { 入口: '更新提醒' });
+        trackEvent('打开阿蟑-11', { 入口: '更新提醒' });
         onExit();
     }} />;
 };

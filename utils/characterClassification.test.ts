@@ -7,7 +7,7 @@ const read = (relative: string) => readFileSync(path.resolve(__dirname, relative
 
 describe('神经链接 角色 / NPC 归类', () => {
     const characters = [
-        { id: 'sully', name: 'Sully' },
+        { id: 'sully', name: '阿蟑' },
         { id: 'npc-a', name: '路人甲', isNpc: true },
         { id: 'legacy-npc', name: '旧数据', isNpc: false },
         { id: 'npc-b', name: '路人乙', isNpc: true },

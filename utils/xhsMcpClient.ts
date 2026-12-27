@@ -590,7 +590,7 @@ const describeXhsConnectFailure = (e: any, serverUrl: string): string => {
         case 'offline':
             return '当前处于离线状态，请检查网络或梯子是否掉线。';
         case 'mixed-content':
-            return `SullyOS 跑在 https 上，不能连 http 地址（${host}）。请把服务地址改成 https://，或用本地 http 打开 SullyOS。`;
+            return `蟑蟑机 跑在 https 上，不能连 http 地址（${host}）。请把服务地址改成 https://，或用本地 http 打开 蟑蟑机。`;
         case 'bad-url':
             return `服务器地址不是合法 URL：${serverUrl}。检查有没有漏掉 https://、多了空格或用了中文标点。`;
         case 'blocked':

@@ -80,8 +80,8 @@ const faviconHrefs = () => faviconLinks().map(l => l.getAttribute('href'));
 const manifestHref = () => document.querySelector('link[rel="manifest"]')?.getAttribute('href') ?? null;
 
 const SAMPLE_MANIFEST = {
-  short_name: 'SullyOS',
-  name: 'SullyOS',
+  short_name: '蟑蟑机',
+  name: '蟑蟑机',
   display: 'standalone' as const,
   theme_color: '#0f1115',
   background_color: '#0f1115',

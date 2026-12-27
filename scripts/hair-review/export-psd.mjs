@@ -115,7 +115,7 @@ async function exportLayers({record,presets,defaultEdits,scale,topMargin}){
   };
   const nameOf=id=>{
     const item=items.find(i=>i.id===id);
-    const name=id.endsWith('_sully')?'Sully 专属':hairName(item || {id,categoryKey:id.split('_')[0],name:id});
+    const name=id.endsWith('_sully')?'阿蟑专属':hairName(item || {id,categoryKey:id.split('_')[0],name:id});
     return (/^back1_0/.test(id)?'旧版':'')+name+'  '+id;
   };
   const model=(after,edits={},preview={})=>{

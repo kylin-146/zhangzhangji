@@ -1,9 +1,9 @@
 /**
  * 见面离开提醒：见面对话中途走开超过设定时长，角色在私聊里找对方一次（见 docs/date-leave-reminder.md）。
  *   - 云端：开着主动消息 2.0 且连着 Worker 的角色。人在见面对话里时就备好一条到点必发的任务，
- *     worker 按「见面中」租约把它一路往后推，人一走开（不论在 SullyOS 里走开还是切出去）
+ *     worker 按「见面中」租约把它一路往后推，人一走开（不论在 蟑蟑机 里走开还是切出去）
  *     租约不再续，到点就发。走开那一刻不用发请求，切到后台后脚本被冻住也不影响。
- *   - 本地：其余角色。在 SullyOS 里走开时开始计时，页面一隐藏就作废，不补发。
+ *   - 本地：其余角色。在 蟑蟑机 里走开时开始计时，页面一隐藏就作废，不补发。
  * 同一个角色的操作按调用顺序串行执行：刚备好就撤掉时，撤掉不会抢在新建前面跑完。
  */
 import type { APIConfig, ActiveMsg2TaskRecord, CharacterProfile, GroupProfile, RealtimeConfig, UserProfile } from '../types';
@@ -68,7 +68,7 @@ const hookVisibility = () => {
   if (visibilityHooked || typeof document === 'undefined') return;
   visibilityHooked = true;
   document.addEventListener('visibilitychange', () => {
-    // 没开 2.0 的角色只在页面开着时提醒：切出 SullyOS 就不再计时，回来也不补。
+    // 没开 2.0 的角色只在页面开着时提醒：切出 蟑蟑机 就不再计时，回来也不补。
     if (document.visibilityState === 'hidden') [...localTimers.keys()].forEach(clearLocal);
   });
 };
@@ -127,7 +127,7 @@ export const armDateLeaveReminder = (deps: DateLeaveDeps): Promise<void> => {
   });
 };
 
-/** 在 SullyOS 里走开（见面被挂起）时调用。云端那条已经备好了，这里只管本地计时。 */
+/** 在 蟑蟑机 里走开（见面被挂起）时调用。云端那条已经备好了，这里只管本地计时。 */
 export const startLocalDateLeaveTimer = (deps: DateLeaveDeps, leftAt = Date.now()): Promise<void> => {
   const { char } = deps;
   if (!char.dateLeaveReminder?.enabled) return Promise.resolve();
@@ -191,7 +191,7 @@ const fireLocal = async (deps: DateLeaveDeps, leftAt: number) => {
     purpose: '见面离开提醒',
     meta: { dateLeaveReminder: true },
     place: text => [{ text: text.trim(), at: Date.now() }],
-    // 生成期间回到了见面、开了口、或者切出了 SullyOS，都作废。
+    // 生成期间回到了见面、开了口、或者切出了 蟑蟑机，都作废。
     stillWanted: async () => (presentAt.get(char.id) ?? 0) <= leftAt
       && document.visibilityState === 'visible' && !await spokeSince(char.id, leftAt),
   });

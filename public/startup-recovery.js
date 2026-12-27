@@ -123,7 +123,7 @@
     try { return !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios'); } catch (_) { return false; }
   }
   function diagnostics() {
-    return 'SullyOS 启动诊断\n构建：' + build + '\n页面：' + location.origin + location.pathname +
+    return '蟑蟑机 启动诊断\n构建：' + build + '\n页面：' + location.origin + location.pathname +
       '\n浏览器：' + navigator.userAgent + '\n网络：' + (navigator.onLine === false ? '离线' : '在线') +
       '\n本页报错：' + (lastError || (blank() ? '暂未捕获到错误' : '未捕获到启动错误，页面已有内容')) + historyReport();
   }

@@ -20,8 +20,8 @@ const MAX_AGE = 30 * 24 * 60 * 60 * 1000;
 // A resource used after this long is refreshed in the background: external ones are downloaded
 // again, local ones only have their last-use time renewed.
 const REFRESH_MS = 24 * 60 * 60 * 1000;
-const SIZE_HEADER = 'X-Sully-Cache-Bytes';
-const SAVED_HEADER = 'X-Sully-Cache-Saved';
+const SIZE_HEADER = 'X-阿蟑-Cache-Bytes';
+const SAVED_HEADER = 'X-阿蟑-Cache-Saved';
 const immutablePath = (path: string) => /^assets\/build\/[^/]+-[\w-]{8,}\.[\w]+$/.test(path);
 
 export function isPublicExternalAsset(url: URL): boolean {

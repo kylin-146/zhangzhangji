@@ -1,4 +1,4 @@
-// SullyOS 自定义 App 举报转发：收举报 → 限速 → 转给 Discord 私密频道的 webhook。
+// 蟑蟑机 自定义 App 举报转发：收举报 → 限速 → 转给 Discord 私密频道的 webhook。
 // 说明见 docs/data-flows.md「自定义 App 举报」，客户端在 utils/customApps/report.ts。
 // 不存任何东西、不写日志。来源 IP 只拿来限速，不进转发内容。请求里的文字一律当不可信输入。
 
@@ -167,7 +167,7 @@ export function buildEmbed(meta: ReportMeta, attachments: { content: AttachmentS
         color: 0xe5484d,
         fields,
         // 页脚不渲染 Markdown，原样放
-        footer: { text: clip(`SullyOS ${client.version} · ${client.build}`, 2048) },
+        footer: { text: clip(`蟑蟑机 ${client.version} · ${client.build}`, 2048) },
     };
 }
 

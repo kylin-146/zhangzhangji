@@ -10,7 +10,7 @@ import {
     toggleFanworkRealmFollow, toggleFanworkSaved, toggleFanworkSocialLike, recordFanworkHistory,
 } from './fanworksCommunity';
 
-const character = { key: 'character:sully', name: 'Sully', avatar: '🦋' };
+const character = { key: 'character:sully', name: '阿蟑', avatar: '🦋' };
 const random = () => 0.37;
 
 beforeAll(async () => {

@@ -1,4 +1,4 @@
-/* Original Sully artwork; the approved paper/charm design is CSS only. */
+/* Original阿蟑artwork; the approved paper/charm design is CSS only. */
 .sully-support{--cream:#faf8f4;--blue:#bdd1e0;--ink:#393637;color:var(--ink);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-size:14px;font-weight:400;line-height:1.5;font-synthesis:none;container:sully-support / inline-size;color-scheme:light}
 .sully-support *{box-sizing:border-box}
 .sully-support button,.sully-support a{-webkit-tap-highlight-color:transparent}

@@ -153,7 +153,7 @@ C 通讯录中的 B → C 对 B：状态、好感（没有则未知）
 
 下列玩法是本项目的设计转译，游戏参考不代表可以直接复用其系统或素材。
 
-| 参考 | 借鉴的组织方式 | SullyOS 玩法 | 边界 |
+| 参考 | 借鉴的组织方式 | 蟑蟑机 玩法 | 边界 |
 | --- | --- | --- | --- |
 | [模拟人生 Get Together](https://www.ea.com/ea-studios/motive/news/get-together-clubs) | 聚会有偏好活动、禁止活动和聚会地点 | 兴趣小组设置“喜欢聊天与咖啡”“读书时少打扰”，影响本地候选和谈话题材 | 聚会规则不覆盖角色人设、房屋权限或用户操作 |
 | [Tomodachi Life](https://www.nintendo.com/au/games/nintendo-switch/tomodachi-life-living-the-dream/) | 相识后自主来往，关系中出现争执与意外组合，玩家可给建议 | 评论里抬杠、聚会中围观、散场后不同视角复盘；用户能劝架或提出新话题 | 不强制恋爱关系，不让“有戏剧性”成为每次必须吵架的指标 |

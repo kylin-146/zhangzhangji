@@ -2128,7 +2128,7 @@ export const useChatAI = ({
 
             // 3.6b MCP 掉格式容错（第二层, 对标见面观测协议的两层容错）:
             //     不支持 function calling 的模型会把工具调用写成正文文字, 如
-            //     ask_question("SullyOS") / ask_question: SullyOS。这里检测出来
+            //     ask_question("蟑蟑机") / ask_question: 蟑蟑机。这里检测出来
             //     系统代为执行, 把结果喂回去让角色重新组织语言, 用户就看不到乱码了。
             //     连续调用指纹防止模型复读同一调用导致副作用工具重复执行；中间若有别的
             //     动作，则允许用同参重新查询已经变化的状态。

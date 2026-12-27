@@ -4,7 +4,7 @@ export function portraitFailed(){
   if(embedded())parent.postMessage({type:'vector_pet_portrait_failed'},location.origin);
 }
 
-// The standalone editor downloads directly. Inside SullyOS only the host
+// The standalone editor downloads directly. Inside 蟑蟑机 only the host
 // has access to Capacitor and knows whether the share sheet was cancelled.
 export async function exportStudioFile(kind,blob,fileName){
   if(!embedded()){

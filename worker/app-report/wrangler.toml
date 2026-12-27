@@ -1,4 +1,4 @@
-# SullyOS 自定义 App 举报转发：收举报 → 限速 → 转给 Discord 私密频道的 webhook。说明见 docs/data-flows.md「自定义 App 举报」。
+# 蟑蟑机 自定义 App 举报转发：收举报 → 限速 → 转给 Discord 私密频道的 webhook。说明见 docs/data-flows.md「自定义 App 举报」。
 #
 # 部署在单独的 Cloudflare 账号上（不是 friedsully.com 那个），域名 report.yukine.cc 要已经托管在这个账号里。
 # 部署步骤（在 worker/app-report/ 目录下）：

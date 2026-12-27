@@ -99,7 +99,7 @@ describe('bankPatisseriePsd & patisserie pack integrity', () => {
         expect(resolvePatisserieAssetUrl('bank/patisserie/cake/cake_s01_p00.png')).toMatch(/\/bank\/patisserie\/cake\/cake_s01_p00\.png$/);
     });
 
-    it('drink category includes unified gentle curve swirls & stirrer sticks, coffee includes Sully black cat mug, and no slot has duplicate item names', () => {
+    it('drink category includes unified gentle curve swirls & stirrer sticks, coffee includes阿蟑black cat mug, and no slot has duplicate item names', () => {
         for (const catKey of ['cake', 'drink', 'coffee'] as const) {
             for (const slot of manifest.categories[catKey].slots) {
                 const names = slot.items.map(i => i.name);
@@ -151,7 +151,7 @@ describe('bankPatisseriePsd & patisserie pack integrity', () => {
                 React.createElement(BankPatisserieStudio, {
                     shopState: {
                         actionPoints: 100,
-                        shopName: 'Sully甜品屋',
+                        shopName: '阿蟑甜品屋',
                         shopLevel: 1,
                         appeal: 100,
                         background: '',

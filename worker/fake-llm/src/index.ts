@@ -1,4 +1,4 @@
-// SullyOS 假模型：OpenAI 兼容的 chat completions，不请求任何真实模型。
+// 蟑蟑机 假模型：OpenAI 兼容的 chat completions，不请求任何真实模型。
 // 用法、场景清单、各链路读哪个 API 槽位见 docs/fake-llm.md。
 //
 // 这一层只管 HTTP：路由、CORS、把 plan 按时间吐成 JSON 或 SSE。

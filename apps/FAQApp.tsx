@@ -369,9 +369,9 @@ const FAQApp: React.FC = () => {
                         >
                             更新日志
                         </button>
-                        <button onClick={() => { if (tab !== 'support') trackEvent('打开 Sully-11', { 入口: '使用帮助' }); setTab('support'); }} aria-pressed={tab === 'support'}
+                        <button onClick={() => { if (tab !== 'support') trackEvent('打开阿蟑-11', { 入口: '使用帮助' }); setTab('support'); }} aria-pressed={tab === 'support'}
                             className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${tab === 'support' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 active:scale-95'}`}>
-                            问 Sully-11
+                            问阿蟑-11
                         </button>
                     </div>
                 </div>

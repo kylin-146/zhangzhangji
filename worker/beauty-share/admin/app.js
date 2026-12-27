@@ -109,7 +109,7 @@ async function exportCards(items) {
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) { preview.remove(); throw Error('卡片生成失败，请重试'); }
     const save = element('button', canvases.length === 1 ? '保存 PNG 卡片' : `保存第 ${index + 1} 页`, preview);
-    save.className = 'primary'; save.onclick = () => downloadBlob(blob, `Sully-Repo-${items[0].id.slice(0,8)}-${index + 1}.png`);
+    save.className = 'primary'; save.onclick = () => downloadBlob(blob, `阿蟑-Repo-${items[0].id.slice(0,8)}-${index + 1}.png`);
     preview.append(canvas);
   }
   preview.showModal();

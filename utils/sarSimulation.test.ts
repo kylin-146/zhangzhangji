@@ -160,7 +160,7 @@ describe('SAR 推演与备份状态', () => {
 
     it('铸造提示同时生成 Char 异格与 User 面具，并禁止调用现实事件记忆', () => {
         const text = buildSARIdentityForgeRequest(
-            { name: 'Sully' },
+            { name: '阿蟑' },
             { id: 'variant-01', pool: 'variant', title: '未曾被你改变', group: '关系偏移', summary: '摘要', accent: 'blue', sigil: 'compass', memory: '导演层记忆' },
             { id: 'story-01', pool: 'story', title: '敌对阵营', group: '阵营与冲突', summary: '摘要', accent: 'red', sigil: 'chain', memory: '导演层记忆' },
         );

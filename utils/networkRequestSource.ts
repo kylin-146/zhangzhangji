@@ -1350,7 +1350,7 @@ export const extractCallerHint = (
 
         // 剥掉协议域名与 Vite 时间戳参数，如 https://x.io/SullyOS/utils/foo.ts?t=123:45:6 -> utils/foo.ts:45:6
         const cleanedLoc = loc
-            .replace(/^https?:\/\/[^/]+\/(?:canary\/|SullyOS\/)?/i, '')
+            .replace(/^https?:\/\/[^/]+\/(?:canary\/|蟑蟑机\/)?/i, '')
             .replace(/\?[^:)]+(?=:\d+)/g, '');
 
         if (!cleanedLoc || SKIP_CALLER_FRAME_RE.test(fnName) || SKIP_CALLER_FRAME_RE.test(cleanedLoc)) continue;

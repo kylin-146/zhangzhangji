@@ -60,7 +60,7 @@ export const isLike520EventAvailable = (): boolean => {
 
 /**
  * 520 弹窗默认进入的角色：
- *   1) 优先选 Sully（如果还在）
+ *   1) 优先选阿蟑（如果还在）
  *   2) 否则选**和 user 聊得最频繁的角色**（消息数最多）
  *   3) 都没有时退回第一个角色（或空）
  */
@@ -68,7 +68,7 @@ export async function pickDefaultLike520Char(characters: CharacterProfile[]): Pr
     if (!characters || characters.length === 0) return '';
     const sully = characters.find(c => (c.name || '').toLowerCase().includes('sully'));
     if (sully) return sully.id;
-    // 没有 Sully —— 数每个角色的消息条数，挑最多的那个
+    // 没有阿蟑—— 数每个角色的消息条数，挑最多的那个
     try {
         const counts = await Promise.all(characters.map(async c => {
             try {
@@ -113,7 +113,7 @@ const TUCAO_OPTIONS: { key: Like520TucaoKey; label: string }[] = [
 ];
 
 // ============================================================
-// Sully 识别（专属预设）
+//阿蟑识别（专属预设）
 // ============================================================
 
 export const isSullyChar = (char: CharacterProfile): boolean => {
@@ -3663,7 +3663,7 @@ export const Like520Controller: React.FC<Like520ControllerProps> = ({ onClose, i
         try { localStorage.setItem(LIKE520_DISMISSED_KEY, '1'); } catch { /* ignore */ }
     };
 
-    // popup 一打开就预选一个角色：优先 Sully，没有 Sully 选聊得最频繁的那个
+    // popup 一打开就预选一个角色：优先阿蟑，没有阿蟑选聊得最频繁的那个
     useEffect(() => {
         if (stage !== 'popup' || initialCharId) return;
         let cancelled = false;
@@ -3696,7 +3696,7 @@ export const Like520Controller: React.FC<Like520ControllerProps> = ({ onClose, i
     if (stage === 'popup') {
         const charName = defaultChar?.name || (characters.length === 0 ? '' : '...');
         const popupHeading = defaultChar
-            ? (isSullyDefault ? 'Sully 好像有事找你？' : `${charName} 好像有事找你？`)
+            ? (isSullyDefault ? '阿蟑好像有事找你？' : `${charName} 好像有事找你？`)
             : '特别活动';
         const popupBody = defaultChar
             ? (isSullyDefault

@@ -145,7 +145,7 @@ const StatusBar: React.FC = () => {
 
   return (
     <>
-      {/* safe-area-B 解法：iOS 全屏 PWA 下系统状态栏（真实时间/电量）删不掉，隐掉 SullyOS 自己这条避免双显。
+      {/* safe-area-B 解法：iOS 全屏 PWA 下系统状态栏（真实时间/电量）删不掉，隐掉 蟑蟑机 自己这条避免双显。
          非 iOS standalone（安卓/桌面浏览器无系统状态栏）仍渲染，作为虚拟手机自己的状态栏。 */}
       {!hideOsStatusBar && (
       <div

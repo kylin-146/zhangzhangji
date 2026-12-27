@@ -27,7 +27,7 @@ export function setGuideStep(step: number | 'done') {
     localStorage.setItem(GUIDE_KEY, String(step));
     window.dispatchEvent(new Event(event));
 }
-// Called only after a successful DB read, before inserting the built-in Sully.
+// Called only after a successful DB read, before inserting the built-in阿蟑.
 export function initializeFirstUseGuide(characterCount: number) {
     try {
         if (localStorage.getItem(GUIDE_KEY) === null) {

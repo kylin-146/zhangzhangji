@@ -44,14 +44,14 @@ it('grants the handoff prompt only to the builtin private chat, including existi
     expect(builtin).toContain('自定义人设');
     expect(builtin).toContain('一户一只');
     expect(builtin).toContain('11 号是你的同事，是另一只猫');
-    expect(builtin).toContain('Sully-08 在 Discord（DC）陪大家玩');
-    expect(builtin).toContain('Sully-09 负责维护社区');
-    expect(builtin).toContain('Sully-10 是看大门的社区答题猫');
+    expect(builtin).toContain('阿蟑-08 在 Discord（DC）陪大家玩');
+    expect(builtin).toContain('阿蟑-09 负责维护社区');
+    expect(builtin).toContain('阿蟑-10 是看大门的社区答题猫');
     expect(builtin).toContain('手抓蟑蟑机');
     expect(builtin).toContain('可能需要蟑蟑机答疑');
     expect(builtin).toContain('[[find11]]');
     expect(builtin).not.toContain('[[find]]');
-    const namesake = (await build('user-created', 'Sully')).stable;
+    const namesake = (await build('user-created', '阿蟑')).stable;
     expect(namesake).not.toContain('[[find11]]');
     expect(namesake).not.toContain('11 号是你的同事');
 });
@@ -62,7 +62,7 @@ it.each([
     '[[find11', '[[ f i\nn d 1\n1 ]]', 'FIND11', 'find 11]]',
 ])('accepts %s in local chat, cloud delivery and notification previews', async command => {
     const text = '我叫 11 号来。\n' + command;
-    const preview = '[蟑蟑机答疑 · Sully-11]';
+    const preview = '[蟑蟑机答疑 ·阿蟑-11]';
     expect(sanitizeForNotification(text)).toContain(preview);
     expect(sanitizeIntoSegments(text + '\n[[find11]]')).toEqual([
         { raw: '我叫 11 号来。', sanitized: '我叫 11 号来。' },
@@ -71,7 +71,7 @@ it.each([
     const save = vi.spyOn(DB, 'saveMessage').mockResolvedValue(1);
     try {
         expect(await ChatParser.parseAndExecuteActions(text + '\n[[find11]]', BUILTIN_SULLY_ID, '改过名字', vi.fn())).toBe('我叫 11 号来。');
-        await ChatParser.parseAndExecuteActions(text, 'user-created', 'Sully', vi.fn());
+        await ChatParser.parseAndExecuteActions(text, 'user-created', '阿蟑', vi.fn());
         expect(save).toHaveBeenCalledTimes(1);
         expect(save).toHaveBeenCalledWith(expect.objectContaining({ charId: BUILTIN_SULLY_ID, type: 'sully_help_card' }));
     } finally { save.mockRestore(); }
@@ -82,7 +82,7 @@ it.each(['11 号在吗？', 'I can find 11 things.', '说明里写了 find11 这
 ])('keeps ordinary text and unrelated tokens inert: %s', async text => {
     const save = vi.spyOn(DB, 'saveMessage').mockResolvedValue(1);
     try {
-        expect(await ChatParser.parseAndExecuteActions(text, BUILTIN_SULLY_ID, 'Sully', vi.fn())).toBe(text);
+        expect(await ChatParser.parseAndExecuteActions(text, BUILTIN_SULLY_ID, '阿蟑', vi.fn())).toBe(text);
         expect(save).not.toHaveBeenCalled();
         expect(sanitizeForNotification(text)).not.toContain('蟑蟑机答疑');
         expect(sanitizeIntoSegments(text).some(segment => segment.sanitized.includes('蟑蟑机答疑'))).toBe(false);
@@ -297,12 +297,12 @@ it('opens from chat, looks up missing areas once, and resumes the same local que
         await click('生成回复');
         await observe(() => expect(host.querySelector('.s11-turn.assistant')?.textContent).toBe('点闪电按钮。'));
         expect(transport.mock.calls[0][0]).toBe('https://example.test/v1/chat/completions');
-        expect(transport.mock.calls[0][4]).toMatchObject({ appId: 'faq', charName: 'Sully-11' });
+        expect(transport.mock.calls[0][4]).toMatchObject({ appId: 'faq', charName: '阿蟑-11' });
         const first = payload(0)[0].content;
-        expect(first).toContain('你是 Sully-11');
-        expect(first).toContain('各家的 Sully 各有自己的聊天和记忆');
-        expect(first).toContain('Sully-10 是看大门的社区答题猫');
-        expect(first).not.toContain('你是住在眼前这位用户家里的那只 Sully');
+        expect(first).toContain('你是阿蟑-11');
+        expect(first).toContain('各家的阿蟑各有自己的聊天和记忆');
+        expect(first).toContain('阿蟑-10 是看大门的社区答题猫');
+        expect(first).not.toContain('你是住在眼前这位用户家里的那只阿蟑');
         expect(first).toContain('【手册目录】');
         expect(first).toContain('闪电按钮');
         expect(first).toContain('"记忆宫殿":true');
@@ -367,7 +367,7 @@ it('opens from chat, looks up missing areas once, and resumes the same local que
         await appendHelpRecord({ id: 'hidden-legacy', scope: { category: 'app', topic: '手账' }, characterId: 'first', role: 'user', content: '旧咨询' });
         await act(async () => root.render(null));
         await act(async () => root.render(React.createElement(FAQApp)));
-        await click('问 Sully-11');
+        await click('问阿蟑-11');
         await observe(() => expect(host.querySelector('.s11-turn.assistant')?.textContent).toContain('管理规则'));
         await click('最近咨询');
         expect(host.querySelectorAll('.s11-catalog-row')).toHaveLength(4);
@@ -460,7 +460,7 @@ it.each([
     const reading = buildHelpDeskKnowledge([], []).prepare([{ role: 'user', content: '都试过了，还是卡在这里。' }], scope);
     for (const prompt of [reading.prompt, reading.lookup([]).prompt]) {
         expect(prompt).toContain('手册能解决就直接带用户操作');
-        expect(prompt).toContain('Discord → SullyOS 区 →「Bug反馈与疑问咨询」');
+        expect(prompt).toContain('Discord → 蟑蟑机 区 →「Bug反馈与疑问咨询」');
         expect(prompt).toContain('还拿不准是不是 Bug 也可以问');
         expect(prompt).toContain('别承诺免罚');
         expect(prompt).toContain('去小红书搜作者「糯糯糯糯五」');

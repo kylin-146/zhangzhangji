@@ -51,7 +51,7 @@ export default function DatabaseRescue({ settings }: RescueProps) {
       const outcome = await shareOrDownloadBlob({
         blob: rescueResult.blob,
         fileName: rescueResult.fileName,
-        shareTitle: 'SullyOS 紧急抢救备份',
+        shareTitle: '蟑蟑机 紧急抢救备份',
         nativeChunked: true,
       });
       if (outcome === 'shared') {

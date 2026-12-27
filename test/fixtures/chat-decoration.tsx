@@ -8,7 +8,7 @@ import {resolveDecorationTheme} from '../../utils/chatDecoration';
 import {useBlobRefUrl} from '../../utils/blobRef';
 import {buildChatFineTuneCss,mergeChatFineTune} from '../../utils/chatFineTuneCss';
 import type {CharacterProfile,OSTheme} from '../../types';
-const initial={id:'decoration-preview',name:'Sully',avatar:'',systemPrompt:'',bubbleStyle:'default',chromeCustomCss:'.sully-chat-name { letter-spacing: .05em; }',chatFineTune:{enabled:true,chatBubbleFontSize:15}} as CharacterProfile;
+const initial={id:'decoration-preview',name:'阿蟑',avatar:'',systemPrompt:'',bubbleStyle:'default',chromeCustomCss:'.sully-chat-name { letter-spacing: .05em; }',chatFineTune:{enabled:true,chatBubbleFontSize:15}} as CharacterProfile;
 function Preview(){
  const [char,setChar]=useState(initial);const [theme,setTheme]=useState({chatBackgroundStyle:'plain'} as OSTheme);const [open,setOpen]=useState(true);const [workshop,setWorkshop]=useState(false);const [importedThemes,setImportedThemes]=useState<any[]>([]);const [draft,setDraft]=useState('');const [sent,setSent]=useState<string[]>([]);
  (window as any).decorationQA={char,theme};
@@ -16,7 +16,7 @@ function Preview(){
  return <>
   <style>{buildChatFineTuneCss(fine)}{effective.chatChromeCustomCss}{char.chromeCustomCss}</style>
   <div className="sully-chat-root" style={{height:'100dvh',background:background?`url("${background}") center / cover`:'#f7f5fa',color:'#584b64',fontFamily:'system-ui',padding:'40px 24px 105px',overflowY:'auto'}}>
-   <div className="sully-chat-header" style={{display:'flex',alignItems:'center',gap:12,borderBottom:'1px solid #e8e1ef',paddingBottom:20}}><div className="sully-chat-avatar" style={{width:42,height:42,borderRadius:'50%',background:'#e2d5ee',display:'grid',placeItems:'center'}}>S</div><div><div className="sully-chat-name">Sully</div><small style={{fontSize:10,color:'#aa98ba'}}>Online</small></div></div>
+   <div className="sully-chat-header" style={{display:'flex',alignItems:'center',gap:12,borderBottom:'1px solid #e8e1ef',paddingBottom:20}}><div className="sully-chat-avatar" style={{width:42,height:42,borderRadius:'50%',background:'#e2d5ee',display:'grid',placeItems:'center'}}>S</div><div><div className="sully-chat-name">阿蟑</div><small style={{fontSize:10,color:'#aa98ba'}}>Online</small></div></div>
    <div style={{marginTop:24,maxWidth:260,padding:'14px 18px',background:'white',borderRadius:'18px 18px 18px 4px',fontSize:14}}>换个你喜欢的样子吧。</div>
    <div style={{margin:'18px 0 0 auto',maxWidth:210,padding:'14px 18px',background:bubble?.user.backgroundColor,color:'white',borderRadius:18,fontSize:14}}>那就从这里开始。</div>
    {sent.map((message,index)=><div key={index} style={{margin:'18px 0 0 auto',maxWidth:210,padding:'14px 18px',background:bubble?.user.backgroundColor,color:'white',borderRadius:18,fontSize:14}}>{message}</div>)}

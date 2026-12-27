@@ -52,7 +52,7 @@ describe('companion startup performance', () => {
   });
 
   it('tells the model that themes cannot author dialogue', () => {
-    const prompt = buildCompanionStartupPrompt('角色完整上下文', 'Sully', '条条');
+    const prompt = buildCompanionStartupPrompt('角色完整上下文', '阿蟑', '条条');
 
     expect(prompt).toContain('不要替桌面主题说话');
     expect(prompt).toContain('不要套用通用欢迎');

@@ -41,7 +41,7 @@ describe('shellHandlesSafeArea', () => {
     });
 
     // 名单里的 App 顶栏要用 --chrome-top：只写 --safe-top 时，电脑和手机网页里安全区是 0，
-    // 顶栏会压到 SullyOS 状态栏上（见 docs/ui-conventions.md「顶栏与状态栏」）。
+    // 顶栏会压到 蟑蟑机 状态栏上（见 docs/ui-conventions.md「顶栏与状态栏」）。
     // 下面这些文件里目前没有弹窗/浮层需要 --safe-top，所以整份文件都不该再出现；
     // 以后真有弹窗要用，把那个文件挪到按行断言，别直接删守卫。
     const CHROME_TOP_SOURCES = [

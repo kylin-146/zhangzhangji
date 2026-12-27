@@ -174,7 +174,7 @@ const topics: FamiliarityScene[] = [
         ['想我了？', [a('……我有想过你什么时候会来。', 'shy')]],
         ['鱼想我了？', [a('它们在尝试给你写信。')]],
     ]),
-    topic('A3-10', 3, '今天钓到你的Sully', [a('刚才钓到Sully了。')], [
+    topic('A3-10', 3, '今天钓到你的阿蟑', [a('刚才钓到阿蟑了。')], [
         ['还给我！', [a('不是本人。似乎是彼方的bug。'), a('……不过它手里的牌子写着“今天不想上班”。')]],
         ['放回去！', [a('它看起来不太领情。'), a('……不过它手里的牌子写着“今天不想上班”。')]],
         ['他说什么了？', [a('看起来只是一个幻象。'), a('……不过它手里的牌子写着“今天不想上班”。')]],
@@ -377,29 +377,29 @@ const easterEggs: FamiliarityScene[] = [
 const sullyEncounter: FamiliarityScene = {
     id: 'A-SULLY', npc: 'aiven', rank: 1, kind: 'encounter', title: '你认识我的猫？', start: 'start', condition: 'sully-in-sar',
     nodes: {
-        start: { lines: [a('……'), a('Sully。'), a('不对。')], choices: [
-            { label: '你认识我的猫？', next: 'your-cat' }, { label: '哪里不对？', next: 'wrong' }, { label: '你们怎么都认识 Sully？', next: 'support' },
+        start: { lines: [a('……'), a('阿蟑。'), a('不对。')], choices: [
+            { label: '你认识我的猫？', next: 'your-cat' }, { label: '哪里不对？', next: 'wrong' }, { label: '你们怎么都认识阿蟑？', next: 'support' },
         ] },
         'your-cat': { lines: [a('你的？', "interested"), a('我们那里也有一只。')], choices: [
-            { label: '也长这样？', next: 'same-look' }, { label: '什么叫“一只”？', next: 'one-cat' }, { label: '原来 Sully 是猫的品种', next: 'breed' },
+            { label: '也长这样？', next: 'same-look' }, { label: '什么叫“一只”？', next: 'one-cat' }, { label: '原来阿蟑是猫的品种', next: 'breed' },
         ] },
         'same-look': { lines: [a('嗯。'), a('像素猫。'), a('说话也差不多。')], next: 'common' },
         'one-cat': { lines: [a('……'), a('一个。'), a('但是长得像猫。')], next: 'common' },
         breed: { lines: [a('可能。'), a('现在有两只了。', "happy")], next: 'common' },
-        wrong: { lines: [a('它刚才看了我一眼。'), a('没反应。'), a('我们那里的 Sully 认识我。')], choices: [
+        wrong: { lines: [a('它刚才看了我一眼。'), a('没反应。'), a('我们那里的阿蟑认识我。')], choices: [
             { label: '可能忘了', next: 'forgot' }, { label: '因为不是同一个', next: 'different' }, { label: '你被猫无视了', next: 'ignored' },
         ] },
         forgot: { lines: [a('也可能。'), a('它每天要处理很多东西。')], next: 'common' },
         different: { lines: [a('嗯。'), a('应该是。')], next: 'common' },
         ignored: { lines: [a('……', 'sad'), a('挫败。', 'sad')], next: 'common' },
         support: { lines: [a('CloudMemory 的客服。'), a('凯恩经常找它。'), a('我偶尔也会。')], choices: [
-            { label: '它也这么怪？', next: 'strange' }, { label: '你找客服干嘛？', next: 'account' }, { label: '那个 Sully 好用吗？', next: 'useful' },
+            { label: '它也这么怪？', next: 'strange' }, { label: '你找客服干嘛？', next: 'account' }, { label: '那个阿蟑好用吗？', next: 'useful' },
         ] },
         strange: { lines: [a('嗯。'), a('有时候比这个怪。')], next: 'common' },
         account: { lines: [a('有一次账号登不上去。'), a('它让我“把登录状态摇匀一点”。'), a('……'), a('后来好了。')], next: 'common' },
         useful: { lines: [a('能解决问题。'), a('过程不一定能理解。')], next: 'common' },
-        common: { lines: [a('我们那里那个 Sully，也是像素猫。'), a('也是 AI。'), a('说话的时候偶尔会混进一些奇怪的东西。', "sleeping"), a('……'), a('所以刚才看到的时候，我以为它也来了。')], choices: [
-            { label: '你不觉得很奇怪吗？', next: 'odd' }, { label: '所以是平行世界 Sully？', next: 'parallel' }, { label: '说不定就是同一个', next: 'same' },
+        common: { lines: [a('我们那里那个阿蟑，也是像素猫。'), a('也是 AI。'), a('说话的时候偶尔会混进一些奇怪的东西。', "sleeping"), a('……'), a('所以刚才看到的时候，我以为它也来了。')], choices: [
+            { label: '你不觉得很奇怪吗？', next: 'odd' }, { label: '所以是平行世界阿蟑？', next: 'parallel' }, { label: '说不定就是同一个', next: 'same' },
         ] },
         odd: { lines: [a('有一点。'), a('不过彼方本来就很奇怪。')] },
         parallel: { lines: [a('不知道。'), a('可以问它。')] },

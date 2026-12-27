@@ -170,8 +170,8 @@ const FLOOR_HORIZON = 65; // 与 RoomApp 一致：地平线 65%
 
 // —— 兜底家具（角色从没装修过小屋时）——
 // 注意：不能 import RoomApp（它是 lazy chunk，引了会把整个小屋 App 拽进主包），
-// 这里放一份轻量镜像：通用默认 = RoomApp.DEFAULT_FURNITURE；Sully = SULLY_FURNITURE 的
-// 摆位副本（去掉了舞台用不到的 descriptionPrompt）。Sully 首次进过小小窝后 roomConfig
+// 这里放一份轻量镜像：通用默认 = RoomApp.DEFAULT_FURNITURE；阿蟑= SULLY_FURNITURE 的
+// 摆位副本（去掉了舞台用不到的 descriptionPrompt）。阿蟑首次进过小小窝后 roomConfig
 // 会自动落库，此副本只服务于「装完还没进过屋」的新档。
 const FALLBACK_DEFAULT: RoomItem[] = [
     { id: 'desk', name: '书桌', type: 'furniture', image: FURNITURE_ICONS.sofa, x: 20, y: 55, scale: 1.2, rotation: 0, isInteractive: true },
@@ -960,7 +960,7 @@ const TamagotchiHome: React.FC = () => {
     }, [char]);
 
     // 小屋数据：优先角色 roomConfig，兜底镜像样板房（见文件头注释）
-    const isSully = char?.id === 'preset-sully-v2' || char?.name === 'Sully';
+    const isSully = char?.id === 'preset-sully-v2' || char?.name === '阿蟑';
     const items = useMemo<RoomItem[]>(() => {
         const saved = char?.roomConfig?.items;
         if (saved && saved.length > 0) return saved;

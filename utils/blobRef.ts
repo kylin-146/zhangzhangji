@@ -14,7 +14,7 @@
 //
 // 通用部分已提炼为 @rei-standard/blob-store（store 单例见 ./blobStore.ts），本文件是
 // 薄壳（导出名与签名不变，逐个委托 SDK，React hook 委托 react 子路径的 useBlobUrl）
-// + SullyOS 特有逻辑（引用扫描删除、外观预设迁移、hook 里的内置样板房分支）。
+// + 蟑蟑机 特有逻辑（引用扫描删除、外观预设迁移、hook 里的内置样板房分支）。
 // 新令牌的 id 是 SDK 生成的 `b_` 前缀；存量 `img_` 令牌照常读取，无需迁移。
 //
 // 兼容：旧值（`data:...` / `http(s)://...` / CSS 渐变字符串）一律原样透传；内置样板房

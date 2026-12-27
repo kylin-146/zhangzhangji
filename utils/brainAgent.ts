@@ -1,5 +1,5 @@
 /**
- * 🎭 SullyOS Brain Client
+ * 🎭 蟑蟑机 Brain Client
  *
  * 蟑蟑机端的外置大脑调用模块
  * 负责：判断是否需要外置大脑 + 调用API + 包装结果

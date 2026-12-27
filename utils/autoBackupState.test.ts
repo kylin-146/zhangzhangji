@@ -75,7 +75,7 @@ describe('设置弹窗只弹一次', () => {
 describe('文件名与保留份数', () => {
     it('文件名按本地时间，读得回来', () => {
         const name = autoBackupFileName(new Date(NOW));
-        expect(name).toBe('SullyOS-自动备份-20261205-093000.zip');
+    expect(name).toBe('蟑蟑机-自动备份-20261205-093000.zip');
         expect(isAutoBackupFileName(name)).toBe(true);
         expect(autoBackupFileTime(name)?.getTime()).toBe(NOW);
     });
@@ -88,7 +88,7 @@ describe('文件名与保留份数', () => {
             'SullyOS-自动备份-20261204-090000.zip.partial',
             '我自己放的.zip',
             'SullyOS-自动备份-20261202-090000 (1).zip',
-            'Sully_Backup_full_1733380000000.zip',
+            '阿蟑_Backup_full_1733380000000.zip',
         ];
         expect(selectExpiredAutoBackups(names, 2)).toEqual(['SullyOS-自动备份-20261201-090000.zip']);
         expect(selectExpiredAutoBackups(names, 10)).toEqual([]);

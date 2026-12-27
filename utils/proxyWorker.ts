@@ -1,7 +1,7 @@
 /**
  * 主代理 Worker 地址 —— 中心配置（单一可信源）
  *
- * SullyOS 一票联网能力都通过同一个 Cloudflare Worker 代理转发，源码全在
+ * 蟑蟑机 一票联网能力都通过同一个 Cloudflare Worker 代理转发，源码全在
  * `worker/index.js`（可直接完整复制部署，无需打包）。涉及：
  *   - 联网搜索 / 实时新闻热榜（Brave）       → /search /news
  *   - WebDAV 云备份代理                       → /webdav

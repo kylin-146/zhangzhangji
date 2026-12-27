@@ -3,8 +3,8 @@ import { filterCharactersBySearch } from './characterSearch';
 
 describe('神经链接搜索', () => {
     const characters = [
-        { id: 'sully', name: 'Sully', description: 'AI助理 / 电波系黑客猫猫' },
-        { id: 'npc-lin', name: '林同学', description: '文学社社员，Sully 的旧识' },
+        { id: 'sully', name: '阿蟑', description: 'AI助理 / 电波系黑客猫猫' },
+        { id: 'npc-lin', name: '林同学', description: '文学社社员，阿蟑的旧识' },
         { id: 'npc-wang', name: '王老师', description: '严厉但关心学生的班主任' },
     ];
 

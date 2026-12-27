@@ -160,7 +160,7 @@ const ALL_COLLABORATION_MAKERS: CollaborationMakerDefinition[] = [
   },
   {
     kind: 'appearance-preset', label: '当前界面美化', shortLabel: '整套界面', target: 'global', accent: '#2563eb',
-    description: '生成一套可保存、可恢复的 SullyOS 外观预设。',
+    description: '生成一套可保存、可恢复的 蟑蟑机 外观预设。',
     prompt: protocol('appearance-preset', `{
   "theme": {
     "hue": 260, "saturation": 75, "lightness": 62, "darkMode": false,
@@ -517,7 +517,7 @@ export const buildInstallablePreviewDocument = (artifact: CollaborationInstallab
     const patch = installableToThemePatch(artifact);
     const hue = typeof patch.hue === 'number' ? patch.hue : 260;
     const content = typeof patch.contentColor === 'string' ? patch.contentColor : '#f7f5ff';
-    return `${common}<main class="phone" style="padding:54px 22px;background:hsl(${hue} 45% 94%)"><div class="label">${title}</div><section style="margin-top:20px;padding:22px;border-radius:28px;background:${escapeHtml(content)}"><h1 style="font-size:28px;margin:0">SullyOS</h1><p style="opacity:.58">外观预设 · 即时预览</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:40px">${['聊天','日记','小屋','音乐','日程','设置'].map(label => `<div style="aspect-ratio:1;border-radius:22px;background:white;display:grid;place-items:center;box-shadow:0 10px 28px #4a3d6612">${label}</div>`).join('')}</div></section></main></body></html>`;
+    return `${common}<main class="phone" style="padding:54px 22px;background:hsl(${hue} 45% 94%)"><div class="label">${title}</div><section style="margin-top:20px;padding:22px;border-radius:28px;background:${escapeHtml(content)}"><h1 style="font-size:28px;margin:0">蟑蟑机</h1><p style="opacity:.58">外观预设 · 即时预览</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:40px">${['聊天','日记','小屋','音乐','日程','设置'].map(label => `<div style="aspect-ratio:1;border-radius:22px;background:white;display:grid;place-items:center;box-shadow:0 10px 28px #4a3d6612">${label}</div>`).join('')}</div></section></main></body></html>`;
   }
   if (artifact.kind === 'worldbook') {
     let books: Worldbook[] = [];

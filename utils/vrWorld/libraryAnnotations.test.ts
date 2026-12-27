@@ -292,7 +292,7 @@ describe('彼方图书馆 · 长文末尾人设锚定与中性提示词', () => 
         expect(turn).not.toContain('抬杠');
     });
 
-    it('Sully-11 手册可检索到彼方读书批注的编辑删除与删动态联动说明', () => {
+    it('阿蟑-11 手册可检索到彼方读书批注的编辑删除与删动态联动说明', () => {
         const result = buildHelpDeskKnowledge([], [])([
             { role: 'user', content: '彼方图书馆里角色的批注怎么编辑或者删除？删了动态批注还在怎么办' },
         ]);

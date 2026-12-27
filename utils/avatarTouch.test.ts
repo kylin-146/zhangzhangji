@@ -95,7 +95,7 @@ describe('角色触碰互动', () => {
   it('触碰提示使用完整 ContextBuilder 输入并明确近期关系约束', () => {
     const prompt = buildAvatarTouchSystemPrompt(
       'FULL_CONTEXT_WITH_RECENT_MEMORY',
-      'Sully',
+      '阿蟑',
       '条条',
       { zone: 'head', rawAreas: ['Head'] },
       [{ id: 'wave-special', name: '专属挥手', kind: 'motion', tags: ['wave', 'happy'] }],
@@ -111,14 +111,14 @@ describe('角色触碰互动', () => {
 
   it('静态单图只要求台词，见面立绘只要求五类表情', () => {
     const textPrompt = buildAvatarTouchReactionPackPrompt(
-      'CONTEXT', 'Sully', '条条', ['head'], [], 3, '', 'text',
+      'CONTEXT', '阿蟑', '条条', ['head'], [], 3, '', 'text',
     );
     expect(textPrompt).toContain('只有一张 PNG / GIF');
     expect(textPrompt).toContain('不要输出 performance');
     expect(textPrompt).not.toContain('模型专属动作白名单');
 
     const expressionPrompt = buildAvatarTouchReactionPackPrompt(
-      'CONTEXT', 'Sully', '条条', ['face'], [], 3, '', 'expression',
+      'CONTEXT', '阿蟑', '条条', ['face'], [], 3, '', 'expression',
     );
     expect(expressionPrompt).toContain('normal / happy / angry / sad / shy');
     expect(expressionPrompt).toContain('只需要为每句选择 emotion');
@@ -146,13 +146,13 @@ describe('角色触碰互动', () => {
       { id: 'touch-2', zone: 'head', part: 'hair', rawAreas: ['Hair'], timestamp: 200 },
       { id: 'touch-3', zone: 'face', rawAreas: ['Face'], timestamp: 300 },
     ];
-    const context = buildPendingAvatarTouchContext(records, 'Sully', '条条');
-    expect(context).toContain('条条在开口前连续戳了Sully3次');
+    const context = buildPendingAvatarTouchContext(records, '阿蟑', '条条');
+    expect(context).toContain('条条在开口前连续戳了阿蟑3次');
     expect(context).toContain('头发2次');
     expect(context).toContain('脸颊1次');
     expect(context).toContain('回答用户本轮话语时自然地顺带接住');
     expect(context).toContain('不要把触碰当成一条单独的新消息');
-    expect(buildPendingAvatarTouchContext([], 'Sully', '条条')).toBe('');
+    expect(buildPendingAvatarTouchContext([], '阿蟑', '条条')).toBe('');
   });
 
   it('戳戳队列有上限，并且只消费已经随本轮发出去的快照', () => {
@@ -174,7 +174,7 @@ describe('角色触碰互动', () => {
   });
 
   it('cleans dialogue-only text before the typewriter renders it', () => {
-    expect(normalizeCompanionDialogue('**Sully：** “手的......” “呢......”', 'Sully'))
+    expect(normalizeCompanionDialogue('**阿蟑：** “手的......” “呢......”', '阿蟑'))
       .toBe('手的……\n呢……');
     expect(normalizeCompanionDialogue('```text\n「别闹......会痒。」\n```'))
       .toBe('别闹……会痒。');
@@ -263,7 +263,7 @@ Thanks!`,
   });
 
   it('asks for structured reaction objects under exact English zone ids', () => {
-    const prompt = buildAvatarTouchReactionPackPrompt('FULL_CONTEXT', 'Sully', '条条', ['hand', 'body'], [
+    const prompt = buildAvatarTouchReactionPackPrompt('FULL_CONTEXT', '阿蟑', '条条', ['hand', 'body'], [
       { id: 'body-recoil', name: '身体后缩', kind: 'motion', tags: ['lean-back', 'surprised'] },
     ], 4, 'ja');
 

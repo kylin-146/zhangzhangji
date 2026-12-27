@@ -14,7 +14,7 @@ const pngSize = (file: string): { width: number; height: number } => {
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 };
 
-describe('Sully built-in Live2D', () => {
+describe('阿蟑built-in Live2D', () => {
   it('ships a 2K default variant and an explicit 4K opt-in variant', () => {
     const lite = createBuiltinSullyLive2DConfig();
     const hd = createBuiltinSullyLive2DConfig('hd');
@@ -57,7 +57,7 @@ describe('Sully built-in Live2D', () => {
     expect(upgraded.companionFraming).toEqual(customized.companionFraming);
   });
 
-  it('keeps the Sully startup repair gate aligned with the current framing version', () => {
+  it('keeps the阿蟑startup repair gate aligned with the current framing version', () => {
     const osContextSource = readFileSync(path.resolve(__dirname, '../context/OSContext.tsx'), 'utf8');
     expect(osContextSource).toContain('existingSully.videoAvatar.builtinFramingVersion !== 2');
   });

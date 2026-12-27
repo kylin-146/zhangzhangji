@@ -18,4 +18,4 @@ enabled = true
 
 # 可选：防白嫖密钥。部署后执行
 #   wrangler secret put PROXY_KEY
-# 然后在 SullyOS 设置的「代理密钥」里填同一个值。
+# 然后在 蟑蟑机 设置的「代理密钥」里填同一个值。

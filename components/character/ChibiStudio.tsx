@@ -22,7 +22,7 @@ import { CaretLeft, CaretRight, PencilSimple, ArrowsClockwise, Sparkle, X, FileA
 // ============================================================
 
 // 安全区（与彼方 ChibiEditor / index.html :root 单一来源对齐）：
-//  · 全屏浮层顶栏统一用 --chrome-top（安全区 + SullyOS 状态栏；状态栏隐藏时自动塌回 --safe-top）。
+//  · 全屏浮层顶栏统一用 --chrome-top（安全区 + 蟑蟑机 状态栏；状态栏隐藏时自动塌回 --safe-top）。
 //    不能只用 --safe-top，否则状态栏显示时顶栏会怼进时钟/电量条。
 //  · 底部用 --safe-bottom（带 JS 探测兜底，iOS 全屏 PWA 原生 env(safe-area-inset-bottom)
 //    偶发返回 0）+ 一点手势余量，别让控件贴着 home 条。

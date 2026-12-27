@@ -53,7 +53,7 @@ a 先接住对方刚说的话，挑一个在意的细节回应。a′ 和普通�
 
 摄像头占用提示里的「摄像头来源」和「VTubeStudioCam」直接聚焦本次通话的设备选择器。通过提示进入后，返回键直接回到通话。可在本地 `/test/fixtures/companion-camera.html?case=busy` 用模拟占用和虚拟设备验收。
 
-VTS 需要安装并开启 `Activate Virtual Webcam`，设备通常名为 `VTubeStudioCam`；OBS 则先启动虚拟摄像机。只启动 VTS 不等于已经输出虚拟摄像头。设备列表受浏览器权限限制，缺设备／名称时先允许相机并刷新；首次安装驱动后可能要重启浏览器。`Device in use` 提示检查所选来源、占用和虚拟输出状态，不据此断言服务商 API 出错。设备名称、ID 和当前选择只留本页内存，不进提示词、日志、统计、备份或用户空间设置；Sully-11 设置摘要不推断此临时选择。没有新增埋点或制作格式。
+VTS 需要安装并开启 `Activate Virtual Webcam`，设备通常名为 `VTubeStudioCam`；OBS 则先启动虚拟摄像机。只启动 VTS 不等于已经输出虚拟摄像头。设备列表受浏览器权限限制，缺设备／名称时先允许相机并刷新；首次安装驱动后可能要重启浏览器。`Device in use` 提示检查所选来源、占用和虚拟输出状态，不据此断言服务商 API 出错。设备名称、ID 和当前选择只留本页内存，不进提示词、日志、统计、备份或用户空间设置；阿蟑-11 设置摘要不推断此临时选择。没有新增埋点或制作格式。
 
 官方参考：[VTube Studio 虚拟摄像头](https://github.com/DenchiSoft/VTubeStudio/wiki/FAQ#what-is-the-virtual-webcam-feature)。组件回归覆盖占用后手选虚拟源、设备消失不回退、切换时旧权限迟到释放；实际 VTS 驱动与 Edge 输出仍需设备实测。
 
@@ -136,7 +136,7 @@ MP4 首选浏览器默认编码，不强制固定 H.264 profile；空输出或�
 
 依据：[豆包 Chat 思考控制](https://console.volcengine.com/ark/region:cn-beijing/docs/deep-thinking)、[MiniMax OpenAI 兼容 API](https://platform.minimax.cn/docs/api-reference/text-chat-openai)、[智谱 Chat 完整 schema](https://docs.bigmodel.cn/api-reference/模型-api/对话补全.md)。模型 ID 可编辑，账号需要先开通相应模型；所列默认值不保证账号已获权限。视频理解都限制 45 秒，空正文不拿 reasoning 冒充观察。
 
-同行不提供或要求自建视频存储。三家都将内存中的完整 MP4 编码进模型请求；失败时不改走临时链接、不回退截图。智谱的依据是[官方 ZCode 的视频 Base64 序列化实现](https://github.com/zai-org/ZCode/blob/main/patches/@ai-sdk__openai-compatible@2.0.60.patch)，这能证明官方客户端存在此传输方式，但不能证明国内标准 API / 每个模型都接受；当前仅保留历史配置，自配地址须自行验证。其官方 API schema 仍只写视频 URL，国内实际兼容性与延迟留待实测。视频仍发给用户选择的模型服务商，服务商保留政策独立于 SullyOS；不能称为完全本地推理或保证对方零留存。
+同行不提供或要求自建视频存储。三家都将内存中的完整 MP4 编码进模型请求；失败时不改走临时链接、不回退截图。智谱的依据是[官方 ZCode 的视频 Base64 序列化实现](https://github.com/zai-org/ZCode/blob/main/patches/@ai-sdk__openai-compatible@2.0.60.patch)，这能证明官方客户端存在此传输方式，但不能证明国内标准 API / 每个模型都接受；当前仅保留历史配置，自配地址须自行验证。其官方 API schema 仍只写视频 URL，国内实际兼容性与延迟留待实测。视频仍发给用户选择的模型服务商，服务商保留政策独立于 蟑蟑机；不能称为完全本地推理或保证对方零留存。
 
 最初引导版本曾通过 9 文件 / 24 用例，覆盖打开引导不生成、切换指引不改配置、按当前角色跳转、跨 App 前取消旧轮及设置定位。本轮完整验证结果见下文。模拟页不会跳转到真实设置；站内导航在主应用生效。
 

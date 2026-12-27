@@ -549,13 +549,13 @@ describe('resolveApiCallMeta · 归属补全与前台上下文隔离', () => {
     });
 
     it('只传 appId 与 charId 时自动补齐中文 App 名与已注册角色名', () => {
-        setCharNameRegistry([{ id: 'char-mp', name: 'Sully' }]);
+        setCharNameRegistry([{ id: 'char-mp', name: '阿蟑' }]);
         const resolved = resolveApiCallMeta({ appId: 'memorypalace', charId: 'char-mp', purpose: '记忆消化' });
         expect(resolved).toEqual({
             appId: 'memorypalace',
             appName: '记忆宫殿',
             charId: 'char-mp',
-            charName: 'Sully',
+            charName: '阿蟑',
             purpose: '记忆消化',
         });
     });

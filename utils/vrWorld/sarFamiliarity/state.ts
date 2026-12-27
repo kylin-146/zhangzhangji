@@ -39,7 +39,7 @@ export const visitFamiliarity = async (npc: FamiliarityNpc, options: VisitOption
         const next = prepare(current, options.legacyTitles), state = next.sarFamiliarity!, p = state.npcs[npc];
         const prerequisitesMet = (id: string) => !!familiarityScene(id) && (familiarityScene(id)!.requires || []).every(required => p.completed[required]);
         const canOffer = (id: string) => prerequisitesMet(id) && (!familiarityScene(id)?.condition || options.sullyInSar);
-        // Caian's one-time Sully encounter is guaranteed on presence, independent of daily rolls.
+        // Caian's one-time阿蟑encounter is guaranteed on presence, independent of daily rolls.
         if (npc === 'caian' && options.sullyInSar && !p.completed['C-SULLY'] && p.offerId !== 'C-SULLY' && p.pending?.sceneId !== 'C-SULLY' && !p.queuedSceneIds?.includes('C-SULLY')) {
             p.queuedSceneIds = [...(p.queuedSceneIds || []), 'C-SULLY'];
         }
@@ -76,7 +76,7 @@ export const visitFamiliarity = async (npc: FamiliarityNpc, options: VisitOption
             roll('easter',scenes.filter(s=>s.kind==='easter'&&s.rank<=p.stars&&(s.id!=='A3-E06'||options.sullyId)),FAMILIARITY_EASTER_CHANCE);
             if (npc !== 'caian') roll('encounter',scenes.filter(s=>s.kind==='encounter'&&options.sullyInSar),FAMILIARITY_TOPIC_CHANCE);
         }
-        // A conditional encounter can wait for Sully to return without blocking other scenes.
+        // A conditional encounter can wait for阿蟑to return without blocking other scenes.
         const ordinary=p.queuedSceneIds.findIndex(id => canOffer(id) && familiarityScene(id)?.kind === 'topic');
         const available=ordinary >= 0 ? ordinary : p.queuedSceneIds.findIndex(canOffer);
         if(available>=0)p.offerId=p.queuedSceneIds.splice(available,1)[0];
@@ -90,7 +90,7 @@ export const startFamiliarity = (npc: FamiliarityNpc, sceneId: string, options: 
     const scene = familiarityScene(sceneId);
     if (!scene || scene.npc !== npc || p.completed[scene.id] || p.offerId !== scene.id) throw new Error('这段回忆还没有发生');
     if (!(scene.requires || []).every(id => p.completed[id])) throw new Error('先经历前一段故事，再来看看吧');
-    if (scene.condition && !options.sullyInSar) throw new Error('等 Sully 回到活动室后，再来聊这件事吧');
+    if (scene.condition && !options.sullyInSar) throw new Error('等阿蟑回到活动室后，再来聊这件事吧');
     const now = options.now ?? Date.now();
     p.pending = { runId: `${scene.id}:${now}`, sceneId, nodeId: scene.start, line: 0, revision: 0, startedAt: now, flags: {}, drafts: {}, visitedNodes: [], userName: options.userName, sullyId: options.sullyId };
     if(scene.kind==='topic'&&(!p.day||familiarityDay(now)>p.day))p.day=familiarityDay(now);

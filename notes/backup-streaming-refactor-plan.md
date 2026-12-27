@@ -4,7 +4,7 @@
 
 ## 1. 背景与目标
 
-SullyOS 是 local-first 的浏览器虚拟手机，全部数据存在 IndexedDB（主库 `AetherOS_Data`，50+ store）。
+蟑蟑机 是 local-first 的浏览器虚拟手机，全部数据存在 IndexedDB（主库 `AetherOS_Data`，50+ store）。
 备份功能把这些 store 导出成一个 DEFLATE zip。当前实现从「攒数据」到「打包」到「上传」到「还原」
 几乎每一步都是**整库/整包压在内存里、没有分片均衡**，重度账号（万级向量、几十万条消息、
 几百 MB base64 素材）在备份时会：

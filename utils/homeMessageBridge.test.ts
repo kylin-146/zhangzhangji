@@ -9,10 +9,10 @@ import type {HomeRecord} from '../apps/room3d/types';
 const user={name:'用户'} as UserProfile;
 let seq=0;
 const record=(id:string,text:string,kind:HomeRecord['kind']='message'):HomeRecord=>({id,text,kind,actor:kind==='message'?'user':'character',source:kind==='message'?'user':'model',at:1000,roomId:'living',roomName:'客厅'});
-const character=(records:HomeRecord[])=>({id:'home-bridge-'+(++seq),name:'Sully',contextRangePolicyVersion:1,contextRangeMode:'manual',contextLimit:50,home3D:{records}} as CharacterProfile);
+const character=(records:HomeRecord[])=>({id:'home-bridge-'+(++seq),name:'阿蟑',contextRangePolicyVersion:1,contextRangeMode:'manual',contextLimit:50,home3D:{records}} as CharacterProfile);
 afterEach(()=>{vi.restoreAllMocks();localStorage.clear();});
 it('home dialogue and actual actions reach the real private-chat payload alongside date history, once',async()=>{
- const char=character([record('m','家园约好看海'),record('a','Sully对用户开始拥抱','action')]);
+ const char=character([record('m','家园约好看海'),record('a','阿蟑对用户开始拥抱','action')]);
  await DB.saveCharacter(char);
  await DB.saveMessage({charId:char.id,role:'assistant',type:'text',content:'见面一起吃饭',metadata:{source:'date'}});
  await DB.saveMessage({charId:char.id,role:'user',type:'text',content:'刚才我们做了什么？'});
@@ -20,7 +20,7 @@ it('home dialogue and actual actions reach the real private-chat payload alongsi
  const result=await buildChatRequestPayload({ scene: 'chat.private',char,userProfile:user,groups:[],emojis:[],categories:[],historyMsgs:rows,contextLimit:50,realtimeConfig:{weatherEnabled:false,newsEnabled:false} as any});
  const sent=JSON.stringify(result.fullMessages);
  expect(sent.match(/家园约好看海/g)).toHaveLength(1);
- expect(sent).toContain('[家园]');expect(sent).toContain('Sully对用户开始拥抱');expect(sent).toContain('[约会]');
+ expect(sent).toContain('[家园]');expect(sent).toContain('阿蟑对用户开始拥抱');expect(sent).toContain('[约会]');
  expect(rows.filter(m=>m.metadata?.source==='home').every(m=>!isVisibleChatMessage(m))).toBe(true);
  const date=(await DatePrompts.buildPeekPayload({char,userProfile:user,allMsgs:rows,emojis:[]}));
  expect(JSON.stringify(date.messages)).toContain('家园约好看海');

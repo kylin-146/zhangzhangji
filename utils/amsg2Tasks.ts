@@ -477,7 +477,7 @@ export const describeInstantChatFailure = (
   const actionable = describeActionableFailure(lastError);
   if (actionable) return `${actionable}${retried}`;
   const detail = pickErrorDetail(lastError.reason || '').slice(0, REMOTE_ERROR_REASON_MAX);
-  // 上游明说是模型接口拒了请求：换个说法，别让用户以为是 SullyOS 这边生成挂了——
+  // 上游明说是模型接口拒了请求：换个说法，别让用户以为是 蟑蟑机 这边生成挂了——
   // 这一档要查的是 API Key、模型名、余额，跟本地一点关系没有。
   if (lastError.errorCode === 'LLM_CALL_FAILED') {
     return `模型接口拒了这次请求${retried}${detail ? `：${detail}` : ''}`;
@@ -518,7 +518,7 @@ export const describeTaskFailureCause = (record: {
     const status = lastError.pushStatus ? `（${lastError.pushStatus}）` : '';
     return `${kind}${status}${detail ? `：${detail}` : ''}`;
   }
-  // SullyOS 自己的 Worker 抛的错没有 errorCode，代号写在原话开头（AMSG2_FIRE_STATE_MISSING: …），
+  // 蟑蟑机 自己的 Worker 抛的错没有 errorCode，代号写在原话开头（AMSG2_FIRE_STATE_MISSING: …），
   // 截出来的这段本身就带着它。
   return detail || '没留下具体原因';
 };

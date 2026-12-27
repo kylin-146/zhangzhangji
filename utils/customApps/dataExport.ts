@@ -21,7 +21,7 @@ export async function buildCustomAppDataExport(app: Pick<InstalledCustomApp, 'id
   const date = new Date(now);
   const stamp = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
   return {
-    fileName: `SullyOS-App数据-${stamp}.json`,
+    fileName: `蟑蟑机-App数据-${stamp}.json`,
     blob: new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' }),
   };
 }

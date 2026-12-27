@@ -1807,12 +1807,12 @@ const flushInboxToChatImpl = async (trigger: FlushTrigger, charId?: string): Pro
       // sentAt 缺失时退到 receivedAt（老 worker 的 push 可能不带 sentAt）。
       const persistTimestamp = await replyStep(async () => resolveInboxPersistTimestampForMessage(message, Date.now()));
 
-      // 白名单制: AI 文本类型基本封闭 (amsg-shared MESSAGE_TYPE 4 个 + SullyOS 3 个 legacy 别名);
+      // 白名单制: AI 文本类型基本封闭 (amsg-shared MESSAGE_TYPE 4 个 + 蟑蟑机 3 个 legacy 别名);
       // 非 AI 类型 (forum / event / system / 未来扩展) 不可枚举, 不进 post-processing 防把它们当 AI 输出乱解析.
       // Phase 1 老白名单只列了 text/assistant/normal, 漏了整个 amsg-shared 集合, 导致所有 push 都
       // 走 raw fallback (post-processing / directive 重放 / emoji / chunking 全部跳过). Round 2 补全.
       const ASSISTANT_TEXT_TYPES = new Set([
-        // SullyOS legacy
+        // 蟑蟑机 legacy
         'text', 'assistant', 'normal',
         // amsg-shared MESSAGE_TYPE union (instant/fixed/prompted/auto) — 全是 LLM 输出
         'instant', 'fixed', 'prompted', 'auto',
@@ -2838,7 +2838,7 @@ export const runInstantChatStatusCheck = async (): Promise<void> => {
  * 记录认 uuid：读到的是别轮的（比如上一轮失败的陈痕）就当没有，报笼统原因。
  *
  * `rowLastError` 是上游写在任务行上的那份（有就传）。两份记的是同一跳，各有各的长处：
- * chat_fail 认得 `empty-generation` 这类只有 SullyOS 这边定义的机器码，行上那份则带着
+ * chat_fail 认得 `empty-generation` 这类只有 蟑蟑机 这边定义的机器码，行上那份则带着
  * `pushStatus`——推送服务回的状态码只有上游发 push 的那一步知道，worker 的 fire 收尾
  * 钩子上读不到。所以原因用 chat_fail 的，机读字段以行上那份打底。
  */

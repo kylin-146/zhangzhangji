@@ -1,6 +1,6 @@
 # blob-store SDK 接入计划（blobRef 薄壳化）
 
-> 这是啥：把 `utils/blobRef.ts` 的通用部分换成 npm 包 `@rei-standard/blob-store`（从本文件所述的 blobRef 提炼、经六轮对抗复审的 SDK），SullyOS 侧只留薄壳与本项目特有逻辑，并首次接入孤儿 GC（挂开发调试面板）。
+> 这是啥：把 `utils/blobRef.ts` 的通用部分换成 npm 包 `@rei-standard/blob-store`（从本文件所述的 blobRef 提炼、经六轮对抗复审的 SDK），蟑蟑机 侧只留薄壳与本项目特有逻辑，并首次接入孤儿 GC（挂开发调试面板）。
 >
 > 啥时候用：SDK 发出 `0.1.0-next.0` 之后动工。规范与包行为以 ReiStandard 仓的 `standards/blob-storage.md` 与包 README 为准。
 >
@@ -18,7 +18,7 @@
 
 ```
 utils/blobStore.ts   （新增）SDK store 单例 + StorageAdapter（包在 DB 之上）
-utils/blobRef.ts     （薄壳化）通用导出委托给 store；三样 SullyOS 特有逻辑留守
+utils/blobRef.ts     （薄壳化）通用导出委托给 store；三样 蟑蟑机 特有逻辑留守
 utils/blobGc.ts      （新增）GC 入口 + 引用面清单（refSources 生成器）
 utils/db.ts          （加一个方法）listBlobAssetIds
 components/DevDebugPanel.tsx （加一个区块）手动 GC 按钮 + 结果展示
@@ -73,7 +73,7 @@ listBlobAssetIds: async (): Promise<string[]> => { /* getAllKeys + filter img_ |
 | `dataUrlToBlob` / `blobToDataUrl` | re-export SDK 模块级函数 |
 | `migrateDataUrlToRef` | 委托 `blobStore.migrateDataUrl` |
 | `resolveRefToDataUrl` / `resolveBlobRefsDeep` | 委托 `blobStore.resolveToDataUrl / resolveDeep` |
-| `deleteBlobRefIfUnreferenced` | **留守不动**（SullyOS 特有的引用扫描；长远由 GC 取代，本次不碰） |
+| `deleteBlobRefIfUnreferenced` | **留守不动**（蟑蟑机 特有的引用扫描；长远由 GC 取代，本次不碰） |
 | `migrateAppearancePresetBlobRefs` | **留守不动**（外观预设三字段迁移 + cache 去重） |
 | `useBlobRefUrl` | 薄壳：见任务 3 |
 
@@ -81,7 +81,7 @@ listBlobAssetIds: async (): Promise<string[]> => { /* getAllKeys + filter img_ |
 
 ## 任务 3：useBlobRefUrl 薄壳 + 契约测试
 
-壳层保留三分支里的 SullyOS 特有分支（`builtin-room-asset://` 与旧样板房绝对 URL → `resolveBuiltinRoomAssetUrl`），令牌与其余非令牌交给 SDK 的 `useBlobUrl(blobStore, value)`。
+壳层保留三分支里的 蟑蟑机 特有分支（`builtin-room-asset://` 与旧样板房绝对 URL → `resolveBuiltinRoomAssetUrl`），令牌与其余非令牌交给 SDK 的 `useBlobUrl(blobStore, value)`。
 
 SDK hook 与现役实现语义有两处已知分叉，**必须补契约测试钉住**（SDK 侧行为测试当时明确说好随首个消费者落）：
 

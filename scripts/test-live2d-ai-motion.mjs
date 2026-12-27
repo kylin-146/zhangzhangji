@@ -63,7 +63,7 @@ try {
   await page.waitForFunction(() => window.nodMin < -7, undefined, { timeout: 7000 });
   assert.equal(sent.length, 1);
   assert.ok(sent[0].parameters.some(p => p.id === 'ParamAngleY' && p.min === -30 && p.max === 30));
-  assert.ok(!sent[0].parameters.some(p => p.id === 'Param5'), 'Sully hair physics outputs are excluded');
+  assert.ok(!sent[0].parameters.some(p => p.id === 'Param5'), '阿蟑hair physics outputs are excluded');
   assert.ok(!(await saved()).actions.some(a => a.authoredMotion));
   await generate('修改要求', '改一下方向', '修改并试播');
   await editor.getByText('你想先抬头，还是先低头？').waitFor();

@@ -158,7 +158,7 @@ export const createDocxBlob = async (content: string, title: string): Promise<Bl
 </Relationships>`);
   zip.folder('docProps')?.file('core.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/">
-  <dc:title>${escapeXml(title)}</dc:title><dc:creator>SullyOS 协同工作</dc:creator><dcterms:created>${new Date().toISOString()}</dcterms:created>
+  <dc:title>${escapeXml(title)}</dc:title><dc:creator>蟑蟑机 协同工作</dc:creator><dcterms:created>${new Date().toISOString()}</dcterms:created>
 </cp:coreProperties>`);
   const word = zip.folder('word');
   word?.file('document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

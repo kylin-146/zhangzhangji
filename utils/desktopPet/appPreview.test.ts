@@ -16,7 +16,7 @@ const runtime = vi.hoisted(() => ({
 }));
 const people = [
     {id: 'a', name: '梨', avatar: 'avatar.png', description: '', systemPrompt: '', memories: []},
-    {id: BUILTIN_SULLY_ID, name: 'Sully', avatar: 'fallback.png', description: '', systemPrompt: '', memories: []},
+    {id: BUILTIN_SULLY_ID, name: '阿蟑', avatar: 'fallback.png', description: '', systemPrompt: '', memories: []},
     {get id() { return 'off-duty'; }, name: '花', avatar: '', description: '', systemPrompt: '', memories: []},
 ];
 let state = emptyPets();
@@ -164,7 +164,7 @@ it('点头像先切主宠，再点询问替换，取消和关名册不换人，�
         expect(state).toEqual(before);
         await click(slot(2));
         await confirm();
-        await click(row('Sully'));
+        await click(row('阿蟑'));
         await render();
         expect(state.active).toEqual(['a',SELF_PET_ID,BUILTIN_SULLY_ID]);
         expect(state.primaryId).toBe(BUILTIN_SULLY_ID);
@@ -202,7 +202,7 @@ it('拖动和取消不触发替换，长按未选头像只询问该位，松手�
         expect(state.primaryId).toBeUndefined();
         await confirm();
         expect(row('梨').textContent).toBe('休息');
-        await click(row('Sully'));
+        await click(row('阿蟑'));
         expect(state.active).toEqual([BUILTIN_SULLY_ID,SELF_PET_ID,'off-duty']);
         expect(state.primaryId).toBe(BUILTIN_SULLY_ID);
         expect(event.mock.calls).toEqual([['头像换宠'],['出勤']]);
@@ -218,7 +218,7 @@ it('确认前后阵容发生变化时不换错人，不会让新成员休息，�
         await confirm();
         expect(host.querySelector('.pet-sheet')).toBeNull();
         expect(event).not.toHaveBeenCalled();
-        for(const name of ['梨','Sully']){
+        for(const name of ['梨','阿蟑']){
             await click(slot(1));
             await confirm();
             // IndexedDB has a newer lineup than the open picker.
@@ -232,7 +232,7 @@ it('确认前后阵容发生变化时不换错人，不会让新成员休息，�
         await click(slot(1));
         await confirm();
         vi.spyOn(await import('./store'),'changePets').mockRejectedValueOnce(Error('write failed'));
-        await click(row('Sully'));
+        await click(row('阿蟑'));
         expect(state.active).toEqual([SELF_PET_ID,'a','off-duty']);
         expect(event.mock.calls).toEqual([['头像换宠'],['头像换宠'],['头像换宠'],['阵容写入失败']]);
     }finally{close();}

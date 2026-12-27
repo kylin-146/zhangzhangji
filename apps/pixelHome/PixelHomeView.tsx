@@ -92,7 +92,7 @@ const PixelHomeView: React.FC<Props> = ({ charId, charName, charAvatar, userName
             setPixelCharConfig(cfg);
             ensurePixelChar(cfg).then(uri => { if (!cancelled) setPixelCharSprite(uri); }).catch(() => {});
           } else {
-            // 未保存过 → 尝试加载内置默认像素形象（如 Sully）
+            // 未保存过 → 尝试加载内置默认像素形象（如阿蟑）
             const defaultSprite = DEFAULT_CHAR_SPRITES[charId];
             if (defaultSprite) setPixelCharSprite(defaultSprite);
           }

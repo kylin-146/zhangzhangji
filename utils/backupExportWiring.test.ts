@@ -395,7 +395,7 @@ describe('local export', () => {
         await act(async () => button('保存抢救备份 (.zip)').click());
         expect(dialog.textContent).toContain('已取消保存');
         await act(async () => button('保存抢救备份 (.zip)').click());
-        expect(share).toHaveBeenCalledWith({ blob, fileName: 'private-file.zip', nativeChunked: true, shareTitle: 'SullyOS 紧急抢救备份' });
+        expect(share).toHaveBeenCalledWith({ blob, fileName: 'private-file.zip', nativeChunked: true, shareTitle: '蟑蟑机 紧急抢救备份' });
         expect(track.mock.calls.filter(call => call[0].endsWith('数据库抢救备份'))).toEqual([
             ['导出数据库抢救备份', { 结果: '成功' }],
             ['保存数据库抢救备份', { 结果: '取消' }],

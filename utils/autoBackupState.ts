@@ -101,12 +101,13 @@ export const shouldShowAutoBackupSetup = (state: AutoBackupState): boolean => !s
 export const requiredFreeBytes = (state: AutoBackupState): number =>
     Math.max(Math.ceil(state.lastSize * 1.2), AUTO_BACKUP_MIN_FREE_BYTES);
 
-const FILE_PATTERN = /^SullyOS-自动备份-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})\.zip$/;
+// 新备份用蟑蟑机命名；旧文件仍可被识别、排序和按份数清理。
+const FILE_PATTERN = /^(?:SullyOS|蟑蟑机)-自动备份-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})\.zip$/;
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** 按本地时间起名，字典序就是时间顺序。精确到秒，同一分钟点两次「立即备份」也不撞名。 */
 export function autoBackupFileName(date: Date): string {
-    return `SullyOS-自动备份-${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}.zip`;
+    return `蟑蟑机-自动备份-${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}.zip`;
 }
 
 export const isAutoBackupFileName = (name: string): boolean => FILE_PATTERN.test(name);
@@ -119,7 +120,10 @@ export function autoBackupFileTime(name: string): Date | null {
 
 /** 超出保留份数、该删的文件：只认自动备份命名的 .zip，新的留 keep 份，其余文件（含 .partial）一概不碰。 */
 export function selectExpiredAutoBackups(names: readonly string[], keep: number): string[] {
-    return names.filter(isAutoBackupFileName).sort().reverse().slice(clampKeep(keep));
+    return names
+        .filter(isAutoBackupFileName)
+        .sort((a, b) => (autoBackupFileTime(b)?.getTime() ?? 0) - (autoBackupFileTime(a)?.getTime() ?? 0))
+        .slice(clampKeep(keep));
 }
 
 /** 开始一次之前要清掉的上次残留：只认自动备份命名加 .partial 后缀的。 */

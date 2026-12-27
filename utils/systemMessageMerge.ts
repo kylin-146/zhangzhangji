@@ -1,7 +1,7 @@
 /**
  * 把请求里的多条 role:system 合并成开头一条（dev-debug 排障用）。
  *
- * SullyOS 的聊天请求默认是三段式：[稳定 system, ...历史, 易变 system]（外加双语 /
+ * 蟑蟑机 的聊天请求默认是三段式：[稳定 system, ...历史, 易变 system]（外加双语 /
  * MCP 提醒条也可能是 system）。正规 OpenAI→Claude 兼容层会正确归并多条 system，
  * 但社区逆向的适配层可能在处理历史之后的 system 时重复拼接前文，导致 prompt_tokens
  * 异常膨胀。这个纯函数配合 devDebug 的 mergeSystemMessages 开关做 A/B 对照：

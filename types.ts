@@ -565,9 +565,9 @@ export interface ActiveMsg2GlobalConfig {
   workerUrl: string;
   /** 与 worker 约定的共享密钥；配了就每次请求带 X-Client-Token，缺/错 worker 返回 401 */
   serverToken?: string;
-  /** 请求经 SullyOS 中转服务器转发（设置里叫「大陆连接优化」），见 utils/amsgRelay.ts */
+  /** 请求经 蟑蟑机 中转服务器转发（设置里叫「大陆连接优化」），见 utils/amsgRelay.ts */
   useRelay?: boolean;
-  /** 中转令牌，在 SullyOS 的 Discord 群里用 /中转令牌 领取。绑着 Discord 账号，只存在本机，不随默认备份导出 */
+  /** 中转令牌，在 蟑蟑机 的 Discord 群里用 /中转令牌 领取。绑着 Discord 账号，只存在本机，不随默认备份导出 */
   relayToken?: string;
   /**
    * Worker 上 AMSG_MASTER_KEY 的本机副本（worker 侧用它加密任务内容）。
@@ -1430,7 +1430,7 @@ export interface WorldbookEntryConfig {
     key?: string[];
     /** Optional secondary activation keywords. */
     keysecondary?: string[];
-    /** Always active when true; legacy SullyOS entries default to true. */
+    /** Always active when true; legacy 蟑蟑机 entries default to true. */
     constant?: boolean;
     selective?: boolean;
     selectiveLogic?: WorldbookSelectiveLogic;
@@ -3379,7 +3379,7 @@ export interface CharacterProfile {
       format: 'live2d';
       assetId: string;
       fileName: string;
-      /** 随 SullyOS 发布的静态模型；不依赖 IndexedDB，也不需要进入模型备份。 */
+      /** 随 蟑蟑机 发布的静态模型；不依赖 IndexedDB，也不需要进入模型备份。 */
       builtIn?: true;
       /** 相对当前应用根目录的 model3.json；仅 builtIn 模型使用。 */
       builtinModelUrl?: string;
@@ -3387,7 +3387,7 @@ export interface CharacterProfile {
       builtinQuality?: 'balanced' | 'hd';
       /** 导入模型的运行纹理档位；默认 balanced(2K)，源模型最多保留到 4K 以便切换。 */
       textureQuality?: 'balanced' | 'hd';
-      /** 内置 Sully 的一次性默认构图迁移版本。 */
+      /** 内置阿蟑的一次性默认构图迁移版本。 */
       builtinFramingVersion?: 1 | 2;
       /** ZIP 包内 model3.json 的完整相对路径。 */
       modelPath: string;

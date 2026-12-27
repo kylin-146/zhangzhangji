@@ -1,6 +1,6 @@
 # XHS Lite — 小红书 Lite 后端（已并入 worker/index.js）
 
-让 SullyOS 角色**无浏览器、无隧道、无 Python、无扫码**地浏览 / 搜索 / 看详情 /
+让 蟑蟑机 角色**无浏览器、无隧道、无 Python、无扫码**地浏览 / 搜索 / 看详情 /
 点赞 / 收藏 / 评论 / 发帖（带图），用户**只需粘贴一次 cookie**。
 
 ## 它在哪、怎么用
@@ -11,7 +11,7 @@
 
 **部署（运营方做一次）：** 像平时一样重新部署 `worker/index.js` 即可，URL 不变。
 
-**用户侧（不需要电脑/部署）：** SullyOS → 设置 → 扩展连接 → 实时感知 → 小红书：
+**用户侧（不需要电脑/部署）：** 蟑蟑机 → 设置 → 扩展连接 → 实时感知 → 小红书：
 - 服务器 URL 已默认 `https://proxy.friedsully.com/api`，一般无需改。
 - 粘贴浏览器登录 `xiaohongshu.com` 或 `rednote.com` 后的完整 cookie（含 `a1` 和
   `web_session`），点测试连接。Lite 会分别探测国内与全球后端并自动选择，不依赖
@@ -63,7 +63,7 @@ This is an isolated, browserless experiment derived from the public protocol beh
 `cv-cat/Spider_XHS` as of 2026-07-25. It does not replace the normal Lite detail path.
 The Worker keeps no account or session database: the browser persists an opaque state containing
 only an `a1` hash tag, `loadts`, counters, and a b1 seed. The raw Cookie remains in the existing
-local SullyOS configuration.
+local 蟑蟑机 configuration.
 
 Safety rules:
 

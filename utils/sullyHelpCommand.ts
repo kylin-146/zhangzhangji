@@ -1,4 +1,4 @@
-export const SULLY_HELP_PREVIEW = '[蟑蟑机答疑 · Sully-11]';
+export const SULLY_HELP_PREVIEW = '[蟑蟑机答疑 ·阿蟑-11]';
 
 // 只在指令内部放宽空白和全角拼写，不改写用户看到的正文。
 const open = /[\[［【]/.source;

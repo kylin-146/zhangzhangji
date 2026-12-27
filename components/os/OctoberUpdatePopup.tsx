@@ -49,7 +49,7 @@ export default function OctoberUpdatePopup({ onDone, preview = false }: {
     useLocalBackHandler(() => { if (page > 0) turnPage(page - 1); else finish(); return true; }, 100);
 
     return <dialog ref={dialog} className={'october-release october-theme-' + page} aria-labelledby="october-release-title" onCancel={e => { e.preventDefault(); finish(); }}>
-        <header className="october-release-top"><span>SullyOS <i>蟑蟑机</i></span><span>v3.15 · 十月更新</span><button type="button" aria-label="关闭十月更新介绍" onClick={() => finish()}><X size={19}/></button></header>
+        <header className="october-release-top"><span>蟑蟑机 <i>蟑蟑机</i></span><span>v3.15 · 十月更新</span><button type="button" aria-label="关闭十月更新介绍" onClick={() => finish()}><X size={19}/></button></header>
         <div ref={scroll} className="october-release-scroll">
             <div key={page} className="october-release-page">
                 {page === 0 ? <>

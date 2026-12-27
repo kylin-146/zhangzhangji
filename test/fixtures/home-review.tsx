@@ -5,7 +5,7 @@ import {testCharacter} from './room3d-test-character';
 import {createStarterHome} from '../../apps/room3d/starterHome.js';
 const catalog=await fetch('/room3d/catalog.json').then(r=>r.json());
 const initial=createStarterHome(catalog,'sage');initial.activeRoomId=initial.rooms[new URLSearchParams(location.search).has('furnished')?0:5].id;
-const character={id:'qa-owner',name:'Sully',chibiStudio:{home3D:{state:testCharacter.state,hair:{bodyShape:'blank'}}}} as any;
+const character={id:'qa-owner',name:'阿蟑',chibiStudio:{home3D:{state:testCharacter.state,hair:{bodyShape:'blank'}}}} as any;
 const residents=[{id:'user',label:'你',state:testCharacter.state}];
 function App(){const [home,setHome]=useState(initial),[editor,setEditor]=useState<any>(),[report,setReport]=useState('');
  const inspect=()=>{const s=editor.inspect();setReport(JSON.stringify({cameraPosition:s.cameraPosition,cameraTarget:s.cameraTarget,characterPosition:s.chibiPosition,heading:s.chibiRotation,anchor:editor.getResidentAnchor("qa-owner"),posture:s.chibiPosture,actor:s.furnitureActor,characterPosture:editor.getResidentPosture('qa-owner'),conversation:s.conversation,companion:editor.getCompanionSnapshot(),present:editor.getHomeScene().present,social:s.social,camera:s.cameraGestures,view:s.viewMode,records:editor.getState().records}));};

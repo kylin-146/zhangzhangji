@@ -28,7 +28,7 @@ export function parseAmsgConnectionCode(input: string): AmsgConnection {
   let data: any;
   try { data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(text.slice(PREFIX.length)), c => c.charCodeAt(0)))); }
   catch { throw new Error('连接码无法读取，请从原设备重新复制。'); }
-  if (data?.version !== 1) throw new Error('这份连接码需要更新 SullyOS 后再使用。');
+  if (data?.version !== 1) throw new Error('这份连接码需要更新 蟑蟑机 后再使用。');
   return validate(data.connection);
 }
 

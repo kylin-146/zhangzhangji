@@ -184,7 +184,7 @@ export function databaseOpenDiagnostic(): string {
 }
 
 export function databaseDiagnosticReport(failure?: { name: string; message: string }): string {
-  return ['SullyOS 本地数据库诊断', `构建：${BUILD_LABEL}`, `构建 ID：${buildId}`, `本次页面：${session}（${mode()}）`,
+  return ['蟑蟑机 本地数据库诊断', `构建：${BUILD_LABEL}`, `构建 ID：${buildId}`, `本次页面：${session}（${mode()}）`,
     typeof location !== 'undefined' && `页面：${location.origin}${location.pathname}`,
     typeof navigator !== 'undefined' && `浏览器：${navigator.userAgent}`,
     failure && `错误：${failure.name}: ${failure.message}`, databaseOpenDiagnostic()].filter(Boolean).join('\n');

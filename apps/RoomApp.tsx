@@ -60,7 +60,7 @@ const ROOM_CARD_TINTS_LIGHT = [
 
 // 家具超市里各分类的标题（库里用的是英文 key，界面上只显示中文名）
 const LIBRARY_CATEGORY_LABELS: Record<string, string> = {
-    sully_special: 'Sully 专属',
+    sully_special: '阿蟑专属',
     furniture: '家具',
     rug: '地毯',
     decor: '装饰',
@@ -71,13 +71,13 @@ const LIBRARY_CATEGORY_LABELS: Record<string, string> = {
 // --- 1. 免版权贴纸素材库 (Sticker Library) ---
 // 使用手绘 SVG 图标替代 Twemoji，更精致的视觉体验
 const ASSET_LIBRARY = {
-    // Sully专属家具 (默认大小已根据你的布局调整)
+    //阿蟑专属家具 (默认大小已根据你的布局调整)
     sully_special: [
-        { name: 'Sully床', image: 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/BED.png', defaultScale: 2.4 },
-        { name: 'Sully电脑桌', image: 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/DNZ.png', defaultScale: 2.4 },
-        { name: 'Sully书柜', image: 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/SG.png', defaultScale: 2.0 },
-        { name: 'Sully洞洞板', image: 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/DDB.png', defaultScale: 2.6 },
-        { name: 'Sully垃圾桶', image: 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/LJT.png', defaultScale: 0.9 },
+        { name: '阿蟑床', image: 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/BED.png', defaultScale: 2.4 },
+        { name: '阿蟑电脑桌', image: 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/DNZ.png', defaultScale: 2.4 },
+        { name: '阿蟑书柜', image: 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/SG.png', defaultScale: 2.0 },
+        { name: '阿蟑洞洞板', image: 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/DDB.png', defaultScale: 2.6 },
+        { name: '阿蟑垃圾桶', image: 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/LJT.png', defaultScale: 0.9 },
     ],
     furniture: [
         { name: '床', image: FURNITURE_ICONS.bed, defaultScale: 1.5 },
@@ -132,7 +132,7 @@ const DEFAULT_FURNITURE: RoomItem[] = [
 const SULLY_FURNITURE: RoomItem[] = [
   {
     id: "item-1768927221380",
-    name: "Sully床",
+    name: "阿蟑床",
     type: "furniture",
     image: "https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/BED.png",
     x: 78.45852578067732,
@@ -144,7 +144,7 @@ const SULLY_FURNITURE: RoomItem[] = [
   },
   {
     id: "item-1768927255102",
-    name: "Sully电脑桌",
+    name: "阿蟑电脑桌",
     type: "furniture",
     image: "https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/DNZ.png",
     x: 28.853756791175588,
@@ -156,7 +156,7 @@ const SULLY_FURNITURE: RoomItem[] = [
   },
   {
     id: "item-1768927271632",
-    name: "Sully垃圾桶",
+    name: "阿蟑垃圾桶",
     type: "furniture",
     image: "https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/LJT.png",
     x: 10.276680026943646,
@@ -168,7 +168,7 @@ const SULLY_FURNITURE: RoomItem[] = [
   },
   {
     id: "item-1768927286526",
-    name: "Sully洞洞板",
+    name: "阿蟑洞洞板",
     type: "furniture",
     image: "https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/DDB.png",
     x: 32.608697687684455,
@@ -180,7 +180,7 @@ const SULLY_FURNITURE: RoomItem[] = [
   },
   {
     id: "item-1768927303472",
-    name: "Sully书柜",
+    name: "阿蟑书柜",
     type: "furniture",
     image: "https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/SG.png",
     x: 79.84189945375853,
@@ -570,14 +570,14 @@ const RoomApp: React.FC = () => {
         setTodoGenFailed(false);
         setViewState('room');
         
-        // Load Items: Priority -> Character Config > Sully Defaults > Generic Defaults
+        // Load Items: Priority -> Character Config >阿蟑Defaults > Generic Defaults
         let loadedItems = c.roomConfig?.items;
         
         if (!loadedItems || loadedItems.length === 0) {
-            // Check if it's Sully (Preset ID or Name fallback)
-            if (c.id === 'preset-sully-v2' || c.name === 'Sully') {
+            // Check if it's阿蟑(Preset ID or Name fallback)
+            if (c.id === 'preset-sully-v2' || c.name === '阿蟑') {
                 loadedItems = SULLY_FURNITURE; 
-                // Auto-save Sully's furniture to persist it
+                // Auto-save阿蟑's furniture to persist it
                 updateCharacter(c.id, { roomConfig: { ...c.roomConfig, items: SULLY_FURNITURE } });
                 setShowSampleRoomOffer(false);
             } else {
@@ -1326,11 +1326,11 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
         });
     };
 
-    // New: Reset Sully
+    // New: Reset阿蟑
     const resetSullyRoom = async () => {
         if (!char) return;
         const ok = await requestConfirm({
-            title: '还原 Sully 的初始样板房？',
+            title: '还原阿蟑的初始样板房？',
             message: '当前房间内的家具布置将被替换为默认样板房布局。',
             confirmText: '确认还原',
             variant: 'warning',
@@ -1338,7 +1338,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
         if (!ok) return;
         saveRoom(SULLY_FURNITURE);
         setShowSettingsModal(false);
-        addToast('Sully 的房间已还原', 'success');
+        addToast('阿蟑的房间已还原', 'success');
     };
 
     // --- Export Room Template（装修模式导出「当前小屋」为样板房） ---
@@ -1988,8 +1988,8 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
         custom: customAssets
     };
 
-    // Sully Check
-    const isSully = char?.id === 'preset-sully-v2' || char?.name === 'Sully';
+    //阿蟑Check
+    const isSully = char?.id === 'preset-sully-v2' || char?.name === '阿蟑';
 
     // 今天的房间是否已生成（lastRoomDate 命中今日即视为已生成）——决定是否提示「更新这一天」
     const todayGenerated = !!char && char.lastRoomDate === getVirtualDay(char);
@@ -2037,7 +2037,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
 
             <Modal
                 isOpen={showSampleRoomOffer && !!char}
-                title="Sully 的样板房推销"
+                title="阿蟑的样板房推销"
                 onClose={dismissSampleRoomOffer}
                 footer={
                     <button onClick={dismissSampleRoomOffer} className="w-full py-3 bg-slate-100 text-slate-500 font-bold rounded-2xl text-xs">
@@ -2047,7 +2047,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
             >
                 <div className="space-y-4">
                     <div className="bg-slate-50 border border-slate-100 rounded-lg px-3 py-2.5">
-                        <p className="text-sm font-bold text-slate-700">这里看起来空空的，Sully 来给你推销两款样板房：</p>
+                        <p className="text-sm font-bold text-slate-700">这里看起来空空的，阿蟑来给你推销两款样板房：</p>
                         <p className="text-[10px] text-slate-400 leading-relaxed mt-1">样板房收纳在「家具超市 · 样板房」里，可以再次选择并二次调整。</p>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
@@ -2568,7 +2568,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
 
                     {isSully && (
                         <div className="pt-4 border-t border-slate-100">
-                            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Sully 专属维护</h4>
+                            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">阿蟑专属维护</h4>
                             <button onClick={() => void resetSullyRoom()} className="w-full py-3 bg-red-50 text-red-500 font-bold rounded-2xl border border-red-100 flex items-center justify-center gap-2 active:scale-95 transition-transform">
                                 <img src={twemojiUrl('1f9f9')} alt="broom" className="w-5 h-5" /> 还原初始样板房
                             </button>

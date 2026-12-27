@@ -43,7 +43,7 @@ try {
     assert(await refresh().isDisabled());
     assert.deepEqual(await page.evaluate(() => window.facilityTripCalls), [{ id: 'qa-facility-0', mode: 'market' }]);
     await page.evaluate(() => window.finishBoardTrip({ ok: true }));
-    await page.getByRole('status').filter({ hasText: 'Sully来过了' }).waitFor();
+    await page.getByRole('status').filter({ hasText: '阿蟑来过了' }).waitFor();
     await page.getByRole('button', { name: '指定角色', exact: true }).click();
     await page.getByLabel('选择逛布告板的角色', { exact: true }).selectOption('qa-facility-1');
     const invite = page.getByRole('button', { name: '让 ta 逛布告板', exact: true });

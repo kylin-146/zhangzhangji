@@ -110,7 +110,7 @@ describe('date history views', () => {
 describe('date history export', () => {
     it('朗读译文留在存档中，导出正文不重复展示', () => {
         const row = message(1, at(9, 9), { content: '[happy] "你好。" <date-voice lang="en">Hello.</date-voice>' });
-        const output = formatDateHistoryExport('Sully', buildDateHistoryGroups([row], 'encounter', 'oldest'), 'encounter');
+        const output = formatDateHistoryExport('阿蟑', buildDateHistoryGroups([row], 'encounter', 'oldest'), 'encounter');
         expect(output).toContain('[happy] "你好。"');
         expect(output).not.toContain('date-voice');
         expect(output).not.toContain('Hello.');
@@ -121,9 +121,9 @@ describe('date history export', () => {
             message(1, at(9, 9), { opening: true, content: '[走近你]早上好' }),
             message(2, at(9, 9, 5), { role: 'user', content: '早呀' }),
         ], 'encounter', 'oldest');
-        const output = formatDateHistoryExport('Sully', groups, 'encounter');
+        const output = formatDateHistoryExport('阿蟑', groups, 'encounter');
 
-        expect(output).toContain('Sully：[走近你]早上好');
+        expect(output).toContain('阿蟑：[走近你]早上好');
         expect(output).toContain('我：早呀');
         expect(output).toContain('整理方式：按次');
     });

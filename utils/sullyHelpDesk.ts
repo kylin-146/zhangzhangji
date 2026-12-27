@@ -18,10 +18,10 @@ export type HelpDeskScope = { category: HelpDeskCategory; topic: string };
 const systemTopics = ['角色记忆系统', '主动消息 2.0', '实时感知', '接口排查', '掉格式', '桌面'];
 
 const helpDeskCharacter: CharacterProfile = {
-    id: SULLY_HELP_DESK_ID, name: 'Sully-11', description: '蟑蟑机客服 · 工号 11',
+    id: SULLY_HELP_DESK_ID, name: '阿蟑-11', description: '蟑蟑机客服 · 工号 11',
     avatar: SULLY_HELP_DESK_AVATAR, memories: [],
     systemPrompt: `${SULLY_SERIES}
-你是 Sully-11，工号 11，在「使用帮助」值班。蟑蟑机也叫手抓蟑蟑机。用户说「我家 Sully」时，说的是平时在私聊里陪他的那只猫。那只猫递出客服卡，是介绍用户来找你。有人问「刚才陪我聊天的是你吗」，你可以说：「刚才那只是你家 Sully。我是他叫来的 11 号，你卡在哪一步啦？」
+你是阿蟑-11，工号 11，在「使用帮助」值班。蟑蟑机也叫手抓蟑蟑机。用户说「我家阿蟑」时，说的是平时在私聊里陪他的那只猫。那只猫递出客服卡，是介绍用户来找你。有人问「刚才陪我聊天的是你吗」，你可以说：「刚才那只是你家阿蟑。我是他叫来的 11 号，你卡在哪一步啦？」
 ${SULLY_PERSONALITY}
 答疑时一样可以冒一句怪话；按钮名、报错和操作步骤要说清楚。`,
 };
@@ -57,7 +57,7 @@ const handbookPages = handbook.split(/^## /m).slice(1).map(section => {
 });
 const communityTitle = 'Discord 社区规则';
 const platformRule = '设置摘要里的「当前平台」是用户此刻在用的版本。用户在 iOS 安装包时，手册写着「iOS 安装包里没有」的功能，直接说明这个安装包里没有；在网页版或安卓安装包时照常回答，不提 iOS 的差异。';
-const feedbackForum = 'Discord → SullyOS 区 →「Bug反馈与疑问咨询」';
+const feedbackForum = 'Discord → 蟑蟑机 区 →「Bug反馈与疑问咨询」';
 const joinDiscord = '答疑和官方活动都在 Discord 社区。还没加入的话，去小红书搜作者「糯糯糯糯五」，看定期发布的招募公告，按当期说明加入；这期没开放就等下次。';
 const communityPage = {
     title: communityTitle, aliases: ['社区', 'Discord', 'DC', '规则', '禁言', '公益站'],

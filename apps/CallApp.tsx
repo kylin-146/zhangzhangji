@@ -987,7 +987,7 @@ const CallApp: React.FC = () => {
   const chooseBuiltinSullyQuality = (quality: BuiltinSullyLive2DQuality) => {
     if (!selectedChar || !selectedBuiltinSullyAvatar || selectedBuiltinSullyAvatar.builtinQuality === quality) return;
     updateCharacter(selectedChar.id, { videoAvatar: setBuiltinSullyLive2DQuality(selectedBuiltinSullyAvatar, quality) });
-    addToast(quality === 'hd' ? '已切换到 Sully 高清 4K；显存占用会明显增加' : '已切回 Sully 轻量 2K', quality === 'hd' ? 'info' : 'success');
+    addToast(quality === 'hd' ? '已切换到阿蟑高清 4K；显存占用会明显增加' : '已切回阿蟑轻量 2K', quality === 'hd' ? 'info' : 'success');
   };
 
   // 老版本把无法从文件名猜出情绪的动作留在“仅手动”。升级后安全的模型

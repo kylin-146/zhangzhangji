@@ -28,7 +28,7 @@ export function createRearHairLiner(settings:HairLayer,headDepth:number,surface?
   // The original upper silhouette keeps its height differences (ahoge/wisps).
   const tuck=T.MathUtils.smoothstep(y,1.62,1.96);
   const crownWisp=T.MathUtils.smoothstep(y,2.12,2.24);
-  // The Sully curl is a small detail anchored at the crown, not a raised cap.
+  // The阿蟑curl is a small detail anchored at the crown, not a raised cap.
   // Compress the exposed silhouette as a whole so the hook keeps its opening.
   const sourceY=y;
   y-=.14*tuck;

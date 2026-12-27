@@ -76,7 +76,7 @@ try {
     await notice.waitFor({ state: 'detached' });
     await page.locator('.support-page .funding-note').waitFor();
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await notice.getByRole('heading', { name: 'Sully-11 答疑与表情包更新' }).waitFor();
+    await notice.getByRole('heading', { name: '阿蟑-11 答疑与表情包更新' }).waitFor();
     await notice.getByRole('button', { name: '下一页' }).click();
     await notice.getByRole('button', { name: '下一页' }).click();
     await notice.getByRole('button', { name: '知道了', exact: true }).click();
@@ -95,14 +95,14 @@ try {
     await notice.locator('.november-notice-body').evaluate(el => { el.scrollTop = 0; });
     await page.screenshot({ path: `${out}/notice-amsg-top.png`, animations: 'disabled' });
     await notice.getByRole('button', { name: '知道了', exact: true }).click();
-    await page.locator('button[aria-label="打开打赏 Sully 页面"]').waitFor();
+    await page.locator('button[aria-label="打开打赏阿蟑页面"]').waitFor();
     assert.equal(await notice.count(), 0);
     console.log('Passed: three once-only notices, fixed actions at 320/390/landscape, native focus trap, support CTA, no repeat after reload.');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(fixture, { waitUntil: 'domcontentloaded', timeout: 120000 });
     console.log('Loaded isolated Settings fixture.');
     // Keep the DOM locator usable while the underlying Settings becomes inert.
-    const entry = page.locator('button[aria-label="打开打赏 Sully 页面"]');
+    const entry = page.locator('button[aria-label="打开打赏阿蟑页面"]');
     await entry.waitFor();
     console.log('Settings entry rendered.');
     await page.getByRole('button', { name: '· 自定义网络代理 ·' }).click();
@@ -115,7 +115,7 @@ try {
     const panel = page.locator('.support-page');
     await panel.locator('.funding-note').waitFor();
     await panel.locator('.charm-character').evaluate(image => image.decode());
-    assert.equal(await panel.getByText('DC 陪聊小猫 · 工号 Sully-08', { exact: true }).count(), 0);
+    assert.equal(await panel.getByText('DC 陪聊小猫 · 工号阿蟑-08', { exact: true }).count(), 0);
     assert.equal(await panel.locator('input').count(), 0);
     assert.equal(await panel.locator('.funding-note').evaluate(el => Boolean(el.compareDocumentPosition(document.querySelector('.payment-heading')) & Node.DOCUMENT_POSITION_FOLLOWING)), true);
     assert.equal(await entry.evaluate(el => Boolean(el.closest('[inert]'))), true);
@@ -144,9 +144,9 @@ try {
     });
     await panel.getByRole('button', { name: '保存投喂小票', exact: true }).click();
     assert.deepEqual(await page.evaluate(() => window.sullyShareCapture), {
-        activeGesture: true, name: 'Sully-微信投喂小票.png', size: readFileSync('assets/sully-support/wechat-support-card.png').length,
+        activeGesture: true, name: '阿蟑-微信投喂小票.png', size: readFileSync('assets/sully-support/wechat-support-card.png').length,
     });
-    await panel.getByRole('button', { name: '摸摸 Sully，也很好' }).click();
+    await panel.getByRole('button', { name: '摸摸阿蟑，也很好' }).click();
     assert.match(await panel.locator('.pet-response').textContent(), /摸摸收到/);
     for (const width of [320, 390, 900]) {
         await page.setViewportSize({ width, height: 844 });

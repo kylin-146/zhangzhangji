@@ -152,7 +152,7 @@ export function hairFill(parent,id,shape,color,mode,edit={},category){
   // Preserve the original 25% reference swatch for explicit slider values.
   const strength=hairStrength(shape,edit);
   if(!strength)return base;
-  // Tufts grow up from the crown, including the lock built into Sully's cap.
+  // Tufts grow up from the crown, including the lock built into阿蟑's cap.
   // A copied lock keeps its original key in kind.
   const tipAtTop=category==='tuft' || (shape.kind ?? shape.key)==='tuft';
   const lightAtTop=(mode==='lightTop')!==tipAtTop;

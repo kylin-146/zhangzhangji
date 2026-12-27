@@ -7,7 +7,7 @@ interface Props {
   children(retain: (value: boolean) => void): React.ReactNode;
 }
 
-/** Keep one call mounted across SullyOS screens only for the opted-in session. */
+/** Keep one call mounted across 蟑蟑机 screens only for the opted-in session. */
 export function CompanionSessionSlot({ foreground, otherCallBars, resume, children }: Props) {
   const [retained, retain] = useState(false);
   if (!foreground && !retained) return null;

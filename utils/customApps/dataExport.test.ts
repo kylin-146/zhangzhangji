@@ -14,7 +14,7 @@ describe('导出一个 App 自己存的数据', () => {
     const parsed = JSON.parse(await blob.text());
     expect(parsed.data).toEqual({ notes: [{ text: '小明的第一笔' }], count: 3 });
     expect(parsed.app).toEqual({ id: 'test.export-a', name: '../小明/记账', version: '1.0.0' });
-    expect(fileName).toMatch(/^SullyOS-App数据-\d{8}\.json$/);
+    expect(fileName).toMatch(/^蟑蟑机-App数据-\d{8}\.json$/);
     expect(await DB.listCustomAppDataKeys('test.export-a')).toHaveLength(2);
   });
 });

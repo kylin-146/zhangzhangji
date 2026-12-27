@@ -103,7 +103,7 @@ describe('GitHub 备份下载错误', () => {
     };
 
     const file = {
-        name: 'Sully_Backup_full_1.zip',
+        name: '阿蟑_Backup_full_1.zip',
         href: '123:512999539',
         size: 3,
         lastModified: Date.now(),
@@ -168,7 +168,7 @@ describe('GitHub 分片下载核对', () => {
         const parts = [new Uint8Array([1, 2, 3]), new Uint8Array([4, 5, 6]), new Uint8Array([7])];
         const assets = await Promise.all(parts.map(async (bytes, index) => ({
             id: releaseId * 10 + index + 1,
-            name: `Sully_Backup_full_${releaseId}.part${index + 1}of3.zip`,
+            name: `阿蟑_Backup_full_${releaseId}.part${index + 1}of3.zip`,
             size: bytes.byteLength,
             state: 'uploaded',
             digest: await digestOf(bytes, index),
@@ -176,7 +176,7 @@ describe('GitHub 分片下载核对', () => {
         })));
         assets.push({
             id: releaseId * 10 + 9,
-            name: `Sully_Backup_full_${releaseId}.sully-backup.json`,
+            name: `阿蟑_Backup_full_${releaseId}.sully-backup.json`,
             size: 20,
             state: 'uploaded',
             digest: null,
@@ -264,7 +264,7 @@ describe('GitHub 备份列表完整性', () => {
             created_at: '2026-08-20T00:00:00Z',
             assets: [{
                 id: 900,
-                name: 'Sully_Backup_full_1.zip',
+                name: '阿蟑_Backup_full_1.zip',
                 size: 3,
                 state: 'uploaded',
                 updated_at: '2026-08-20T00:00:01Z',
@@ -284,7 +284,7 @@ describe('GitHub 备份列表完整性', () => {
 
         expect(fetchMock).toHaveBeenCalledTimes(2);
         expect(files).toHaveLength(1);
-        expect(files[0]).toMatchObject({ name: 'Sully_Backup_full_1.zip', status: 'ready' });
+        expect(files[0]).toMatchObject({ name: '阿蟑_Backup_full_1.zip', status: 'ready' });
     });
 
     it('草稿、starter 和缺少完成标记的新版 Release 会显示为上传未完成', async () => {
@@ -292,18 +292,18 @@ describe('GitHub 备份列表完整性', () => {
             {
                 id: 10,
                 tag_name: 'sully-backup-v2-10',
-                name: 'Sully Backup interrupted',
+                name: '阿蟑Backup interrupted',
                 draft: true,
                 created_at: '2026-08-20T00:00:00Z',
-                assets: [{ id: 11, name: 'Sully_Backup_full_10.zip', size: 0, state: 'starter' }],
+                assets: [{ id: 11, name: '阿蟑_Backup_full_10.zip', size: 0, state: 'starter' }],
             },
             {
                 id: 20,
                 tag_name: 'sully-backup-v2-20',
-                name: 'Sully Backup missing manifest',
+                name: '阿蟑Backup missing manifest',
                 draft: false,
                 created_at: '2026-08-20T01:00:00Z',
-                assets: [{ id: 21, name: 'Sully_Backup_full_20.zip', size: 12, state: 'uploaded' }],
+                assets: [{ id: 21, name: '阿蟑_Backup_full_20.zip', size: 12, state: 'uploaded' }],
             },
         ];
         vi.stubGlobal('fetch', vi.fn().mockImplementation((input: RequestInfo | URL) => {
@@ -325,7 +325,7 @@ describe('GitHub 备份列表完整性', () => {
 
     it('内嵌附件达到截断边界时会读取分页附件，避免误报缺少分片', async () => {
         const embeddedAssets = [
-            { id: 31, name: 'Sully_Backup_full_30.zip', size: 3, state: 'uploaded' },
+            { id: 31, name: '阿蟑_Backup_full_30.zip', size: 3, state: 'uploaded' },
             ...Array.from({ length: 29 }, (_, index) => ({
                 id: 1000 + index,
                 name: `diagnostic-${index}.txt`,
@@ -335,7 +335,7 @@ describe('GitHub 备份列表完整性', () => {
         ];
         const completeAssets = [
             embeddedAssets[0],
-            { id: 32, name: 'Sully_Backup_full_30.zip.sully-backup.json', size: 20, state: 'uploaded' },
+            { id: 32, name: '阿蟑_Backup_full_30.zip.sully-backup.json', size: 20, state: 'uploaded' },
         ];
         const release = {
             id: 30,
@@ -357,7 +357,7 @@ describe('GitHub 备份列表完整性', () => {
         const files = await listBackups(config);
 
         expect(files).toHaveLength(1);
-        expect(files[0]).toMatchObject({ name: 'Sully_Backup_full_30.zip', status: 'ready' });
+        expect(files[0]).toMatchObject({ name: '阿蟑_Backup_full_30.zip', status: 'ready' });
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/releases/30/assets'))).toBe(true);
     });
 
@@ -425,7 +425,7 @@ describe('GitHub 事务式上传', () => {
         });
         vi.stubGlobal('fetch', fetchMock);
 
-        const result = await uploadBackup(config, new Blob(['zip']), 'Sully_Backup_full_1.zip');
+        const result = await uploadBackup(config, new Blob(['zip']), '阿蟑_Backup_full_1.zip');
 
         expect(result.ok).toBe(false);
         expect(result.message).toContain('草稿已清理');
@@ -491,10 +491,10 @@ describe('GitHub 事务式上传', () => {
         });
         vi.stubGlobal('fetch', fetchMock);
 
-        const result = await uploadBackup(config, new Blob(['zip']), 'Sully_Backup_full_2.zip');
+        const result = await uploadBackup(config, new Blob(['zip']), '阿蟑_Backup_full_2.zip');
 
         expect(result).toMatchObject({ ok: true });
-        expect(uploadedNames).toContain('Sully_Backup_full_2.zip');
+        expect(uploadedNames).toContain('阿蟑_Backup_full_2.zip');
         expect(localStorage.getItem(UPLOAD_TRACE.key)).toBeNull();
         expect(uploadedNames.some(name => name.endsWith('.sully-backup.json'))).toBe(true);
         expect(fetchMock.mock.calls.some(([url, init]) =>
@@ -503,7 +503,7 @@ describe('GitHub 事务式上传', () => {
 
     it('上传途中页面没了：留痕留下来，下次启动读得出停在哪一步', async () => {
         vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {}))); // 创建草稿永远等不到回应
-        void uploadBackup(config, new Blob(['zip']), 'Sully_Backup_full_3.zip');
+        void uploadBackup(config, new Blob(['zip']), '阿蟑_Backup_full_3.zip');
         await vi.waitFor(() => expect(traceNow(UPLOAD_TRACE.key)?.step).toBe('创建备份草稿'));
         const report = consumeTaskTrace(UPLOAD_TRACE)!;
         expect(report.title).toBe('上次云端备份上传没有完成');

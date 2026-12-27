@@ -1001,7 +1001,7 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 };
 
 const TopBar: React.FC<{ onBack: () => void; right?: React.ReactNode; title?: string }> = ({ onBack, right, title }) => (
-    // 顶部让开安全区和 SullyOS 状态栏，否则返回键和「生活记录」会被盖住
+    // 顶部让开安全区和 蟑蟑机 状态栏，否则返回键和「生活记录」会被盖住
     <div className="flex items-center justify-between px-4 shrink-0 pb-2"
         style={{ paddingTop: 'max(0.75rem, calc(var(--chrome-top) + 0.5rem))' }}>
         <button onClick={onBack} className="w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-white/80 bg-white/[0.05] border border-white/[0.08] active:scale-90 transition">

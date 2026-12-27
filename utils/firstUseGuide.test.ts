@@ -81,13 +81,13 @@ describe('first-use memory guide', () => {
         expect(document.querySelector('[aria-label="首次使用引导"]')).toBeNull();
     });
 
-    it('points to Sully first, then moves the highlight to Send message and removes it on skip', async () => {
+    it('points to阿蟑first, then moves the highlight to Send message and removes it on skip', async () => {
         const card = document.createElement('button'); card.dataset.guide = 'sully-card';
         card.getBoundingClientRect = () => ({ left: 200, top: 400, bottom: 440, width: 80, height: 40 } as DOMRect);
         document.body.append(card);
         setGuideStep(3); await render();
         expect(card.classList.contains('first-use-highlight')).toBe(true);
-        expect(document.body.textContent).toContain('点击 Sully，打开角色详情');
+        expect(document.body.textContent).toContain('点击阿蟑，打开角色详情');
         const send = document.createElement('button'); send.dataset.guide = 'sully-message';
         send.getBoundingClientRect = card.getBoundingClientRect;
         await act(async () => { host.append(send); });
@@ -111,7 +111,7 @@ describe('first-use memory guide', () => {
         expect(readGuideStep()).toBe(2);
     });
 
-    it('requires saved configurations and both Sully switches before continuing', async () => {
+    it('requires saved configurations and both阿蟑switches before continuing', async () => {
         initializeFirstUseGuide(0);
         await render();
         expect(mocked.os.openApp).toHaveBeenCalledWith(AppID.Settings);

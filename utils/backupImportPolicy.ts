@@ -1,7 +1,7 @@
 /**
- * SullyOS 只恢复自身备份。
+ * 蟑蟑机 只恢复自身备份。
  *
- * v1 SullyOS 备份仍是宽松的单根 data.json，不能仅靠扩展名或 ZIP 布局识别来源；
+ * v1 蟑蟑机 备份仍是宽松的单根 data.json，不能仅靠扩展名或 ZIP 布局识别来源；
  * 这里拦截已经明确属于旧第三方迁移格式的顶层字段。检查必须在任何数据库写入前完成。
  */
 import { trackEvent } from './analytics';

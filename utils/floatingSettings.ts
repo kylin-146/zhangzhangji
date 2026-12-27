@@ -18,7 +18,7 @@ export function isSettingsShortcut(id?: string): id is SettingsShortcutId {
   return !!id && Object.hasOwn(SETTINGS_SHORTCUTS, id);
 }
 
-/** Device setting summary for cold-start statistics and Sully-11. Never return slot labels or target IDs. */
+/** Device setting summary for cold-start statistics and阿蟑-11. Never return slot labels or target IDs. */
 export function readFloatingSettingsUsage() {
   try {
     if (localStorage.getItem(NAV_ENABLED_KEY) !== '1') return '悬浮球关闭';

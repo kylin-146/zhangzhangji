@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { trackEvent } from '../../utils/analytics';
 
-// SullyOS 冷启动「世界入场」电影化序列 —— 取代传统黑屏 spinner。
+// 蟑蟑机 冷启动「世界入场」电影化序列 —— 取代传统黑屏 spinner。
 // 目标：让人觉得「进入了一个小世界」，而不是「在等一个 App 加载完」。
 //   · 深空大气场景 + 相机缓慢前推 + 漂浮尘埃/闪烁星点 + 核心柔光（呼吸）
 //   · logo 从景深中浮现（远→近对焦），随后 tagline 与一道光线（UI 萌芽）
@@ -223,7 +223,7 @@ const ClassicBootSequence: React.FC<Props> = ({ dataReady, wallpaper, onDone }) 
             textShadow: '0 0 36px rgba(170,150,255,0.55), 0 2px 14px rgba(0,0,0,0.4)',
             animation: cinematic ? 'bootLogoIn 1400ms cubic-bezier(0.22,1,0.36,1) 250ms both' : 'bootLogoIn 600ms ease-out both',
           }}>
-            Sully<span style={{ fontWeight: 500 }}>OS</span>
+           阿蟑<span style={{ fontWeight: 500 }}>OS</span>
             <small className="block text-center text-[14px] tracking-[0.25em] mt-2">· 蟑蟑机</small>
           </div>
           <div className="mt-3 h-px w-28" style={{

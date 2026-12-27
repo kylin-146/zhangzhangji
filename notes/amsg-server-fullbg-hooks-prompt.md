@@ -10,7 +10,7 @@
 
 ## 背景（为什么要改）
 
-下游（SullyOS）的主动消息现在是：客户端在**排程时**把完整 prompt 拼好，冻结进 D1 的任务里；
+下游（蟑蟑机）的主动消息现在是：客户端在**排程时**把完整 prompt 拼好，冻结进 D1 的任务里；
 cron 到点后 worker 拿冻结文本调一次 LLM 就推送。问题：
 
 1. 上下文停留在排程那一刻——每周任务触发时，prompt 里的"最近聊天"可能是七天前的；
@@ -24,7 +24,7 @@ cron 到点后 worker 拿冻结文本调一次 LLM 就推送。问题：
 ## 前置约束（红线，先读）
 
 - **通用抽象，不耦合任何具体应用**。amsg-server 是通用库，本次新增的表、端点、hook 契约
-  里不得出现任何下游项目（含 SullyOS）的业务概念——不硬编码业务标签名、工具名、namespace
+  里不得出现任何下游项目（含 蟑蟑机）的业务概念——不硬编码业务标签名、工具名、namespace
   命名规范。所有业务语义（输出怎么分类、工具怎么执行、状态里存什么）全部由宿主经 hooks
   注入，库只提供循环骨架和存取通道。写文档举例时用中性示例。
 - **纯 Web Crypto / 零 node 内置依赖**。这条路径的主线部署方式是「复制 bundle 粘进
@@ -162,7 +162,7 @@ onBeforeFire → messages
    本次往上发），`exports` 的 `./cloudflare` 子路径不变。README/JSDoc 给 hooks 一段
    「这是啥 / 啥时候用」说明。
 
-## 交付后（SullyOS 下游收口，不用你管，仅供了解）
+## 交付后（蟑蟑机 下游收口，不用你管，仅供了解）
 
 下游会：升 devDep 重打 `worker/amsg` bundle → wrapper 里配 hooks（onLLMOutput 复用
 instant-push 的业务标签 classifier；executeToolCalls 按工具名分发到 recall/Supabase 查询、

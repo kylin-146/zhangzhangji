@@ -9,7 +9,7 @@ const LEGACY_LOCAL_PATHS = new Set([
 const LEGACY_GITHUB_PAGES_HOST = 'qegj567-cloud.github.io';
 
 /**
- * 只识别 Sully 曾经使用过的默认头像地址。
+ * 只识别阿蟑曾经使用过的默认头像地址。
  * 用户自定义头像即使文件名同为 head.png，也不会被覆盖。
  */
 export function shouldMigrateSullyAvatar(value: string | undefined, pageHref?: string): boolean {

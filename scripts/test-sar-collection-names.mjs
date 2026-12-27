@@ -44,7 +44,7 @@ try {
     await button('关闭详情').click();
     await page.getByLabel('查看谁的钱包和收藏', { exact: true }).selectOption('qa-facility-0');
     await page.getByRole('button', { name: /玻璃米鱼/ }).click();
-    await fish.getByText(/^Sully 的收藏/).waitFor();
+    await fish.getByText(/^阿蟑的收藏/).waitFor();
     await button('关闭详情').click();
     await enter('warehouse');
     await button('打开收集图鉴').click();

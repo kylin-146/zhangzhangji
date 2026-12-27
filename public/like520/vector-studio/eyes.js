@@ -13,7 +13,7 @@ export function createSullyEyes(){
   const {iris,glint,lid,brows,sclera}=sullyParts;
   const shapes=[];
   // The original star sits below the main glint at (182,272).
-  eyeLights.sully={name:'Sully 星光',path:glint[0].d,transform:'scale(.13) translate(-182 -272)'};
+  eyeLights.sully={name:'阿蟑星光',path:glint[0].d,transform:'scale(.13) translate(-182 -272)'};
   for(const side of ['left','right']){
     const right=side==='right',mirror=x=>right?475-x:x;
     const path=({d})=>d.trim().replace(/(\d+)\s+(\d+)/g,(_,x,y)=>mirror(Number(x))+','+y);

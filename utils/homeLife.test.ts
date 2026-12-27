@@ -9,7 +9,7 @@ vi.mock('./chatContextRange',async importOriginal=>({...await importOriginal<typ
 const action=(kind:string):HomeAction=>({id:kind,kind,label:kind,roomId:'study'});
 const scene:HomeScene={roomId:'study',roomName:'书房',present:true,busy:false,activity:'坐着',actions:[action('stream'),action('sit')]};
 const record=(id:string,actor:'user'|'character',text=id):HomeRecord=>({id,at:1000,actor,text,kind:'message',source:actor==='user'?'user':'model',roomId:'study',roomName:'书房'});
-const char={id:'c',name:'Sully',homeDefinition:{kind:'between-worlds',notes:''},home3D:{records:[]}} as unknown as CharacterProfile;
+const char={id:'c',name:'阿蟑',homeDefinition:{kind:'between-worlds',notes:''},home3D:{records:[]}} as unknown as CharacterProfile;
 const user={name:'小雨'} as UserProfile;
 afterEach(()=>vi.unstubAllGlobals());
 describe('local home life',()=>{

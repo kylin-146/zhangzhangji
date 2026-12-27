@@ -41,7 +41,7 @@ function actor(body:string,edits:Record<string,Edit>){
     return {sample,mount:(flat:boolean)=>mountPuppet(document.createElement('div'),model,flat).L};
 }
 
-it('默认 Sully 肤色和贴图沿用素体几何，不逐个重新采样',()=>{
+it('默认阿蟑肤色和贴图沿用素体几何，不逐个重新采样',()=>{
     const edits=createSullyProject().figure.edits;
     edits['01:torso'].texture='data:image/png;base64,AA==';
     const {sample,mount}=actor('01',edits);

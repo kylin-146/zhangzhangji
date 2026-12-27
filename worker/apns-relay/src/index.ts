@@ -1,4 +1,4 @@
-// SullyOS APNs 转发点：按 Web Push 协议（RFC 8030 投递 + RFC 8291 aes128gcm）收密文，原样转给 APNs。
+// 蟑蟑机 APNs 转发点：按 Web Push 协议（RFC 8030 投递 + RFC 8291 aes128gcm）收密文，原样转给 APNs。
 // 接口与取舍见 docs/ios-native-push.md「转发点接口」。
 // 不解密、不存储、不写日志：地址里就是设备令牌，任何输出都会变成可关联的发送记录。
 

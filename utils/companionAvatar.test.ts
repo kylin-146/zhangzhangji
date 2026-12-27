@@ -11,7 +11,7 @@ import {
 
 const character = {
   id: 'char-1',
-  name: 'Sully',
+  name: '阿蟑',
   avatar: 'avatar.png',
   sprites: { normal: 'base-normal.png', happy: 'base-happy.png', chibi: 'chibi.png' },
   dateSkinSets: [

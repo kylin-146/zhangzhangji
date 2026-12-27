@@ -3,7 +3,7 @@ import { createQixiChatMessagePair, createQixiEventChatCard, formatQixiEventCard
 
 const card = createQixiEventChatCard({
     runId: 'run-1',
-    charName: 'Sully',
+    charName: '阿蟑',
     userName: '条条',
     timestamp: 1,
     openingChat: ['你刚才回我了吗？', '奇怪，我没看见。'],

@@ -3,7 +3,7 @@ import {isLegacyLook} from './geometry.js';
 import {sullyHair} from './sullyParts.js';
 import {createSullyEyes} from './eyes.js';
 
-// Native editor paths, available on restore even when Sully is not the
+// Native editor paths, available on restore even when阿蟑is not the
 // currently selected character. Only his own shelf advertises these styles.
 const sullyCatalog={...sullyHair,eyes_sully:createSullyEyes()};
 
@@ -131,7 +131,7 @@ async function fillMissing(ids,rows){
 export async function loadPetAssets(project){
   const selected={skin:'skin_01',...project?.selected};
   const clothes=new Set(),animals=new Set();
-  // readProject validates edits on every loaded style (including Sully's),
+  // readProject validates edits on every loaded style (including阿蟑's),
   // and uses eyes_01 as its slot schema even when both eyes were removed.
   const heads=new Set(['eyes_01',...Object.keys(sullyCatalog)]);
   const add=id=>{if(headIds.has(id))heads.add(id)};

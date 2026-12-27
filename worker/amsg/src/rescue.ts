@@ -240,7 +240,7 @@ export const buildRescueReport = async (env: RescueEnv, deps: RescueDeps): Promi
 
 // ─── 开启时的推送 ─────────────────────────────────────────────────────
 
-export const RESCUE_ALERT_TITLE = 'SullyOS 安全提醒：救援模式已开启';
+export const RESCUE_ALERT_TITLE = '蟑蟑机 安全提醒：救援模式已开启';
 export const RESCUE_ALERT_BODY =
   '你的主动消息 Worker 刚开启了救援模式，可以导出全部云端数据（含 API Key）。'
   + '若非本人操作，请立刻更换重要凭据，并检查 Cloudflare 账号安全。';
@@ -284,7 +284,7 @@ const pushRescueAlert = async (
       resultKind: AMSG_RESCUE_RESULT_KIND,
       messageId: `rescue_${episode.id}`,
       timestamp: new Date(nowMs).toISOString(),
-      contactName: 'SullyOS 安全提醒',
+      contactName: '蟑蟑机 安全提醒',
       message: RESCUE_ALERT_BODY,
       notification: {
         title: RESCUE_ALERT_TITLE,
@@ -409,7 +409,7 @@ const userKeyCache = (masterKey: string) => {
 
 const STORAGE_CIPHERTEXT_RE = /^[0-9a-f]+:[0-9a-f]+:[0-9a-f]*$/i;
 
-/** 明文还原：先解 SullyOS 自己的 gzip 包装，再试 JSON；都不是就原样当文本。 */
+/** 明文还原：先解 蟑蟑机 自己的 gzip 包装，再试 JSON；都不是就原样当文本。 */
 const decodePlaintext = async (text: string): Promise<{ value: unknown; format: 'json' | 'text' }> => {
   let unpacked = text;
   try {
@@ -751,13 +751,13 @@ const rescuePage = (blockedMessage: string | null): Response => {
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>SullyOS 主动消息 · 数据救援</title>
+<title>蟑蟑机 主动消息 · 数据救援</title>
 <style nonce="${nonce}">${RESCUE_PAGE_STYLE}</style></head>
 <body><main>
   <h1>主动消息 · 数据救援</h1>
   <p class="warn">这个页面能导出这台 Worker 里的<strong>全部云端数据，包括 API Key 和工具凭据</strong>。导出完成后，请立刻回 Cloudflare 面板删掉 AMSG_RESCUE_TOKEN，并妥善保管下载的文件。</p>
   <p class="note">能救回的只有主动消息 2.0 同步到云端的内容：每个角色的名字、日记、云端凭据和角色发过的消息；开着定时主动消息或挂着排程的角色，还有最后一次同步时的提示词快照（角色卡、世界书、月度总结、最近一段对话）。完整聊天记录、图片和其他 App 的数据不在云端，救不回来。</p>
-  <p class="note">下载的文件可以直接导回 SullyOS：设置 → 备份与恢复 → 「从其他网址 / App 迁入独立用户」，会新建一个用户，不碰现有数据。</p>
+  <p class="note">下载的文件可以直接导回 蟑蟑机：设置 → 备份与恢复 → 「从其他网址 / App 迁入独立用户」，会新建一个用户，不碰现有数据。</p>
   ${blocked}${form}
 </main>${script}</body></html>`;
   return new Response(html, {

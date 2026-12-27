@@ -132,14 +132,14 @@ describe('/netease/song/url 边缘缓存分桶与试听过滤', () => {
     vi.stubGlobal('fetch', fetcher);
 
     const r1 = await callNetease('song/url', { ids: [4337168], level: 'exhigh' }, 'MUSIC_U=secret_account_alpha');
-    expect(r1.headers.get('X-Sully-Cache')).toBe('MISS');
+    expect(r1.headers.get('X-阿蟑-Cache')).toBe('MISS');
 
     const r1Hit = await callNetease('song/url', { ids: [4337168], level: 'exhigh' }, 'MUSIC_U=secret_account_alpha');
-    expect(r1Hit.headers.get('X-Sully-Cache')).toBe('HIT');
+    expect(r1Hit.headers.get('X-阿蟑-Cache')).toBe('HIT');
     expect(fetcher).toHaveBeenCalledTimes(1);
 
     const r2 = await callNetease('song/url', { ids: [4337168], level: 'exhigh' }, 'MUSIC_U=secret_account_beta');
-    expect(r2.headers.get('X-Sully-Cache')).toBe('MISS');
+    expect(r2.headers.get('X-阿蟑-Cache')).toBe('MISS');
     expect(fetcher).toHaveBeenCalledTimes(2);
     expect((await r2.json()).data[0].url).toContain('secret_account_beta');
 

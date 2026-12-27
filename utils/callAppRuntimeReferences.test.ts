@@ -162,7 +162,7 @@ describe('CallApp runtime references', () => {
     expect(feedbackSource).not.toMatch(/sully-touch-float-copy[\s\S]*?scale\(/);
   });
 
-  it('keeps the built-in Sully model lightweight by default', () => {
+  it('keeps the built-in阿蟑model lightweight by default', () => {
     const source = readFileSync(path.resolve(__dirname, '../apps/CallApp.tsx'), 'utf8');
 
     expect(source).toContain('data-testid="builtin-sully-quality-picker"');

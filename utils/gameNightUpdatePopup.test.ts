@@ -47,7 +47,7 @@ it('comes before older notices, pages through, and hands over to the next one af
     act(() => button('知道了').click());
     expect(localStorage.getItem(GAME_NIGHT_UPDATE_KEY)).toBe('1');
     expect(close).not.toHaveBeenCalled();
-    expect(title()).toBe('Sully-11 答疑与表情包更新');
+    expect(title()).toBe('阿蟑-11 答疑与表情包更新');
     expect(localStorage.getItem(UPDATE_POPUP_PROGRESS)).toBe(HELP_STICKERS_UPDATE_KEY);
     expect(track.mock.calls.slice(0, 2)).toEqual([
         ['弹出版本更新提醒', { 版本: 'changelog-2026-12-04-game-night' }],

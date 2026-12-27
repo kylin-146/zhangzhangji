@@ -3,7 +3,7 @@ import {resolve,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {build} from 'esbuild';
 
-// Run the real stage, styles, player and Sully artwork in isolation. Navigation
+// Run the real stage, styles, player and阿蟑artwork in isolation. Navigation
 // and the delayed save stand in for the shell and IndexedDB subscription.
 const {outputFiles}=await build({
   bundle:true,write:false,outdir:'out',format:'esm',
@@ -14,7 +14,7 @@ const {outputFiles}=await build({
     "import {emptyPets,togglePet} from './utils/desktopPet/state';",
     "import {loadPetRuntime} from './utils/desktopPet/runtime';",
     "const runtime=await loadPetRuntime(), root=createRoot(document.getElementById('pets'));",
-    "window.os={characters:[{id:'a',name:'Sully',chibiStudio:{vectorPet:{project:runtime.createSullyProject()}}}],activeApp:'launcher',addToast:console.error};",
+    "window.os={characters:[{id:'a',name:'阿蟑',chibiStudio:{vectorPet:{project:runtime.createSullyProject()}}}],activeApp:'launcher',addToast:console.error};",
     "const state=emptyPets();togglePet(state,'a');state.scalePx=100;state.enabled=true;state.roamMode='stay';",
     "const edge=location.search.slice(1);state.pets.a.peek=edge==='left'||edge==='right';",
     "if(edge==='trio')for(const id of ['b','c']){os.characters.push({id,name:id,chibiStudio:{vectorPet:{project:runtime.createSullyProject()}}});togglePet(state,id);}",

@@ -4,7 +4,7 @@ import {createRoot} from 'react-dom/client';
 import {afterEach, expect, it, vi} from 'vitest';
 import HomeFigureStudio from '../components/character/HomeFigureStudio';
 const mocks=vi.hoisted(()=>({editor:vi.fn(),save:vi.fn(),userSave:vi.fn()}));
-vi.mock('../context/OSContext',()=>({useOS:()=>({characters:[{id:'c',name:'Sully',chibiStudio:{room:{state:{selected:{eyes:'room'}}},vr:{state:{selected:{eyes:'vr'}}},like520:{state:{selected:{eyes:'520'}}},home3D:{state:{selected:{eyes:'home'}},hair:{layers:{},extras:[]}}}}],userProfile:{name:'用户',vrState:{chibi:{state:{selected:{eyes:'user'}}}}},updateCharacter:mocks.save,updateUserProfile:mocks.userSave})}));
+vi.mock('../context/OSContext',()=>({useOS:()=>({characters:[{id:'c',name:'阿蟑',chibiStudio:{room:{state:{selected:{eyes:'room'}}},vr:{state:{selected:{eyes:'vr'}}},like520:{state:{selected:{eyes:'520'}}},home3D:{state:{selected:{eyes:'home'}},hair:{layers:{},extras:[]}}}}],userProfile:{name:'用户',vrState:{chibi:{state:{selected:{eyes:'user'}}}}},updateCharacter:mocks.save,updateUserProfile:mocks.userSave})}));
 vi.mock('../components/Like520Event',()=>({CreatorIframe:()=>null,LIKE520_RECORD_KEY:'like520_2026'}));
 vi.mock('../components/os/TokenImg',()=>({default:()=>null}));
 vi.mock('../components/character/HomeFigureEditor',()=>({default:(props:any)=>{mocks.editor(props);return React.createElement('button',{onClick:props.onClose},'取消编辑');}}));

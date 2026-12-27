@@ -848,7 +848,7 @@ ${buildSparkCommentHistory(post)}
                    We ensure this doesn't re-render on state changes like comments.
                 */}
                 <div className="flex-1 w-full h-full flex flex-col animate-slide-up relative overflow-hidden">
-                    {/* Header —— 自理安全区：--chrome-top 让开刘海和 SullyOS 状态栏（非刘海设备保底 12px） */}
+                    {/* Header —— 自理安全区：--chrome-top 让开刘海和 蟑蟑机 状态栏（非刘海设备保底 12px） */}
                     <div className="flex items-center justify-between px-4 bg-white/60 backdrop-blur-xl border-b border-white/20 shrink-0 relative z-20" style={{ paddingTop: 'max(12px, var(--chrome-top))', paddingBottom: '12px' }}>
                         <BackButton onClick={handleClosePost} className="text-slate-800" />
                         <div className="flex items-center gap-2">

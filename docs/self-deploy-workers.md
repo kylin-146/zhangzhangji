@@ -1,6 +1,6 @@
-# 自部署 SullyOS 后端 Worker
+# 自部署 蟑蟑机 后端 Worker
 
-这个仓库放的是 SullyOS 几个后端 Worker 打好的成品代码。你 **fork 一份、在 Cloudflare 连上它**，之后每次上游更新，你只要在 GitHub 点一下「Sync fork」，Cloudflare 就会自动重新部署——不用再复制粘贴几百 KB 的代码，手机上也能操作。
+这个仓库放的是 蟑蟑机 几个后端 Worker 打好的成品代码。你 **fork 一份、在 Cloudflare 连上它**，之后每次上游更新，你只要在 GitHub 点一下「Sync fork」，Cloudflare 就会自动重新部署——不用再复制粘贴几百 KB 的代码，手机上也能操作。
 
 内容物：
 
@@ -11,7 +11,7 @@
 
 每个都是独立的，只部署你要用的那个就行。
 
-> 只部署主动消息（`amsg/`）的话，SullyOS 那边还有一份带截图的完整版：
+> 只部署主动消息（`amsg/`）的话，蟑蟑机 那边还有一份带截图的完整版：
 > [主动消息 2.0 · 从零开始的部署手册](https://github.com/qegj567-cloud/SullyOS/blob/master/docs/amsg2-setup-walkthrough.md)。
 
 ---
@@ -28,7 +28,7 @@ Cloudflare 面板 → 左侧 **Storage & databases** → **D1 SQLite Database** 
 
 建好后会跳进这个库的 Overview 页，把 **Database ID** 复制下来（一串 uuid，长这样 `3f2b1c8a-9d4e-...`）。
 
-> 表结构不用管：SullyOS 里点「连接」时会自动建表。
+> 表结构不用管：蟑蟑机 里点「连接」时会自动建表。
 
 ### 3. 在 Cloudflare 连上仓库
 
@@ -64,8 +64,8 @@ Secrets 要等**部署完**再填：Worker 页面 → **Settings** → 最上面
 
 | Type | 名字 | 哪来的 | 必填 |
 |------|------|--------|------|
-| Secret | `AMSG_MASTER_KEY` | SullyOS 设置 → 主动消息 2.0 里能一键生成 | 是 |
-| Secret | `VAPID_PUBLIC_KEY` | SullyOS 设置 →「推送凭据 (VAPID)」面板 | 是 |
+| Secret | `AMSG_MASTER_KEY` | 蟑蟑机 设置 → 主动消息 2.0 里能一键生成 | 是 |
+| Secret | `VAPID_PUBLIC_KEY` | 蟑蟑机 设置 →「推送凭据 (VAPID)」面板 | 是 |
 | Secret | `VAPID_PRIVATE_KEY` | 同上 | 是 |
 | Text | `VAPID_EMAIL` | 随便一个 `mailto:你的邮箱` | 否 |
 | Secret | `AMSG_SERVER_TOKEN` | 自己起一个密码，填了就要求所有请求带上它 | 否 |
@@ -74,13 +74,13 @@ Secrets 要等**部署完**再填：Worker 页面 → **Settings** → 最上面
 
 填完点右下角 **Deploy**。
 
-> ⚠️ VAPID 那一对**必须和 SullyOS 面板里的是同一对**。整个站点共用一个浏览器推送订阅，Worker 用别的密钥对去签，推送会被浏览器拒掉（403），表现是「一切正常但就是收不到」。
+> ⚠️ VAPID 那一对**必须和 蟑蟑机 面板里的是同一对**。整个站点共用一个浏览器推送订阅，Worker 用别的密钥对去签，推送会被浏览器拒掉（403），表现是「一切正常但就是收不到」。
 
 **`mcp-proxy/`** 不需要密钥。
 
-### 5. 把地址填回 SullyOS
+### 5. 把地址填回 蟑蟑机
 
-Worker 的 **Overview** 页，标题下面那个 `https://xxx.workers.dev` 就是地址，复制它，填进 SullyOS 对应的设置项里，点「连接」。
+Worker 的 **Overview** 页，标题下面那个 `https://xxx.workers.dev` 就是地址，复制它，填进 蟑蟑机 对应的设置项里，点「连接」。
 
 ---
 
@@ -104,7 +104,7 @@ Worker 的 **Overview** 页，标题下面那个 `https://xxx.workers.dev` 就�
 **构建失败，日志里说 `D1_DATABASE_ID 是空的`？**
 那个变量没设，或者设的时候点了 Encrypt。补的位置是 Worker → **Settings** → 往下找 **Build** → **Variables**（构建阶段才读得到），不是运行时的 Secret。加完重新部署一次。
 
-**部署成功了但 SullyOS 连不上？**
+**部署成功了但 蟑蟑机 连不上？**
 先在浏览器直接打开 `https://你的地址/config-check`，Worker 会自己报缺什么（这个地址不需要密钥，配了 `AMSG_SERVER_TOKEN` 也照样打得开）：
 
 - `"ok": true` → 配置齐全。连不上的话问题在地址填错，或者 `AMSG_SERVER_TOKEN` 两边不一致
@@ -112,7 +112,7 @@ Worker 的 **Overview** 页，标题下面那个 `https://xxx.workers.dev` 就�
 - `warnings` 里每一条都是「能跑，但有一块是哑的」。最常见的是 VAPID 没配齐——任务建得成、界面全绿，到点一条都推不出去
 - 整个页面打不开 → Worker 没起来，去 Cloudflare 的 **Deployments** 看部署日志
 
-SullyOS 里点「连接并验证」时也会先读一次这个自检，缺什么会直接写在提示里，不用自己来开这个地址。
+蟑蟑机 里点「连接并验证」时也会先读一次这个自检，缺什么会直接写在提示里，不用自己来开这个地址。
 
 **找人帮忙看的时候，贴 `/debug` 的输出**
 
@@ -132,10 +132,10 @@ SullyOS 里点「连接并验证」时也会先读一次这个自检，缺什么
 | 字段 | 不对劲的样子 | 说明 |
 |------|------|------|
 | `storage.missingColumns` | 列出了几个列名 | 换了新版本但没重新点「连接并验证」，定时任务会每分钟静默失败。点一次就好 |
-| `storage.pushSubscriptionRegistered` | `false` | 云端没有推送订阅，消息发不出去。去 SullyOS 把推送开关关掉再打开 |
+| `storage.pushSubscriptionRegistered` | `false` | 云端没有推送订阅，消息发不出去。去 蟑蟑机 把推送开关关掉再打开 |
 | `tick` | `stalled` | 有任务卡住了：到点很久一直没人处理，或者开始发过又没了下文。多半是定时触发器没配（**Settings → Trigger events**），或者 Worker 半路被 Cloudflare 掐掉 |
-| `tick` | `failing` | 有任务在失败重试。报错原文不在这个地址里，去 SullyOS 体检面板的「定时任务」那一行看 |
-| `vapidPublicKey` | 和 SullyOS 面板里的对不上 | 推送会被拒（403），表现是「一切正常但收不到」|
+| `tick` | `failing` | 有任务在失败重试。报错原文不在这个地址里，去 蟑蟑机 体检面板的「定时任务」那一行看 |
+| `vapidPublicKey` | 和 蟑蟑机 面板里的对不上 | 推送会被拒（403），表现是「一切正常但收不到」|
 
 这个地址是只读的，也不需要密钥，但它**不会**返回任何密钥的值、你的用户标识或消息内容——贴出来是安全的。
 

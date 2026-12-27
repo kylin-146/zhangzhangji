@@ -58,7 +58,7 @@ describe('app-report 转发', () => {
         expect(values).toContain('demo.app');
         expect(values).toContain(SHA);
         expect(values).toContain('chat.html');
-        expect(payload.embeds[0].footer.text).toBe('SullyOS v3.18 (Game Night) · master@abc1234');
+        expect(payload.embeds[0].footer.text).toBe('蟑蟑机 v3.18 (Game Night) · master@abc1234');
     });
 
     it('多余的字段被丢掉，不带 IP', async () => {

@@ -92,7 +92,7 @@ describe('内置种类表', () => {
             'vrGuestbook|留言簿|vrworld|2x2,4x2||||',
             'taskList|待办清单|schedule|2x2,4x2||||',
             'hotNews|热点榜|hot_news|2x2,4x2,4x4||||',
-            'askSully|问 Sully|faq|1x1,2x1||||',
+            'askSully|问阿蟑|faq|1x1,2x1||||',
             'charGallery|TA 的相册|gallery|2x2,4x2,4x4||character||',
             'apiUsage|API 用量|settings|2x2||||',
             'storage|存储空间|settings|2x1,2x2||||',

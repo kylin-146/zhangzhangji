@@ -115,7 +115,7 @@ export function ReceiptPaper({ name, memo, children, caption, tone = 'dark', edi
             </div>
             <div className="font-mono-pixel text-[11px] space-y-1.5 py-2 border-y border-dashed receipt-border mb-2.5">
               <div className="flex items-baseline gap-1.5">
-                <span className="shrink-0"><span className="receipt-muted mr-1">001</span>Sully黑猫冻干粮</span>
+                <span className="shrink-0"><span className="receipt-muted mr-1">001</span>阿蟑黑猫冻干粮</span>
                 <span className="flex-1 border-b border-dotted receipt-border mb-0.5"></span>
                 <span className="shrink-0 receipt-muted">×1</span>
               </div>
@@ -145,7 +145,7 @@ export function ReceiptPaper({ name, memo, children, caption, tone = 'dark', edi
             </div>
             <div className="relative border-y receipt-rule py-2.5 my-3 flex items-center justify-between gap-2">
               <div className="shrink-0 -my-1 -ml-1 flex items-center justify-center">
-                <img src={cat} alt="Sully抱心墨镜黑猫"
+                <img src={cat} alt="阿蟑抱心墨镜黑猫"
                      className="w-[126px] h-[68px] object-contain shrink-0 sticker-cut-dark"
                      style={{ userSelect: 'none' }} />
               </div>

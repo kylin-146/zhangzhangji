@@ -551,7 +551,7 @@ describe('describeConsoleErrorArgs', () => {
         expect(() => describeConsoleErrorArgs(['null-proto', nullProto])).not.toThrow();
         expect(describeConsoleErrorArgs(['null-proto', nullProto]).message).toBe('null-proto [object Object]');
 
-        const businessWrapper = describeConsoleErrorArgs(['保存草稿失败', { draft: { name: 'Sully', message: '私密聊天正文' } }]);
+        const businessWrapper = describeConsoleErrorArgs(['保存草稿失败', { draft: { name: '阿蟑', message: '私密聊天正文' } }]);
         expect(businessWrapper.message).toBe('保存草稿失败 [object Object]');
         expect(businessWrapper.message).not.toContain('私密聊天正文');
     });

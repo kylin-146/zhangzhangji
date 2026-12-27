@@ -1,18 +1,18 @@
 # 云端数据管理：上下游实施契约
 
-用户已确认本方案并授权分批实现、上游走正式仓库发版流程、SullyOS 接入。此文件是本次工作的交接规范；旧计划中针对其他任务的提交/发布限制不适用于本次授权。
+用户已确认本方案并授权分批实现、上游走正式仓库发版流程、蟑蟑机 接入。此文件是本次工作的交接规范；旧计划中针对其他任务的提交/发布限制不适用于本次授权。
 
 ## 目标与边界
 
 云端实际存储是唯一清单来源，本地角色为空仍须列出所有当前租户、当前用户的数据。本地仅辅助标注“本机有关联”，不决定可见范围或删除范围。本次只改 amsg 云端管理，不顺带清用户本地聊天、记忆或任何真实部署数据。
 
-上游 ReiStandard 提供通用云端资源管理、SDK、持久清理与并发写入防护；SullyOS Worker 提供业务归属规则，浏览器消费服务端清单和操作结果。用户手动部署的旧 Worker 必须通过能力位检测，不能因为前端 SDK 已更新便当成服务端已更新。
+上游 ReiStandard 提供通用云端资源管理、SDK、持久清理与并发写入防护；蟑蟑机 Worker 提供业务归属规则，浏览器消费服务端清单和操作结果。用户手动部署的旧 Worker 必须通过能力位检测，不能因为前端 SDK 已更新便当成服务端已更新。
 
 ## 交付批次
 
 1. 云端全量可分页清单、归属元数据、旧数据识别，server/client 同步文档和测试。
 2. 服务端预览、持久清理操作、重试、关闭页面续跑、按归属移除的写入防护。
-3. 按 ReiStandard 的 RELEASING.md / Changesets / CI 流程发版，SullyOS 锁定实际发布版本、接入、构建和回归。可用同一组功能 PR 分阶段提交，避免为了分批让用户反复部署不完整能力。
+3. 按 ReiStandard 的 RELEASING.md / Changesets / CI 流程发版，蟑蟑机 锁定实际发布版本、接入、构建和回归。可用同一组功能 PR 分阶段提交，避免为了分批让用户反复部署不完整能力。
 
 ## 清单
 
@@ -49,7 +49,7 @@ type CloudPage = {
 
 写状态、凭据、任务支持 owner/kind；任务派生的状态、结果和后续任务尽量继承归属。名称快照按现有加密规则处理，不因做管理而明文存私密身份信息。
 
-SullyOS 规则：`amsg:char:<id>`、`char:<id>/<purpose>`、任务 metadata.charId；`amsg:job` 和代跑输入 `amsg:cloud-gen` 是共享命名空间，归属必须细到每个 job 输入，不能整 namespace 随角色删除。后台任务的 jobId 可用于将旧输入与任务关联；关联不存在或不可解密则 unknown，不能猜。全局工具配置、推送订阅等不随角色删除。宿主特有规则用配置/回调提供，不硬编码进通用 SDK。
+蟑蟑机 规则：`amsg:char:<id>`、`char:<id>/<purpose>`、任务 metadata.charId；`amsg:job` 和代跑输入 `amsg:cloud-gen` 是共享命名空间，归属必须细到每个 job 输入，不能整 namespace 随角色删除。后台任务的 jobId 可用于将旧输入与任务关联；关联不存在或不可解密则 unknown，不能猜。全局工具配置、推送订阅等不随角色删除。宿主特有规则用配置/回调提供，不硬编码进通用 SDK。
 
 迁移按云端记录进行、可分批可重跑，不依赖浏览器角色表。迁移缺口/无法恢复名称须在 API 中如实表达。共享引用不应被错误归到单一角色。
 
@@ -70,7 +70,7 @@ SullyOS 规则：`amsg:char:<id>`、`char:<id>/<purpose>`、任务 metadata.char
 
 没有归属的资源可以按明确选中项清理，不推断其所属角色；无法解密不阻塞其他已确认资源处理。凭据不应出现在任何管理响应或日志里。不得依靠 catch 后返回成功处理失败。
 
-## SullyOS 接入
+## 蟑蟑机 接入
 
 1. ActiveMsgClient 用正式 SDK 封装上述接口，能力探测后路由；旧路径明确不完整。
 2. Worker 注册归属规则；浏览器写入必要 owner/kind/名称快照，服务端派生输出继承。
@@ -93,7 +93,7 @@ SullyOS 规则：`amsg:char:<id>`、`char:<id>/<purpose>`、任务 metadata.char
 
 ## 协作
 
-上游 agent 负责 ../ReiStandard 内所有变更、必要的 changeset / PR / CI / 发布，并尽早将稳定接口、宿主归属配置、能力位和版本计划发回主线程。主线程负责 SullyOS，勿交叉修改。发布沿用仓库流程，不手写猜测版本，不操作用户真实 Worker 数据。需要外部写权限时按工具权限流程申请。
+上游 agent 负责 ../ReiStandard 内所有变更、必要的 changeset / PR / CI / 发布，并尽早将稳定接口、宿主归属配置、能力位和版本计划发回主线程。主线程负责 蟑蟑机，勿交叉修改。发布沿用仓库流程，不手写猜测版本，不操作用户真实 Worker 数据。需要外部写权限时按工具权限流程申请。
 
 ## 已落实的应用约定
 
@@ -115,12 +115,12 @@ SullyOS 规则：`amsg:char:<id>`、`char:<id>/<purpose>`、任务 metadata.char
 ## 发布与验证结果（2026-10-07）
 
 - ReiStandard 功能 PR：[94](https://github.com/Tosd0/ReiStandard/pull/94)；版本 PR：[95](https://github.com/Tosd0/ReiStandard/pull/95)，均已合并。
-- 已发布到 `next` 且已在 SullyOS 精确安装：`@rei-standard/amsg-client@2.9.0-next.15`、`@rei-standard/amsg-server@2.6.0-next.34`。`latest` 渠道未改。
+- 已发布到 `next` 且已在 蟑蟑机 精确安装：`@rei-standard/amsg-client@2.9.0-next.15`、`@rei-standard/amsg-server@2.6.0-next.34`。`latest` 渠道未改。
 - 上游完整 CI 1421 项通过。下游使用实际发布包，17 个相关测试文件共 780 项通过，生产构建成功。
 - Worker bundle 标记 `2026-10-07`，包含 `cloud-data-management` 与 schema `2.6.0-cloud-data.1`，仓库产物与 public 分发副本一致。
 - 部署新版 Worker 后，定时触发的 `ensureSchemaOnce` 会补齐表；也可在主动消息配置中重新连接，通过 `/init-tenant` 幂等补表。只更新网页或 SDK 不会更新用户自己的 Worker。
 - 全仓 `tsc --noEmit` 仍受既有手办实验/夹具缺模块、jsdom 声明和 Worker 测试类型问题影响；本次接入代码无新增类型错误。
-- 本次未发布 SullyOS 网站、未操作真实用户云端数据；应用变更随本契约提交独立 PR。
+- 本次未发布 蟑蟑机 网站、未操作真实用户云端数据；应用变更随本契约提交独立 PR。
 
 
 ### D1 空闲维护与额度修复（2026-10-08）

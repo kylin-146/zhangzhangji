@@ -521,11 +521,11 @@ const API_V2_MANIFEST_ITEMS = [
 ].join('；');
 
 /** 第 1–12 节：规则。制作器的提示词用这一段，示例由它自己的作品块给出，不重复带一遍。 */
-export const CUSTOM_APP_DEV_GUIDE_RULES = `# SullyOS 自定义 App 开发文档（接口版本 ${CUSTOM_APP_API_VERSION}）
+export const CUSTOM_APP_DEV_GUIDE_RULES = `# 蟑蟑机 自定义 App 开发文档（接口版本 ${CUSTOM_APP_API_VERSION}）
 
 ## 1. 这是什么
 
-SullyOS 是装在浏览器里的虚拟手机系统，用户在里面和自己的角色聊天。自定义 App 是用户装进去的小应用，点桌面图标打开，用手指操作。App 通过全局对象 sully 读用户挑给它的角色、聊天和记忆，调用户配置的模型，存自己的数据，经用户确认后把内容写回主应用。
+蟑蟑机 是装在浏览器里的虚拟手机系统，用户在里面和自己的角色聊天。自定义 App 是用户装进去的小应用，点桌面图标打开，用手指操作。App 通过全局对象 sully 读用户挑给它的角色、聊天和记忆，调用户配置的模型，存自己的数据，经用户确认后把内容写回主应用。
 
 你要交付两样东西：
 1. 一份 manifest（JSON），写法见第 5 节。
@@ -600,7 +600,7 @@ app.js 作为一段经典脚本在 Web Worker 里运行，宿主事先在同一�
 
 字段：
 - id：包的标识，${R.idMin}–${R.idMax} 位小写字母、数字、点和横线，以字母或数字开头，写成「作者.应用名」，例如 "yourname.mood-notes"，不要以 sample. 开头。同一个 id 再装一次算更新。
-- name（最多 ${R.nameMax} 字）、version（最多 ${R.versionMax} 字）、author（最多 ${R.authorMax} 字）：必填，单行，不能有换行和控制字符。author 是作者署名，安装页、浏览页和审核记录里都显示它，要让别人一看就知道是谁。写用户告诉你的署名，没说就先问。不能用指代不明的词，例如「我」「你」「他」「me」「作者」「匿名」；也不能用会被误认为官方出品的名字，例如「Sully」「蟑蟑机」「nmj」。
+- name（最多 ${R.nameMax} 字）、version（最多 ${R.versionMax} 字）、author（最多 ${R.authorMax} 字）：必填，单行，不能有换行和控制字符。author 是作者署名，安装页、浏览页和审核记录里都显示它，要让别人一看就知道是谁。写用户告诉你的署名，没说就先问。不能用指代不明的词，例如「我」「你」「他」「me」「作者」「匿名」；也不能用会被误认为官方出品的名字，例如「阿蟑」「蟑蟑机」「nmj」。
 - description：简介，最多 ${R.descriptionMax} 字。
 - api：填 ${CUSTOM_APP_API_VERSION}，见 5.2。
 - permissions：要申请的权限，从第 7 节的名单里选；一项都不用就写 []。
@@ -867,7 +867,7 @@ export const CUSTOM_APP_DEV_GUIDE_DOWNLOAD = `${CUSTOM_APP_DEV_GUIDE}
 1. 把 manifest 存成 manifest.json，源码存成 app.js，都用 UTF-8。
 2. 想要图标就放一张位图，文件名是 ${PACKAGE_ICON_NAMES.join('、')} 之一，不超过 ${mb(PACKAGE_ICON_MAX_BYTES)}，方形为宜；不放图标时用名字首字。
 3. 把这几个文件压缩成一个 .zip，整包不超过 ${mb(PACKAGE_MAX_BYTES)}。文件要在 zip 的最外层：选中文件本身压缩，不要压缩装着它们的文件夹。
-4. 在 SullyOS 里打开「应用管理」，点右上角「导入 App 包」选这个 zip，核对后点「安装」。改版时 id 保持不变、version 往上加，再导入一次就是更新。
+4. 在 蟑蟑机 里打开「应用管理」，点右上角「导入 App 包」选这个 zip，核对后点「安装」。改版时 id 保持不变、version 往上加，再导入一次就是更新。
 
 如果你没法直接生成文件，就分别给出 manifest.json 和 app.js 的完整内容，并告诉用户按上面的步骤保存、压缩、导入。
 `;

@@ -238,7 +238,7 @@ const COMPANION_SOURCE_LABELS: Record<string, string> = {
 };
 
 /**
- * 用户自己导入的通话形象。内置 Sully 那份不算——预置角色开箱就绑着它，
+ * 用户自己导入的通话形象。内置阿蟑那份不算——预置角色开箱就绑着它，
  * 数进去的话人人至少 1，真正想知道的「有多少人自己导过模型」会被这个底噪盖住。
  */
 const importedAvatars = (characters: CharacterProfile[]) =>
@@ -254,7 +254,7 @@ function importedAvatarFormat(characters: CharacterProfile[]): string {
 }
 
 /**
- * 用内置 Sully 的人选了哪档纹理。2K 和 4K 差一倍多的下载量和显存，
+ * 用内置阿蟑的人选了哪档纹理。2K 和 4K 差一倍多的下载量和显存，
  * 「有多少人切到 4K 了」直接关系到要不要继续维护两份贴图。
  */
 function builtinSullyQuality(characters: CharacterProfile[]): string {
@@ -379,7 +379,7 @@ export function collectCharSettings(
         // 恰好不是当前这个的概率很大，只看活跃角色会把重度用户报成没导过。
         自己导入形象的角色数: bucketFewCount(importedAvatars(characters).length),
         导入的形象格式: importedAvatarFormat(characters),
-        内置Sully画质: builtinSullyQuality(characters),
+        内置阿蟑画质: builtinSullyQuality(characters),
         // 缺省就是「动态模型」，所以这一格里的「动态模型」含从没设过的人；
         // 有信息量的是另外两档，只有主动换过的人才会落进去。
         // 认不出的取值一并算「动态模型」，跟界面的渲染回落同口径（见 companionAvatarSource）。

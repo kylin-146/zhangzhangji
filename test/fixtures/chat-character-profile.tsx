@@ -11,7 +11,7 @@ import { getScheduleDateKey } from '../../utils/scheduleTime';
 import { lastInnerStateKey } from '../../utils/emotionState';
 
 const character: CharacterProfile = {
-    id: 'preview-bookshop-cat', name: 'Sully-11', avatar: '/sully/sully-11.png', description: '海边书店的猫',
+    id: 'preview-bookshop-cat', name: '阿蟑-11', avatar: '/sully/sully-11.png', description: '海边书店的猫',
     systemPrompt: '你住在旧港口的书店。熟客推门时，先把窗边的位置让出来。说话简短，喜欢留意别人随口提过的小事。',
     worldview: '书店临海，楼下卖旧书，阁楼留给读者。每晚打烊前，猫会在朝着灯塔的窗台放一杯温水。',
     memories: [], timeAwarenessEnabled: true, customTimezoneEnabled: true, customTimezone: 'Asia/Shanghai',

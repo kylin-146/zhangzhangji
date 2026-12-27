@@ -83,7 +83,7 @@ describe('用户所在地节假日', () => {
     it('共用用户信息区包含实际用户名；关闭、普通日、见面架空模式不注入', async () => {
         vi.useFakeTimers({toFake:['Date']}); vi.setSystemTime(new Date(2026, 8, 26, 12));
         localStorage.setItem('os_realtime_config', JSON.stringify({ userHolidays: china }));
-        const char = { id: 'test', name: 'Sully', timeAwarenessEnabled: true } as any;
+        const char = { id: 'test', name: '阿蟑', timeAwarenessEnabled: true } as any;
         const user = { name: '小桃', bio: '测试用户简介' } as any;
         const prompt = (await ContextBuilder.buildCharacterContext({ scene: 'chat.private', char, user })).coreContext;
         const expected = getCachedUserHolidayReminder('小桃');

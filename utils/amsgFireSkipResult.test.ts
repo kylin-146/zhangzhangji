@@ -90,7 +90,7 @@ describe('客户端消化「这次没发」', () => {
   it('带回模型用量时把「未发送但已消耗额度」的云端主动轮次写进 API 调用记录', async () => {
     db.getAllCharacters.mockResolvedValue([{
       id: 'char-1',
-      name: 'Sully',
+      name: '阿蟑',
       dialogueApi: { baseUrl: 'https://relay.example.com/v1', apiKey: 'sk-x', model: 'gpt-5' },
       activeMsg2Config: { tasks: [{ taskUuid: 'task-1', mode: 'auto', recurrenceType: 'none' }] },
     }]);
@@ -114,7 +114,7 @@ describe('客户端消化「这次没发」', () => {
       totalTokens: 2145,
       appName: '消息',
       charId: 'char-1',
-      charName: 'Sully',
+      charName: '阿蟑',
       purpose: '角色自排提醒（未发送）',
     });
   });

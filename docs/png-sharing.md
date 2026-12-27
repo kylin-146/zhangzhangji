@@ -24,7 +24,7 @@ PNG 内含原文件的完整字节，图片本身不需要联网才能恢复内�
 
 - 分享的是 PNG 原文件。截图、重编码、图片压缩、转成 JPG/WebP 或删除图片元数据，可能丢失内容；建议按文件发送。
 - 使用限制展示在图片上并随元数据保存，是作者说明，不是加密或权限控制。导入时仍执行对应功能原有的校验、合并或覆盖规则。
-- 仅识别 SullyOS 分享卡，不把普通 PNG 或其它应用的角色 PNG 当作 SullyOS 数据导入。
+- 仅识别 蟑蟑机 分享卡，不把普通 PNG 或其它应用的角色 PNG 当作 蟑蟑机 数据导入。
 - 预览图限制 20 MB / 4000 万像素；内嵌内容上限 64 MB，整张 PNG 上限 96 MB。超限可用原格式导出。
 - 作者、作品名、使用限制的编辑只作用于本次分享图，不改动源角色/预设。预览图居中裁切；GIF 导出当前预览帧。
 
@@ -32,7 +32,7 @@ PNG 内含原文件的完整字节，图片本身不需要联网才能恢复内�
 
 `utils/shareExport.ts` 的文本与 Blob 入口接受可选的 `card` 参数，按需加载分享编辑器。调用方应处理 `cancelled`，取消时不显示成功提示。PNG 和原文件都复用原生分享 → Web Share → 浏览器下载的适配；Capacitor 的 `Share canceled` 和 Web Share 的 `AbortError` 都返回取消。
 
-`utils/pngShare.ts` 在 IEND 前写入私有辅助数据块 `suLy`。布局遵循 [W3C PNG 第三版](https://www.w3.org/TR/png-3/#5Chunk-layout)：8 字节 `SullyOS\0` 标识、4 字节大端元信息长度、UTF-8 JSON 元信息、原文件二进制字节。元信息包含 format/version/kind/title/author/restrictions/style/fileName/mimeType，不使用 base64 扩充原文件。
+`utils/pngShare.ts` 在 IEND 前写入私有辅助数据块 `suLy`。布局遵循 [W3C PNG 第三版](https://www.w3.org/TR/png-3/#5Chunk-layout)：8 字节 `蟑蟑机\0` 标识、4 字节大端元信息长度、UTF-8 JSON 元信息、原文件二进制字节。元信息包含 format/version/kind/title/author/restrictions/style/fileName/mimeType，不使用 base64 扩充原文件。
 
 导入检查 PNG 标识、分块边界、CRC、数据块重复、协议版本、内容类型、文件名和体积，确认后还原 File 交给原功能导入。重新封装时移除已有 `suLy`，防止残留上一份分享内容。图片 CRC 用于检测损坏，不用于证明作者身份。扩展新内容类型时，需同时接入导出 `card.kind`、PNG 文件选择器和 `readShareFile` / `readShareText`，再执行原内容校验。
 

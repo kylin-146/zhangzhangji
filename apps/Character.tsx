@@ -1540,7 +1540,7 @@ ${isInitialGeneration ? `
            </div>
        ) : formData && (
            <div className={profileCharacterId ? 'relative' : 'flex flex-col h-full animate-fade-in bg-slate-50/50 relative'}>
-               {/* safe-area: OUTER 保留渐变背景 + 模糊 + sticky，安全区和 SullyOS 状态栏由 paddingTop 让位；
+               {/* safe-area: OUTER 保留渐变背景 + 模糊 + sticky，安全区和 蟑蟑机 状态栏由 paddingTop 让位；
                    INNER 不再用 h-32 沉底——那是老的「做高栏 + 内容沉底」状态栏预留写法，会和 chrome-top 叠加出一大块空白。
                    改为内容自然高度、直接贴在 chrome-top 下方。 */}
                {/* 顶栏 paddingTop 用 max(2.75rem, chrome-top) 保底：--chrome-top 较小的环境

@@ -58,7 +58,7 @@ describe('解析计算样式', () => {
 
 describe('墙纸图片取样', () => {
     it('CDN 上的内置墙纸查表，不发请求也能判出来', async () => {
-        // Sully 房间默认的深色条纹墙，跨域取样会被画布拒绝，必须靠登记
+        //阿蟑房间默认的深色条纹墙，跨域取样会被画布拒绝，必须靠登记
         await expect(sampleImageTopTone('https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/b.png')).resolves.toBe('light');
     });
 

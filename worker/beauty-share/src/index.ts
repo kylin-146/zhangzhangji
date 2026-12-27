@@ -194,7 +194,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const assetPath = path === '/admin' || path === '/admin/' ? '/' : path.slice('/admin'.length);
     return env.ASSETS.fetch(new Request(new URL(assetPath, request.url), request));
   }
-  if (path === '/') return new Response('SullyOS 美化分享服务。请在蟑蟑机中输入美化码。');
+  if (path === '/') return new Response('蟑蟑机 美化分享服务。请在蟑蟑机中输入美化码。');
   if (!path.startsWith('/api/')) fail(404, '不存在的接口');
   if (!env.AUTH_PEPPER || env.AUTH_PEPPER.length < 32) fail(503, '服务尚未完成配置');
   if (path.startsWith('/api/admin/') && request.headers.get('Origin') && request.headers.get('Origin') !== url.origin) fail(403, '请从管理员页面操作');

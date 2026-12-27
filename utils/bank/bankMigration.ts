@@ -31,7 +31,7 @@ export function initialBankState(today: string): BankFullState {
                     hireDate: Date.now(),
                     x: 50,
                     y: 50,
-                    personality: 'Sully的专属宠物，负责看店',
+                    personality: '阿蟑的专属宠物，负责看店',
                     isPet: true,
                 },
             ],

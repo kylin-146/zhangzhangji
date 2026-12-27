@@ -129,7 +129,7 @@ it('explains missing-file NotReadableError and runs two-step rescue export + chu
     onProgress?.('正在读取 默认用户 · messages（120 / 120 条）');
     return {
       blob: fakeBlob,
-      fileName: 'Sully_Rescue_Backup_2026-11-28.zip',
+      fileName: '阿蟑_Rescue_Backup_2026-11-28.zip',
       healedCharacters: [],
       placeholderCharacters: [{ spaceId: 'default', spaceName: '默认用户', charId: 'secret-char-id', name: '秘密名字', mode: 'placeholder' }],
       skippedRecords: [{ spaceId: 'default', spaceName: '默认用户', store: 'characters', key: 'secret-char-id', error: 'NotReadableError' }],
@@ -159,8 +159,8 @@ it('explains missing-file NotReadableError and runs two-step rescue export + chu
   await act(async () => { saveBtn.click(); });
   expect(mocks.shareBlob).toHaveBeenCalledWith({
     blob: fakeBlob,
-    fileName: 'Sully_Rescue_Backup_2026-11-28.zip',
-    shareTitle: 'SullyOS 紧急抢救备份',
+    fileName: '阿蟑_Rescue_Backup_2026-11-28.zip',
+    shareTitle: '蟑蟑机 紧急抢救备份',
     nativeChunked: true,
   });
   expect(host.textContent).toContain('已取消保存');

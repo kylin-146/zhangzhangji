@@ -488,7 +488,7 @@ describe('主动消息 2.0 配置入口', () => {
     const usage = { up: 1024 * 1024 * 1.2, down: 1024 * 1024 * 3.4, requests: 128 };
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ today: usage, last7: usage, last30: usage, issuedDay: '2026-11-01' })));
     vi.stubGlobal('fetch', fetchMock);
-    const tokenInput = () => host.querySelector<HTMLInputElement>('button[aria-label="在 SullyOS 的 Discord 群里发 /中转令牌 领取"]');
+    const tokenInput = () => host.querySelector<HTMLInputElement>('button[aria-label="在 蟑蟑机 的 Discord 群里发 /中转令牌 领取"]');
     try {
       client.getGlobalConfig.mockResolvedValue({ ...initialConfig, workerUrl: 'https://amsg.example.workers.dev' });
       await render();

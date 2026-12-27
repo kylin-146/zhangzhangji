@@ -90,7 +90,7 @@ it('关着这项：什么都不做', async () => {
   expect(isAwayCloudRoute).not.toHaveBeenCalled();
 });
 
-it('没开 2.0：在 SullyOS 里走开 5 分钟后本地生成一条', async () => {
+it('没开 2.0：在 蟑蟑机 里走开 5 分钟后本地生成一条', async () => {
   vi.mocked(isAwayCloudRoute).mockResolvedValue(false);
   await startLocalDateLeaveTimer(deps(), NOW);
   await vi.advanceTimersByTimeAsync(5 * 60_000 - 1);
@@ -123,7 +123,7 @@ it('没开 2.0：回到见面就撤掉计时', async () => {
   expect(runLocalProactiveTurn).not.toHaveBeenCalled();
 });
 
-it('开着 2.0：在 SullyOS 里走开时不开本地计时（云端那条已经备好）', async () => {
+it('开着 2.0：在 蟑蟑机 里走开时不开本地计时（云端那条已经备好）', async () => {
   vi.mocked(isAwayCloudRoute).mockResolvedValue(true);
   await startLocalDateLeaveTimer(deps(), NOW);
   await vi.advanceTimersByTimeAsync(10 * 60_000);

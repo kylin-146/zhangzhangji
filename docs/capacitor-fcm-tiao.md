@@ -4,7 +4,7 @@
 没有原生桥：只有 `vite build --mode capacitor` 读取 `.env.capacitor` 后，才动态加载
 `utils/nativeAmsgPush.ts`。
 
-实际的原生壳保留在 `D:\CHICK\CHICK2`。不要再把整份 SullyOS 源码复制覆盖过去；这样
+实际的原生壳保留在 `D:\CHICK\CHICK2`。不要再把整份 蟑蟑机 源码复制覆盖过去；这样
 容易覆盖 CHICK2 中的图标、原生配置和其他本地改动。专用脚本只替换可再生成的 `dist`，
 再同步 Capacitor 插件并构建 APK。
 
@@ -53,7 +53,7 @@ Worker。普通生产构建不会包含这个地址。
 
 ## 应用显示名称
 
-应用统一显示为 `SullyOS·蟑蟑机`。根目录 `capacitor.config.json` 的 `appName` 是原生打包名称；同步脚本会调用 `scripts/sync-native-app-name.mjs`，将外部 CHICK2 包装工程的 Capacitor `appName`、Android `app_name` 与 `title_activity_main` 一起更新。包名、appId 和 URL scheme 保持不变。此操作随下次 APK 构建生效，不会靠网页更新改写已安装 APK 的系统标签。
+应用统一显示为 `蟑蟑机`。根目录 `capacitor.config.json` 的 `appName` 是原生打包名称；同步脚本会调用 `scripts/sync-native-app-name.mjs`，将外部 CHICK2 包装工程的 Capacitor `appName`、Android `app_name` 与 `title_activity_main` 一起更新。包名、appId 和 URL scheme 保持不变。此操作随下次 APK 构建生效，不会靠网页更新改写已安装 APK 的系统标签。
 
 网页标题与 Apple 主屏名称在 `index.html`；两套静态 PWA manifest 的 name / short_name 与 `metadata.json` 一致。自定义图标生成的动态 manifest 从 metadata 读取名称，避免旧清单缓存带回旧名字。start_url、scope 与 manifest 地址保持不变。
 

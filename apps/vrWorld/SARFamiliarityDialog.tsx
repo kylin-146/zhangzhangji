@@ -189,7 +189,7 @@ export function SARFamiliarityDialog({ npc, sceneId, onClose, onEditUserChibi, o
                 </SARDialogueProp>}
             </div>
             <div className="srf-script">
-                <SARDialogueMeta npc={npc} speaker={line?.speaker==='narrator'?'旁白':line?.speaker==='sully'?'Sully':line?.speaker==='caian'?'凯恩':line?.speaker==='aiven'?'艾文':name}
+                <SARDialogueMeta npc={npc} speaker={line?.speaker==='narrator'?'旁白':line?.speaker==='sully'?'阿蟑':line?.speaker==='caian'?'凯恩':line?.speaker==='aiven'?'艾文':name}
                     stars={progress?.stars||0} replayTitle={sceneId?scene?.title:undefined} onClose={sceneId?onClose:undefined}/>
                 <button className="srf-bubble" type="button" aria-label="继续对话" disabled={busy||!market||showChoices||serviceText!==null||(lastSentence&&waitingForEffect)} onClick={continueDialogue}>
                     <span className={`srf-line ${finished&&scene?.kind==='event'?'srf-collected srf-endpage':line?.speaker==='narrator'?'is-narration':''}`} role={finished?'status':undefined}>{text}</span>

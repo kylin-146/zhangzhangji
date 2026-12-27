@@ -163,10 +163,10 @@ describe('转发卡进上下文', () => {
 
     it('私聊转发（没有逐条发言人）文本不变', () => {
         const raw = JSON.stringify({
-            fromUserName: '小明', fromCharName: 'Sully', count: 2,
+            fromUserName: '小明', fromCharName: '阿蟑', count: 2,
             messages: [{ role: 'user', type: 'text', content: '在吗' }, { role: 'assistant', type: 'image', content: 'blobref:x' }],
         });
-        expect(formatChatForwardForContext(raw, '[t]')).toBe('[t] [用户转发了与 Sully 的 2 条聊天记录]\n  小明: 在吗\n  Sully: [图片]');
+        expect(formatChatForwardForContext(raw, '[t]')).toBe('[t] [用户转发了与阿蟑的 2 条聊天记录]\n  小明: 在吗\n 阿蟑: [图片]');
         expect(formatChatForwardForContext('坏数据', '[t]')).toBe('[t] [用户转发了一段聊天记录]');
     });
 });

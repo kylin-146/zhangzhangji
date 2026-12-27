@@ -3292,7 +3292,7 @@ try {
       if(event.data.builtinSully){
         for(const categoryKey of ['fronthair','earhair','back1','back2','eyes']){
           const id=categoryKey+'_sully';
-          if(catalog[id])items.push({categoryKey,id,name:'Sully'});
+          if(catalog[id])items.push({categoryKey,id,name:'阿蟑'});
         }
       }
       try{load(raw);}catch(error){

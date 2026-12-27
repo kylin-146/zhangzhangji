@@ -3,7 +3,7 @@ export type ChatTranslationStyle = 'bubble' | 'subtitle';
 export type ChatTranslationMode = 'collapsed' | ChatTranslationStyle;
 
 export const SUBTITLE_FONTS = {
-    rounded: { label: '圆体', family: '"Sully Subtitle Rounded", ui-rounded, "PingFang SC", sans-serif' },
+    rounded: { label: '圆体', family: '"阿蟑Subtitle Rounded", ui-rounded, "PingFang SC", sans-serif' },
     system: { label: '系统黑体', family: 'system-ui, "PingFang SC", "Microsoft YaHei", sans-serif' },
     serif: { label: '宋体', family: '"Noto Serif SC", "Songti SC", SimSun, serif' },
     app: { label: '跟随应用', family: '"CustomUserFont", system-ui, sans-serif' },

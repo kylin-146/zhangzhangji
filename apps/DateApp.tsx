@@ -213,7 +213,7 @@ const DateApp: React.FC = () => {
     // 不会在人就在面前时弹手机消息。门槛与聊天那边一致：开了 2.0 且有还会响的 AI 任务。
     // 离开见面后云端那份还要 45s TTL 才过期，这期间到点的也按见面中作废，属预期：
     // 回执进不了见面，就在下一轮聊天的排程块里交给角色。
-    // 页面被隐藏（切出 SullyOS、锁屏）时也停：桌面浏览器的后台标签计时器只是变慢、不会停，
+    // 页面被隐藏（切出 蟑蟑机、锁屏）时也停：桌面浏览器的后台标签计时器只是变慢、不会停，
     // 不停的话租约会断断续续续上，云端以为人还在面前，见面离开提醒就一直发不出去。
     const [pageVisible, setPageVisible] = useState(() => document.visibilityState === 'visible');
     const [amsgGlobalEnabled, setAmsgGlobalEnabled] = useState(true);

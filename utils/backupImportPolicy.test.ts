@@ -6,7 +6,7 @@ import {
 import { isSharedSpaceKey } from './userSpaces';
 
 describe('backup import policy', () => {
-    it('accepts SullyOS v1-style backup objects', () => {
+    it('accepts 蟑蟑机 v1-style backup objects', () => {
         expect(() => assertSupportedSullyBackup({
             timestamp: Date.now(),
             version: 1,

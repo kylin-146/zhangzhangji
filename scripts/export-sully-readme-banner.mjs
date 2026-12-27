@@ -1,4 +1,4 @@
-// Render the original Sully artwork and preserve the supplied QR image.
+// Render the original阿蟑artwork and preserve the supplied QR image.
 import assert from 'node:assert/strict';
 import { mkdirSync, copyFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -32,7 +32,7 @@ try {
     // Inspect the exported PNG at a typical README width and on a narrow screen.
     for (const width of [800, 360]) {
         await page.setViewportSize({ width, height: Math.ceil(width * 860 / 1600) });
-        await page.setContent(`<style>html,body{margin:0}img{display:block;width:100%;height:auto}</style><img src="${pathToFileURL(path.resolve(output)).href}" alt="Sully 赞赏横图">`);
+        await page.setContent(`<style>html,body{margin:0}img{display:block;width:100%;height:auto}</style><img src="${pathToFileURL(path.resolve(output)).href}" alt="阿蟑赞赏横图">`);
         await page.locator('img').evaluate(img => img.decode());
         await page.screenshot({ path: `${qa}/readme-banner-${width}.png` });
     }

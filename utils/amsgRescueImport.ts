@@ -5,7 +5,7 @@
  * 云端没有结构化的角色卡：角色设定、世界书、用户人设、月度总结、最近对话都只以纯文本
  * 烤在发给模型的提示词里（fire_pack.template，或即时对话那一轮 chat.messages 里的 system）。
  * 这里按 ContextBuilder.buildCoreContext / buildFirePack 写死的小标题把它拆回字段，
- * 拆不出来的部分宁可留空也不猜。各数据源和取舍见 docs/amsg2-rescue.md「导回 SullyOS」。
+ * 拆不出来的部分宁可留空也不猜。各数据源和取舍见 docs/amsg2-rescue.md「导回 蟑蟑机」。
  */
 
 import type { CharacterProfile, FullBackupData, MemoryFragment, Message, UserProfile, Worldbook } from '../types';

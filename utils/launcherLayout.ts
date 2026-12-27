@@ -872,7 +872,7 @@ const WIDGET_ADD_KIND_LABELS: Readonly<Record<string, string>> = {
     vrGuestbook: '留言簿',
     taskList: '待办清单',
     hotNews: '热点榜',
-    askSully: '问 Sully',
+    askSully: '问阿蟑',
     charGallery: 'TA 的相册',
     apiUsage: 'API 用量',
     storage: '存储空间',

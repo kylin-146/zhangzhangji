@@ -1230,13 +1230,13 @@ const getBuiltinLive2DSettings = async (
   const modelUrl = new URL(config.builtinModelUrl, builtinDocumentBase()).href;
   const cached = builtinLive2DSettingsCache.get(modelUrl);
   if (cached) {
-    onProgress?.('正在从内置缓存恢复 Sully…');
+    onProgress?.('正在从内置缓存恢复阿蟑…');
     return { settings: await cached, modelUrl, memoryHit: true, waitMs: nowMs() - startedAt };
   }
-  onProgress?.(`正在读取 Sully 内置${config.builtinQuality === 'hd' ? '高清' : '轻量'}模型…`);
+  onProgress?.(`正在读取阿蟑内置${config.builtinQuality === 'hd' ? '高清' : '轻量'}模型…`);
   const pending = fetch(modelUrl, { cache: 'force-cache' })
     .then(async response => {
-      if (!response.ok) throw new Error(`Sully 内置模型读取失败（HTTP ${response.status}）。`);
+      if (!response.ok) throw new Error(`阿蟑内置模型读取失败（HTTP ${response.status}）。`);
       return response.json() as Promise<Record<string, any>>;
     })
     .catch(error => {
@@ -1263,7 +1263,7 @@ const hydrateBuiltinSettings = (
   const settings = cloneBuiltinSettings(rawSettings);
   const refs = settings.FileReferences;
   if (!refs?.Moc || !Array.isArray(refs.Textures) || !refs.Textures.length) {
-    throw new Error('Sully 内置 model3.json 缺少 Moc 或 Textures。');
+    throw new Error('阿蟑内置 model3.json 缺少 Moc 或 Textures。');
   }
   const absolute = (reference?: string): string | undefined => (
     reference ? new URL(reference, modelUrl).href : undefined
@@ -1491,7 +1491,7 @@ export const prewarmLive2DModelSource = async (
     const textureStartedAt = nowMs();
     await Promise.all(textureUrls.map(async url => {
       const response = await fetch(url, { cache: 'force-cache' });
-      if (!response.ok) throw new Error(`Sully 内置贴图预热失败（HTTP ${response.status}）。`);
+      if (!response.ok) throw new Error(`阿蟑内置贴图预热失败（HTTP ${response.status}）。`);
       await response.blob();
     }));
     const textureMs = nowMs() - textureStartedAt;
@@ -1502,7 +1502,7 @@ export const prewarmLive2DModelSource = async (
       textureMs,
       totalMs: nowMs() - totalStartedAt,
     };
-    onProgress?.(`Sully 预热完成：清单 ${prettyMs(timings.packageMs)}，贴图 ${prettyMs(textureMs)}`);
+    onProgress?.(`阿蟑预热完成：清单 ${prettyMs(timings.packageMs)}，贴图 ${prettyMs(textureMs)}`);
     console.info('[live2d] builtin prewarm complete', { assetId: config.assetId, ...timings });
     return timings;
   }
@@ -1568,7 +1568,7 @@ export const loadLive2DModelSource = async (
       textureMs: 0,
       totalMs: nowMs() - totalStartedAt,
     };
-    onProgress?.(`Sully 内置${config.builtinQuality === 'hd' ? '高清' : '轻量'}模型就绪`);
+    onProgress?.(`阿蟑内置${config.builtinQuality === 'hd' ? '高清' : '轻量'}模型就绪`);
     console.info('[live2d] builtin model source ready', { assetId: config.assetId, ...timings });
     return {
       settings,

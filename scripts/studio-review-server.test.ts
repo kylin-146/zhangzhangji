@@ -75,7 +75,7 @@ it('keeps the hair workbench on its original route and preset save format',async
   await local(hair,async ({origin,get,post})=>{
     const landing = await fetch(origin,{redirect:'manual'});
     expect(landing.headers.get('location')).toContain('#hair');
-    expect(await (await fetch(origin+'/vector-studio/index.html')).text()).toContain('发型工作台 · SullyOS');
+    expect(await (await fetch(origin+'/vector-studio/index.html')).text()).toContain('发型工作台 · 蟑蟑机');
     expect(await (await fetch(origin+'/vector-studio/studio.js')).text()).toContain('mountHairReview');
     expect((await fetch(origin+'/api/fit')).status).toBe(404);
     const {base,revision,defaults,defaultEdits} = await get();

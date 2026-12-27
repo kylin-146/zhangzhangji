@@ -544,8 +544,8 @@ export const CAIAN_SCENES: FamiliarityScene[] = [
         nodes: {
             "start": {
                 lines: [
-                    c("Sully？！", "curious"),
-                    c("我刚刚看到了Sully对吧！那个头像！绝对是他！", "curious", ["curious","curious","serious"]),
+                    c("阿蟑？！", "curious"),
+                    c("我刚刚看到了阿蟑对吧！那个头像！绝对是他！", "curious", ["curious","curious","serious"]),
                     c("不过它好像不认识我？", "curious"),
                 ],
                 choices: [
@@ -557,7 +557,7 @@ export const CAIAN_SCENES: FamiliarityScene[] = [
             "my-cat": {
                 lines: [
                     c("你的？", "curious"),
-                    c("也就是你那里也有一个Sully……", "serious"),
+                    c("也就是你那里也有一个阿蟑……", "serious"),
                 ],
                 next: "ending",
             },
@@ -575,7 +575,7 @@ export const CAIAN_SCENES: FamiliarityScene[] = [
             },
             "ending": {
                 lines: [
-                    c("在我们的世界，最大的仿生人公司的客服也叫Sully", "normal2"),
+                    c("在我们的世界，最大的仿生人公司的客服也叫阿蟑", "normal2"),
                     c("不过似乎不是同一个人", "curious"),
                     c("不重要了！看样子在这个世界里它过得也挺不错。", "happy"),
                 ],

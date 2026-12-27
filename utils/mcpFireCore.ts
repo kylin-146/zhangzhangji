@@ -135,8 +135,8 @@ export const formatMcpToolResult = (data: any): string => {
 //
 // 不支持 function calling 的模型（或被中转剥了 tools 参数的）看到系统块里的
 // 工具清单后, 会把调用直接"演"在正文里, 常见形态:
-//   ask_question("SullyOS")           ← 括号传参
-//   ask_question: SullyOS             ← 冒号传参（整行）
+//   ask_question("蟑蟑机")           ← 括号传参
+//   ask_question: 蟑蟑机             ← 冒号传参（整行）
 //   get_weather({"city": "上海"})     ← 括号传 JSON
 // 与见面观测协议同款思路的两层容错: FC 通道是第一层, 这里兜第二层。
 // 只认已启用服务器的真实工具名（暴露名/原名都认, 后台还可以额外认带前缀的写法）,
@@ -320,7 +320,7 @@ export const extractTextFakedMcpCalls = <S extends McpFireServer>(
 // 和 worker（配置随 tool_config 上云、直连服务器）能共用同一套收发逻辑。
 
 /**
- * SullyOS 现在使用的是单端点 Streamable HTTP，所以不能再宣称只属于旧 HTTP+SSE
+ * 蟑蟑机 现在使用的是单端点 Streamable HTTP，所以不能再宣称只属于旧 HTTP+SSE
  * 双端点时代的 2024-11-05。2026-07-28 是另一套无握手协议；本客户端先把成熟且
  * 广泛部署的 handshake era 做完整，modern era 后续单独接入，不能只换日期冒充支持。
  */
@@ -586,7 +586,7 @@ const initializeCore = async (
     const initReq = buildRpcRequest(session, 'initialize', {
         protocolVersion: MCP_LATEST_HANDSHAKE_PROTOCOL_VERSION,
         capabilities: {},
-        clientInfo: { name: 'sullyos', title: 'SullyOS', version: '1.0.0' },
+        clientInfo: { name: 'sullyos', title: '蟑蟑机', version: '1.0.0' },
     });
     const { response } = await postCore(target, session, initReq, timeoutMs);
     if (response?.error) throw new Error(`Initialize 失败 ${formatMcpRpcError(response.error)}`);
@@ -597,7 +597,7 @@ const initializeCore = async (
     if (!(MCP_SUPPORTED_HANDSHAKE_PROTOCOL_VERSIONS as readonly string[]).includes(negotiated)) {
         throw new Error(
             `MCP 协议版本不兼容：服务器选择了 ${negotiated}。` +
-            `SullyOS 的 Streamable HTTP 接线支持 ${MCP_SUPPORTED_HANDSHAKE_PROTOCOL_VERSIONS.join(' / ')}；` +
+            `蟑蟑机 的 Streamable HTTP 接线支持 ${MCP_SUPPORTED_HANDSHAKE_PROTOCOL_VERSIONS.join(' / ')}；` +
             `2024-11-05 属于旧 HTTP+SSE 双端点，2026-07-28 则需要新的无握手生命周期。`,
         );
     }
@@ -806,7 +806,7 @@ export const callMcpToolCore = async (
         if (result?.resultType === 'input_required') {
             return finish({
                 success: false,
-                error: '这个工具需要在执行途中补充确认或输入；SullyOS 当前不会替你自动回答，请回到聊天中明确要求后重试。',
+                error: '这个工具需要在执行途中补充确认或输入；蟑蟑机 当前不会替你自动回答，请回到聊天中明确要求后重试。',
                 data: result,
             });
         }

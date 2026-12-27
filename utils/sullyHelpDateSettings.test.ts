@@ -11,7 +11,7 @@ const ios = vi.hoisted(() => ({ on: false }));
 vi.mock('./iosPackage', async importOriginal => ({ ...await importOriginal<typeof import('./iosPackage')>(), get IS_IOS_PACKAGE() { return ios.on; } }));
 const os = { isDataLoaded: true, apiConfig: {}, memoryPalaceConfig: { lightLLM: {}, embedding: {} }, realtimeConfig: {}, theme: {} } as any;
 
-it('Sully-11 读取当前角色的见面设置，保留范围说明而不带私人正文或素材', async () => {
+it('阿蟑-11 读取当前角色的见面设置，保留范围说明而不带私人正文或素材', async () => {
     const char = { id: 'test', name: 'PRIVATE_NAME', dateActionChoicesEnabled: true,
         dateStyleConfig: { style: 'slice_of_life', tone: 'daily_warm', pov: 'first-you', extra: 'PRIVATE_EXTRA', sceneSeed: 'PRIVATE_SCENE' },
         dateExtraPresets: [{ id: 'PRIVATE_ID', name: 'PRIVATE_PRESET', content: 'PRIVATE_CONTENT', experience: { style: 'syrup' } }],
@@ -33,7 +33,7 @@ it('Sully-11 读取当前角色的见面设置，保留范围说明而不带私�
     expect((await readHelpDeskSettings(os)).指定角色设置).toEqual(expect.any(String));
 });
 
-it('Sully-11 的设置摘要写明当前平台：网页版、安卓安装包或 iOS 安装包', async () => {
+it('阿蟑-11 的设置摘要写明当前平台：网页版、安卓安装包或 iOS 安装包', async () => {
     const native = vi.spyOn(Capacitor, 'isNativePlatform');
     const platform = vi.spyOn(Capacitor, 'getPlatform');
     try {
@@ -49,7 +49,7 @@ it('Sully-11 的设置摘要写明当前平台：网页版、安卓安装包或 
     }
 });
 
-it('Sully-11 的设置摘要带上应用锁的名单、开关人数和角色自己的两个开关，不带锁的对象', async () => {
+it('阿蟑-11 的设置摘要带上应用锁的名单、开关人数和角色自己的两个开关，不带锁的对象', async () => {
     const { APP_LOCKS_KEY, APP_LOCK_SETTINGS_KEY } = await import('./appLock');
     localStorage.setItem(APP_LOCK_SETTINGS_KEY, JSON.stringify({ apps: ['vrworld'], chat: true, chatAlsoCall: true }));
     localStorage.setItem(APP_LOCKS_KEY, JSON.stringify([

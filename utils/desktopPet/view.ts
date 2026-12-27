@@ -64,7 +64,7 @@ function normalizeCaptureColors(doc:Document,root:Element){
 export async function capturePetView(charId:string,mode:PetViewMode,app:AppID,state:PetState,valid:()=>boolean){
     if(isSelfPet(charId)||!valid()||blocked(app,state))throw Error('此页已停止分享');
     if(!document.getElementById('root'))throw Error('当前界面未就绪');
-    // SullyOS mounts some visible sheets next to #root through React portals.
+    // 蟑蟑机 mounts some visible sheets next to #root through React portals.
     const root=document.body;
     if(mode==='text')return {text:visibleText(root)};
     const {default:render}=await import('html2canvas');

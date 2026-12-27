@@ -34,7 +34,7 @@ export default function RelayUpdatePopup({ onDone, onVisit }: { onDone: () => vo
         <h2 id={titleId}>大陆连接优化</h2>
         <p>大陆网络连不上自己的 Worker、主动消息收发不了？<br />现在可以经官方中转连过去。</p>
         <ul>
-            <li><strong>在群里领令牌。</strong>在 SullyOS 的 Discord 群里领取中转令牌（需要「已验证」身份组）。令牌只显示一次，再领一次就是重置。</li>
+            <li><strong>在群里领令牌。</strong>在 蟑蟑机 的 Discord 群里领取中转令牌（需要「已验证」身份组）。令牌只显示一次，再领一次就是重置。</li>
             <li><strong>填进设置就能用。</strong>在「设置 → 主动消息 2.0 → 后端 Worker」打开「大陆连接优化」，粘贴令牌。连的还是你自己的 Worker，关掉就恢复直连。</li>
             <li><strong>打开前请读完说明。</strong>中转要解开连接才能转发，技术上能看到经过的内容，但不保存；只按账号记每天用了多少流量，设置里可以查。</li>
             <li><strong>只给官方版本用。</strong>中转由维护者自费搭建，会尽力维护，但不保证一直可用。</li>

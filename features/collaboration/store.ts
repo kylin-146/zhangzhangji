@@ -79,7 +79,7 @@ export async function deleteCollaborationSpace(spaceId: string): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     const request = indexedDB.deleteDatabase(spaceDatabaseName('SullyOS_Collaboration', spaceId));
     request.onsuccess = () => resolve(); request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error('请关闭其他 SullyOS 标签页后重试重置'));
+    request.onblocked = () => reject(new Error('请关闭其他 蟑蟑机 标签页后重试重置'));
   });
 }
 

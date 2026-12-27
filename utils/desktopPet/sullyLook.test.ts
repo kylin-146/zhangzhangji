@@ -12,7 +12,7 @@ const runtime=vi.hoisted(()=>({
 }));
 vi.mock('./runtime',()=>({loadPetRuntime:vi.fn(async()=>runtime)}));
 
-describe('随行桌宠 · Sully 的默认造型',()=>{
+describe('随行桌宠 ·阿蟑的默认造型',()=>{
     const look={project:{figure:{body:'01'}},img:'builtin',updatedAt:0};
     const c={id:BUILTIN_SULLY_ID,name:'改过昵称',sprites:{chibi:'room'},chibiStudio:{like520:{img:'old'}}} as unknown as CharacterProfile;
     it('仅为内置角色提供默认值，保留其他手办与原记录',()=>{
@@ -21,7 +21,7 @@ describe('随行桌宠 · Sully 的默认造型',()=>{
         expect(dressed.chibiStudio?.like520).toBe(c.chibiStudio?.like520);
         expect(c.chibiStudio?.vectorPet).toBeUndefined();
         expect(dressed.sprites?.chibi).toBe('room');
-        const other={...c,id:'other',name:'Sully'};
+        const other={...c,id:'other',name:'阿蟑'};
         expect(withPetLook(other,look)).toBe(other);
     });
     it('保留用户已保存的穿搭、发型与眼睛',()=>{

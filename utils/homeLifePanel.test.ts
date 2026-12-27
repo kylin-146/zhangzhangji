@@ -12,7 +12,7 @@ let records:HomeRecord[]=[];let manualRevision=0;
 const scene={roomId:'r',roomName:'客厅',present:true,busy:false,activity:'休息',actions:[{id:'sit',kind:'sit',label:'坐下',roomId:'r'}]};
 const gestureEnd=vi.fn();
 const editor={playUserSpeech:vi.fn(),playHomeResponse:vi.fn(()=>true),beginHomeConversation:vi.fn(()=>gestureEnd),getHomeScene:()=>({...scene,manualRevision}),getState:()=>({records}),updateRecords:(v:HomeRecord[])=>{records=v;},performHomeAction:vi.fn(()=> 'started'),setAutonomy:vi.fn(),openPanel:vi.fn()};
-async function render(panel='chat',initiative?:any){root=createRoot(host);await act(async()=>root.render(React.createElement(HomeLifePanel,{initiative,editor:editor as any,character:{id:'c',name:'Sully'} as any,user:{name:'用户'} as any,api:{baseUrl:'test',model:'test'} as any,panel,onPanel:()=>{}})));}
+async function render(panel='chat',initiative?:any){root=createRoot(host);await act(async()=>root.render(React.createElement(HomeLifePanel,{initiative,editor:editor as any,character:{id:'c',name:'阿蟑'} as any,user:{name:'用户'} as any,api:{baseUrl:'test',model:'test'} as any,panel,onPanel:()=>{}})));}
 async function click(text:string){await act(async()=>{const b=[...host.querySelectorAll('button')].find(e=>e.textContent===text||e.getAttribute('aria-label')===text);expect(b).toBeTruthy();b!.click();});}
 async function input(text:string){await act(async()=>{const el=host.querySelector('textarea')!;Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')!.set!.call(el,text);el.dispatchEvent(new Event('input',{bubbles:true}));});}
 afterEach(()=>{act(()=>root.unmount());records=[];manualRevision=0;vi.clearAllMocks();vi.restoreAllMocks();});
@@ -24,7 +24,7 @@ it('opens and reopens at the latest record before paint, retaining the reading a
  let beforePaint=0;
  function Harness({panel,characterId='c'}:{panel:string|null;characterId?:string}){
   React.useLayoutEffect(()=>{beforePaint=host.querySelector<HTMLDivElement>('.home-record-list')?.scrollTop??0;});
-  return React.createElement(HomeLifePanel,{editor:editor as any,character:{id:characterId,name:'Sully'} as any,panel,onPanel:()=>{}});
+  return React.createElement(HomeLifePanel,{editor:editor as any,character:{id:characterId,name:'阿蟑'} as any,panel,onPanel:()=>{}});
  }
  const show=async(panel:string|null,characterId='c')=>{await act(async()=>root.render(React.createElement(Harness,{panel,characterId})));};
  const page=()=>host.querySelector<HTMLDivElement>('.home-record-list')!;
@@ -39,12 +39,12 @@ it('opens and reopens at the latest record before paint, retaining the reading a
  expect(page().style.scrollBehavior).toBe('auto');
 });
 it('shows daily records oldest first with the latest at the bottom',async()=>{
- records=[{id:'a',at:1,kind:'action',source:'user',actor:'user',text:'你对 Sully 开始拥抱',roomId:'r',roomName:'客厅'},{id:'b',at:2,kind:'message',source:'model',actor:'character',text:'最新一句',roomId:'r',roomName:'客厅'}];
- await render('journal');expect([...host.querySelectorAll('.home-record>p')].map(e=>e.textContent)).toEqual(['你对 Sully 开始拥抱','最新一句']);
+ records=[{id:'a',at:1,kind:'action',source:'user',actor:'user',text:'你对阿蟑开始拥抱',roomId:'r',roomName:'客厅'},{id:'b',at:2,kind:'message',source:'model',actor:'character',text:'最新一句',roomId:'r',roomName:'客厅'}];
+ await render('journal');expect([...host.querySelectorAll('.home-record>p')].map(e=>e.textContent)).toEqual(['你对阿蟑开始拥抱','最新一句']);
 });
 it('homely chat is nonmodal, preserves drafts across collapse, and uses the same reply pipeline',async()=>{
  root=createRoot(host);let panel:string|null='chat';
- const props={presentation:'homely' as const,editor:editor as any,character:{id:'c',name:'Sully'} as any,user:{name:'用户'} as any,api:{baseUrl:'test',model:'test'} as any,onPanel:(value:string|null)=>{panel=value;root.render(React.createElement(HomeLifePanel,{...props,panel}));}};
+ const props={presentation:'homely' as const,editor:editor as any,character:{id:'c',name:'阿蟑'} as any,user:{name:'用户'} as any,api:{baseUrl:'test',model:'test'} as any,onPanel:(value:string|null)=>{panel=value;root.render(React.createElement(HomeLifePanel,{...props,panel}));}};
  await act(async()=>root.render(React.createElement(HomeLifePanel,{...props,panel})));
  expect(host.querySelector('[role="dialog"]')?.getAttribute('aria-modal')).toBeNull();
  await input('回家啦');await click('收起家园聊天');expect(host.querySelector('textarea')).toBeNull();
@@ -98,15 +98,15 @@ it('keeps an in-flight reply when the chat sheet is hidden and explains an expli
  mocks.reply.mockImplementation(({signal}:any)=>new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason))));
  await render();await input('你好');await click('发送');const signal=mocks.reply.mock.calls[0][0].signal;
  expect(editor.playUserSpeech).toHaveBeenCalledWith('你好');
- const props={editor:editor as any,character:{id:'c',name:'Sully'} as any,user:{name:'用户'} as any,api:{baseUrl:'test',model:'test'} as any,onPanel:()=>{}};
+ const props={editor:editor as any,character:{id:'c',name:'阿蟑'} as any,user:{name:'用户'} as any,api:{baseUrl:'test',model:'test'} as any,onPanel:()=>{}};
  await act(async()=>root.render(React.createElement(HomeLifePanel,{...props,panel:null})));expect(signal.aborted).toBe(false);
  await act(async()=>root.render(React.createElement(HomeLifePanel,{...props,panel:'chat'})));await click('停止');expect(signal.reason.message).toBe('用户点击停止家园回复');expect(host.textContent).toContain('用户点击停止家园回复');
 });
 
 it('shows current buffs from the shared character profile via the mood panel',async()=>{
  root=createRoot(host);const props={editor:editor as any,user:{name:'用户'} as any,panel:'mood',onPanel:()=>{}};
- const character={id:'c',name:'Sully',scheduleFeatureEnabled:true,emotionConfig:{enabled:true},activeBuffs:[{id:'warm',emoji:'❤️',label:'安心',description:'和你待着很安心',intensity:3}]} as any;
- await act(async()=>root.render(React.createElement(HomeLifePanel,{...props,character})));expect(host.textContent).toContain('Sully的心情');expect(host.textContent).toContain('和你待着很安心');expect(mocks.reply).not.toHaveBeenCalled();
+ const character={id:'c',name:'阿蟑',scheduleFeatureEnabled:true,emotionConfig:{enabled:true},activeBuffs:[{id:'warm',emoji:'❤️',label:'安心',description:'和你待着很安心',intensity:3}]} as any;
+ await act(async()=>root.render(React.createElement(HomeLifePanel,{...props,character})));expect(host.textContent).toContain('阿蟑的心情');expect(host.textContent).toContain('和你待着很安心');expect(mocks.reply).not.toHaveBeenCalled();
  await act(async()=>root.render(React.createElement(HomeLifePanel,{...props,character:{...character,activeBuffs:[{id:'joy',label:'开心',description:'新情绪',intensity:2}]}})));expect(host.textContent).toContain('新情绪');expect(host.textContent).not.toContain('和你待着很安心');
  await act(async()=>root.render(React.createElement(HomeLifePanel,{...props,character:{...character,emotionConfig:{enabled:false}}})));expect(host.textContent).toContain('尚未开启');expect(host.textContent).not.toContain('和你待着很安心');
 });
@@ -114,7 +114,7 @@ it('shows current buffs from the shared character profile via the mood panel',as
 it('cancels an automatic reply when leaving the home app',async()=>{
  mocks.reply.mockImplementation(({signal}:any)=>new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason))));
  const initiative={id:'auto-boundary',roomId:'r',reason:'坐下休息',automatic:true};await render('chat',initiative);expect(mocks.reply).toHaveBeenCalledOnce();const signal=mocks.reply.mock.calls[0][0].signal;
- await act(async()=>root.render(React.createElement(HomeLifePanel,{active:false,initiative,editor:editor as any,character:{id:'c',name:'Sully'} as any,user:{name:'用户'} as any,api:{baseUrl:'test',model:'test'} as any,panel:null,onPanel:()=>{}})));
+ await act(async()=>root.render(React.createElement(HomeLifePanel,{active:false,initiative,editor:editor as any,character:{id:'c',name:'阿蟑'} as any,user:{name:'用户'} as any,api:{baseUrl:'test',model:'test'} as any,panel:null,onPanel:()=>{}})));
  expect(signal.aborted).toBe(true);expect(signal.reason.message).toContain('已离开家园');expect(mocks.reply).toHaveBeenCalledOnce();
 });
 it('does not start an automatic request while the document is hidden',async()=>{
@@ -124,7 +124,7 @@ it('mood panel displays shared inner state, updates without buff changes and iso
  localStorage.setItem('sully_last_innerstate_c','正在惦记晚饭');
  root=createRoot(host);
  const show=async(character:any)=>{await act(async()=>root.render(React.createElement(HomeLifePanel,{editor:editor as any,character,panel:'mood',onPanel:()=>{}})));};
- const c={id:'c',name:'Sully',scheduleFeatureEnabled:true,emotionConfig:{enabled:true},activeBuffs:[]};
+ const c={id:'c',name:'阿蟑',scheduleFeatureEnabled:true,emotionConfig:{enabled:true},activeBuffs:[]};
  await show(c);expect(host.textContent).toContain('正在惦记晚饭');
  await act(async()=>{window.dispatchEvent(new CustomEvent('emotion-innerstate-updated',{detail:{charId:'other',innerState:'其他角色的秘密'}}));});
  expect(host.textContent).not.toContain('其他角色的秘密');

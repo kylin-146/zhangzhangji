@@ -50,11 +50,11 @@ describe('content favorites reference index', () => {
             tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error);
         });
         const selected = [picture, reply, user, user, message({ id: 904, charId: 'another', content: '不可串进收藏' })];
-        const saved = await saveConversationContentFavorite(selected, CHAR_ID, 'Sully', '小明');
-        await saveConversationContentFavorite(selected, CHAR_ID, 'Sully', '小明');
+        const saved = await saveConversationContentFavorite(selected, CHAR_ID, '阿蟑', '小明');
+        await saveConversationContentFavorite(selected, CHAR_ID, '阿蟑', '小明');
         expect(await listContentFavorites()).toHaveLength(1);
         expect(saved.conversation?.map(entry => entry.messageId)).toEqual([901, 902, 903]);
-        expect(saved.conversation?.map(entry => entry.senderName)).toEqual(['小明', 'Sully', 'Sully']);
+        expect(saved.conversation?.map(entry => entry.senderName)).toEqual(['小明', '阿蟑', '阿蟑']);
         expect(saved.snapshot?.content).toContain('我会记得');
         expect(saved.snapshot?.content).not.toContain('不可串进收藏');
         const imageRef = saved.conversation![2].content;
@@ -96,7 +96,7 @@ describe('content favorites reference index', () => {
             content: '只存在于原消息里的正文',
         });
         const source = message({ id: sourceId });
-        await saveMessageContentFavorite(source, 'Sully');
+        await saveMessageContentFavorite(source, '阿蟑');
 
         const items = await listContentFavorites();
         expect(items).toHaveLength(1);
@@ -130,10 +130,10 @@ describe('content favorites reference index', () => {
         };
 
         await DB.saveGalleryImage(galleryImage);
-        await saveMessageContentFavorite(sourceMessage, 'Sully');
+        await saveMessageContentFavorite(sourceMessage, '阿蟑');
         const linkedFromChat = (await listContentFavorites())[0];
         expect(linkedFromChat.kind === 'image' ? linkedFromChat.references : []).toHaveLength(2);
-        await saveGalleryImageContentFavorite(galleryImage, 'Sully');
+        await saveGalleryImageContentFavorite(galleryImage, '阿蟑');
 
         const items = await listContentFavorites();
         expect(items).toHaveLength(1);
@@ -159,7 +159,7 @@ describe('content favorites reference index', () => {
         // If the same live image returns later, ownership moves back to that source and
         // the temporary favorite-owned media row is removed instead of duplicating it.
         await DB.saveGalleryImage(galleryImage);
-        await saveGalleryImageContentFavorite(galleryImage, 'Sully');
+        await saveGalleryImageContentFavorite(galleryImage, '阿蟑');
         expect(await DB.getAssetRaw(retainedAssetId)).toBeNull();
         await DB.deleteGalleryImage(galleryImage.id);
         expect(await DB.getAssetRaw(retainedAssetId)).toMatchObject({ imageUrl: url });
@@ -183,16 +183,16 @@ describe('群聊收藏', () => {
     it('单条收藏记下群和发言人，文字备份恢复后还在，并能认回群里的原消息', async () => {
         const source = message({ id: 1201, groupId: GROUP_ID, content: '群里的一句话' });
         await putRows([source]);
-        await saveMessageContentFavorite(source, '周末群', { senderName: 'Sully' });
+        await saveMessageContentFavorite(source, '周末群', { senderName: '阿蟑' });
         const saved = (await listContentFavorites())[0];
-        expect(saved).toMatchObject({ kind: 'chat', groupId: GROUP_ID, charName: '周末群', senderName: 'Sully', charId: CHAR_ID });
+        expect(saved).toMatchObject({ kind: 'chat', groupId: GROUP_ID, charName: '周末群', senderName: '阿蟑', charId: CHAR_ID });
         expect(saved.id).toBe(contentFavoriteIdForMessage(source));
 
         const backup = stripBackupImages(await DB.getAssetRaw(CONTENT_FAVORITES_INDEX_ASSET_ID));
         await DB.deleteAsset(CONTENT_FAVORITES_INDEX_ASSET_ID);
         await DB.saveAssetRaw(CONTENT_FAVORITES_INDEX_ASSET_ID, backup);
         const restored = (await listContentFavorites())[0];
-        expect(restored).toMatchObject({ groupId: GROUP_ID, senderName: 'Sully' });
+        expect(restored).toMatchObject({ groupId: GROUP_ID, senderName: '阿蟑' });
         const resolved = await resolveContentFavorite(restored);
         expect('sourceAvailable' in resolved && resolved.sourceAvailable).toBe(true);
     });
@@ -219,7 +219,7 @@ describe('群聊收藏', () => {
     it('群里的图片引用带上群编号', async () => {
         const picture = message({ id: 1401, groupId: GROUP_ID, type: 'image', content: 'https://example.com/group-picture.png' });
         await putRows([picture]);
-        await saveMessageContentFavorite(picture, '周末群', { senderName: 'Sully' });
+        await saveMessageContentFavorite(picture, '周末群', { senderName: '阿蟑' });
         const saved = (await listContentFavorites())[0];
         expect(saved.kind === 'image' && saved.references).toEqual([{ source: 'chat', charId: CHAR_ID, messageId: 1401, groupId: GROUP_ID }]);
     });
@@ -227,7 +227,7 @@ describe('群聊收藏', () => {
     it('私聊收藏不带群字段', async () => {
         const source = message({ id: 1501 });
         await putRows([source]);
-        await saveMessageContentFavorite(source, 'Sully');
+        await saveMessageContentFavorite(source, '阿蟑');
         const saved = (await listContentFavorites())[0];
         expect(saved).not.toHaveProperty('groupId');
         expect(saved).not.toHaveProperty('senderName');

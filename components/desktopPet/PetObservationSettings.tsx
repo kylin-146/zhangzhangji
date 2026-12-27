@@ -75,9 +75,9 @@ export function PetObservationSettings({state,change,apps}:{state:PetState;chang
         {hasSelf&&<p className="pet-hint">自己的桌宠不能借眼看屏幕。{selfOnly?'请先让一位角色出勤。':''}</p>}
         {!selfOnly&&<>
         <div className="pet-hint tide-privacy tide-vision-notes" id={helpId} hidden={!showHelp}>
-            <p>让伙伴看看你在 SullyOS 里打开的这一屏，说一句感想。看不到手机里的其他应用。</p>
+            <p>让伙伴看看你在 蟑蟑机 里打开的这一屏，说一句感想。看不到手机里的其他应用。</p>
             <p><strong>手动邀请</strong>　长按想邀请的桌宠，点「吐槽当前页」。选「只看文字」分享可见文字，选「看图」分享这一屏的截图。短评会记入手记，也会发到你们的私聊。</p>
-            <p><strong>自动借看</strong>　选好出勤伙伴、间隔和应用，确认开启后才会定时或随机看一眼。最多选三位，同一轮只有一位借看。只在 SullyOS 前台读取允许页面的可见文字，不截图。短评只留在气泡和手记里。选「仅手动」就能关闭。</p>
+            <p><strong>自动借看</strong>　选好出勤伙伴、间隔和应用，确认开启后才会定时或随机看一眼。最多选三位，同一轮只有一位借看。只在 蟑蟑机 前台读取允许页面的可见文字，不截图。短评只留在气泡和手记里。选「仅手动」就能关闭。</p>
             <p><strong>分享范围</strong>　页面内容和这位伙伴的私聊上下文会交给对话 API，可能产生费用。若启用了识图 API，截图会先交给它生成描述。回避列表里的应用、锁屏和密码页会暂停借看。</p>
         </div>
         <p className="pet-hint" role="status">{observation?
@@ -106,7 +106,7 @@ export function PetObservationSettings({state,change,apps}:{state:PetState;chang
                 </label>)}</div>
             </details>
             <p className="pet-hint tide-privacy" id="tide-observation-privacy">
-                仅当 SullyOS 在前台时，自动观察才会将所选页面的<strong>可见文字和角色私聊上下文</strong>发给对话 API，可能产生费用。
+                仅当 蟑蟑机 在前台时，自动观察才会将所选页面的<strong>可见文字和角色私聊上下文</strong>发给对话 API，可能产生费用。
                 不自动截图，回避列表优先。短评只在气泡和手记中显示。
             </p>
             <button className="pet-primary" type="button" aria-describedby="tide-observation-privacy" disabled={!next||!changed} onClick={save}>

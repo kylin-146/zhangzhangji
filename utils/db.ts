@@ -866,7 +866,7 @@ export const DB = {
           // 应用自己删的库，之后从零重建不算数据丢失。
           req.onsuccess = () => { forgetDatabase(name); resolve(); };
           req.onerror = () => reject(req.error);
-          req.onblocked = () => reject(new Error('请关闭其他 SullyOS 标签页后重试重置'));
+          req.onblocked = () => reject(new Error('请关闭其他 蟑蟑机 标签页后重试重置'));
       });
   },
 
@@ -2110,7 +2110,7 @@ export const DB = {
       if (cats.length === 0) {
           await DB.saveEmojiCategory({ id: 'default', name: '默认', isSystem: true });
           // 去掉 isSystem 标记，允许用户在 UI 里直接删除此分类
-          await DB.saveEmojiCategory({ id: SULLY_CATEGORY_ID, name: 'Sully 专属', isSystem: false, allowedCharacterIds: [BUILTIN_SULLY_ID] });
+          await DB.saveEmojiCategory({ id: SULLY_CATEGORY_ID, name: '阿蟑专属', isSystem: false, allowedCharacterIds: [BUILTIN_SULLY_ID] });
           const db = await openDB();
           const tx = db.transaction(STORE_EMOJIS, 'readwrite');
           const store = tx.objectStore(STORE_EMOJIS);
@@ -2118,11 +2118,15 @@ export const DB = {
           await new Promise(resolve => { tx.oncomplete = resolve; });
           return;
       }
-      // 老用户的「Sully 专属」建时没绑角色，所有角色都看得到。只补绑从没改过可见范围的那份：
+      // 老用户的「阿蟑专属」建时没绑角色，所有角色都看得到。只补绑从没改过可见范围的那份：
       // 表情管理改过范围都会写下 personalOnly，凭它认出用户自己的选择，不覆盖。
-      // Sully 已被删掉的不绑，免得分类凭空消失；以后删 Sully 时由 cleanupEmojiResidue 连分类一起清。
+      //阿蟑已被删掉的不绑，免得分类凭空消失；以后删阿蟑时由 cleanupEmojiResidue 连分类一起清。
       const sullyCategory = cats.find(c => c.id === SULLY_CATEGORY_ID);
-      if (!sullyCategory || sullyCategory.allowedCharacterIds !== undefined || sullyCategory.personalOnly !== undefined) return;
+      if (!sullyCategory) return;
+      if (!sullyCategory.personalOnly && (sullyCategory.name === 'Sully专属' || sullyCategory.name === 'Sully 专属' || sullyCategory.name === '阿蟑专属')) {
+          await DB.saveEmojiCategory({ ...sullyCategory, name: '阿蟑专属' });
+      }
+      if (sullyCategory.allowedCharacterIds !== undefined || sullyCategory.personalOnly !== undefined) return;
       const sully = await DB.getCharacter(BUILTIN_SULLY_ID).catch(() => undefined);
       if (sully) await DB.saveEmojiCategory({ ...sullyCategory, allowedCharacterIds: [BUILTIN_SULLY_ID] });
   },

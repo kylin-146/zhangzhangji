@@ -1222,7 +1222,7 @@ export { AMSG_INSTANT_CHAT_SUBTYPE } from './amsgTaskKinds';
  * 解析失败时给人看的一句原因。
  *
  * 存在的理由：升 fire_pack 版本需要 worker bundle 和前端一起动，而设置页的版本门槛读的是
- * **上游 amsg-server 库**的版本号——只改 SullyOS 自己的 worker 代码时那个号不动，门槛不会亮。
+ * **上游 amsg-server 库**的版本号——只改 蟑蟑机 自己的 worker 代码时那个号不动，门槛不会亮。
  * 没有这句话的话，用户忘了重贴 bundle 时看到的只有「格式不对或数据损坏」，完全不知道该做什么。
  */
 export const describeFirePackVersion = (value: string): string => {

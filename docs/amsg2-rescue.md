@@ -4,7 +4,7 @@
 
 本地数据被清空、又没有备份时，主动消息 2.0 的 Worker 里可能还留着一部分云端数据。救援模式让账号主人凭一枚临时口令，把这台 Worker 里的全部云端数据解密导出成 JSON。
 
-实现：[`worker/amsg/src/rescue.ts`](../worker/amsg/src/rescue.ts)（导出与留痕）、[`utils/amsgRescueState.ts`](../utils/amsgRescueState.ts)（两端共用的留痕形状）、[`utils/amsgRescueAlert.ts`](../utils/amsgRescueAlert.ts)（前端警告）、[`utils/amsgRescueImport.ts`](../utils/amsgRescueImport.ts)（导回 SullyOS）。回归测试：[`worker/amsg/src/rescue.test.ts`](../worker/amsg/src/rescue.test.ts)、[`utils/amsgRescueImport.test.ts`](../utils/amsgRescueImport.test.ts)。
+实现：[`worker/amsg/src/rescue.ts`](../worker/amsg/src/rescue.ts)（导出与留痕）、[`utils/amsgRescueState.ts`](../utils/amsgRescueState.ts)（两端共用的留痕形状）、[`utils/amsgRescueAlert.ts`](../utils/amsgRescueAlert.ts)（前端警告）、[`utils/amsgRescueImport.ts`](../utils/amsgRescueImport.ts)（导回 蟑蟑机）。回归测试：[`worker/amsg/src/rescue.test.ts`](../worker/amsg/src/rescue.test.ts)、[`utils/amsgRescueImport.test.ts`](../utils/amsgRescueImport.test.ts)。
 
 ## 能救回什么
 
@@ -29,7 +29,7 @@
 1. 打开 Cloudflare 面板 → 主动消息的 Worker → Settings → Variables and secrets → Add，类型选 **Secret**，名字填 `AMSG_RESCUE_TOKEN`，值填一串至少 16 个字符的随机口令（只有自己知道）。
 2. 浏览器打开 `https://你的Worker地址/rescue`，输入这串口令，点「开始导出」。页面会下载一份 JSON，并按角色列出可以直接复制的提示词快照、最近对话和日记。
 3. 导出完立刻回 Cloudflare 删掉 `AMSG_RESCUE_TOKEN`。
-4. 想导回 SullyOS：设置 → 备份与恢复 →「从其他网址 / App 迁入独立用户」，选这份 JSON。点上面那个普通的「导入备份」也一样，都会新建一个用户。
+4. 想导回 蟑蟑机：设置 → 备份与恢复 →「从其他网址 / App 迁入独立用户」，选这份 JSON。点上面那个普通的「导入备份」也一样，都会新建一个用户。
 
 注意事项：
 
@@ -80,7 +80,7 @@
 
 所以警告文案让用户去 Cloudflare 审计日志里核实：那是唯一可信的记录。
 
-## 导回 SullyOS
+## 导回 蟑蟑机
 
 救援文件导回应用时，`utils/amsgRescueImport.ts` 先把它转成一份 v1 纯 JSON 备份，再交给「迁入为独立用户」那条现成的路。不管用户点的是哪个导入按钮，救援文件都**一律迁入为新用户**：救回来的东西比本机少得多，覆盖恢复会把用户清空后新攒的数据整表盖掉。迁入为新用户本来就会给角色换新 id、关掉主动消息任务，导进来不会跟云端打架。
 

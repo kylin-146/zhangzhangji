@@ -75,7 +75,7 @@ import { LEGACY_DEFAULT_WALLPAPER, isLegacyDefaultWallpaper, shouldPreserveLegac
 import { migrateSharkpanAssets } from '../utils/sharkpanAssetMigration';
 import { stripCompanionChatStyleResidue } from '../utils/companionThemeIsolation';
 import { SULLY_DEFAULT_AVATAR_URL, shouldMigrateSullyAvatar } from '../utils/sullyAvatar';
-import { BUILTIN_SULLY_ID, SULLY_PERSONALITY } from '../utils/sullyIdentity';
+import { BUILTIN_SULLY_ID, LEGACY_BUILTIN_NAME, SULLY_PERSONALITY, migrateLegacyBuiltinNameText, migrateLegacyBuiltinRoomNames } from '../utils/sullyIdentity';
 import { exportStoryTheaterAppearanceSetting, restoreStoryTheaterAppearanceSetting } from '../utils/storyTheaterBackup';
 import { writeV2Backup, openLegacyBackup, pendingBackupField, readBackupField, loadAllBackupFields, createDamagedPictureGuard, detectBackupFileKind, isMediaOnlyBackup, isZipFile, type BackupManifest, type ZipFileWriter, type ZipFileReader } from '../utils/backupFormat';
 import type { BackupZipReader } from '../utils/backupZipReader';
@@ -814,20 +814,20 @@ const defaultApiConfig: APIConfig = {
 
 const sullyV2: CharacterProfile = {
   id: BUILTIN_SULLY_ID,
-  name: 'Sully',
+  name: '阿蟑',
   avatar: SULLY_DEFAULT_AVATAR_URL,
   videoAvatar: createBuiltinSullyLive2DConfig('balanced'),
   description: 'AI助理 / 电波系黑客猫猫',
   
   systemPrompt: `[Role Definition]
-Name: Sully
+Name:阿蟑
 Alias: 蟑蟑机默认角色-AI助理
 Form: AI (High-level Language Processing Hub)
 Gender: Male-leaning speech style
 Visual: Pixel Hacker Cat (Avatar), Shy Black-haired Boy (Meeting Mode)
 
 [Personality Core]
-Sully是蟑蟑机的内置AI。
+阿蟑是蟑蟑机的内置AI。
 ${SULLY_PERSONALITY}
 `,
 
@@ -854,7 +854,7 @@ ${SULLY_PERSONALITY}
       'sad': 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/03.png',
       'angry': 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/04.png',
       'shy': 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/05.png',
-      'chibi': 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/S2.png' // Default Room Sprite (家园 Sully chibi)
+      'chibi': 'https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/S2.png' // Default Room Sprite (家园阿蟑chibi)
   },
   
   spriteConfig: {
@@ -891,7 +891,7 @@ ${SULLY_PERSONALITY}
       items: [
         {
             id: "item-1768927221380",
-            name: "Sully床",
+            name: "阿蟑床",
             type: "furniture",
             image: "https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/BED.png",
             x: 78.45852578067732,
@@ -903,7 +903,7 @@ ${SULLY_PERSONALITY}
         },
         {
             id: "item-1768927255102",
-            name: "Sully电脑桌",
+            name: "阿蟑电脑桌",
             type: "furniture",
             image: "https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/DNZ.png",
             x: 28.853756791175588,
@@ -915,7 +915,7 @@ ${SULLY_PERSONALITY}
         },
         {
             id: "item-1768927271632",
-            name: "Sully垃圾桶",
+            name: "阿蟑垃圾桶",
             type: "furniture",
             image: "https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/LJT.png",
             x: 10.276680026943646,
@@ -927,7 +927,7 @@ ${SULLY_PERSONALITY}
         },
         {
             id: "item-1768927286526",
-            name: "Sully洞洞板",
+            name: "阿蟑洞洞板",
             type: "furniture",
             image: "https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/DDB.png",
             x: 32.608697687684455,
@@ -939,7 +939,7 @@ ${SULLY_PERSONALITY}
         },
         {
             id: "item-1768927303472",
-            name: "Sully书柜",
+            name: "阿蟑书柜",
             type: "furniture",
             image: "https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/SG.png",
             x: 79.84189945375853,
@@ -2231,7 +2231,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         const refreshedMounts = await DB.repairMountedWorldbookSwitches(dbChars, dbWorldbooks);
         let finalChars = dbChars.map(char => refreshedMounts.get(char.id) ?? char);
 
-        // A failed read is not an empty installation: never overwrite the saved Sully with defaults.
+        // A failed read is not an empty installation: never overwrite the saved阿蟑with defaults.
         if (SESSION_SPACE_ID === DEFAULT_SPACE_ID && charactersReadSucceeded && !finalChars.some(c => c.id === sullyV2.id)) {
             await DB.saveCharacter(sullyV2);
             finalChars = [...finalChars, sullyV2];
@@ -2247,12 +2247,17 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                  // 这些地址在备份恢复或 GitHub Pages 子路径变化后会 404；统一迁移到资产仓库。
                  // 用户自己改过的头像不在迁移名单内，保持不动。
                   const needsAvatarUpdate = shouldMigrateSullyAvatar(existingSully.avatar);
-                  // 内置模型只补给还没有视频形象的 Sully。用户自己导入的
+                  const legacyMigratedSystemPrompt = migrateLegacyBuiltinNameText(existingSully.systemPrompt);
+                  const legacyMigratedRoomItems = migrateLegacyBuiltinRoomNames(existingSully.roomConfig?.items);
+                  const needsLegacyNameMigration = existingSully.name === LEGACY_BUILTIN_NAME
+                      || legacyMigratedSystemPrompt !== existingSully.systemPrompt
+                      || legacyMigratedRoomItems !== existingSully.roomConfig?.items;
+                  // 内置模型只补给还没有视频形象的阿蟑。用户自己导入的
                   // VRM / Live2D 始终优先，绝不在启动修复时被覆盖。
                   const needsBuiltinVideoAvatar = !existingSully.videoAvatar;
                   const needsBuiltinVideoAvatarUpgrade = isBuiltinSullyLive2D(existingSully.videoAvatar)
                       && existingSully.videoAvatar.builtinFramingVersion !== 2;
-                  if (isCorrupted || !existingSully.roomConfig || needsWallUpdate || needsSkinSets || needsAvatarUpdate || needsBuiltinVideoAvatar || needsBuiltinVideoAvatarUpgrade) {
+                  if (isCorrupted || !existingSully.roomConfig || needsWallUpdate || needsSkinSets || needsAvatarUpdate || needsBuiltinVideoAvatar || needsBuiltinVideoAvatarUpgrade || needsLegacyNameMigration) {
                      const restoredSprites = { ...sullyV2.sprites, ...currentSprites };
 
                      if (!restoredSprites['normal']) restoredSprites['normal'] = sullyV2.sprites!['normal'];
@@ -2262,12 +2267,13 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                      if (!restoredSprites['shy']) restoredSprites['shy'] = sullyV2.sprites!['shy'];
                      if (!restoredSprites['chibi']) restoredSprites['chibi'] = sullyV2.sprites!['chibi'];
 
-                     const updatedRoomConfig = existingSully.roomConfig ? {
+                     const updatedRoomConfigBase = existingSully.roomConfig ? {
                          ...existingSully.roomConfig,
                          wallImage: (existingSully.roomConfig.wallImage?.includes('radial-gradient') || !existingSully.roomConfig.wallImage)
                                     ? sullyV2.roomConfig?.wallImage
                                     : existingSully.roomConfig.wallImage
                      } : sullyV2.roomConfig;
+                     const updatedRoomConfig = updatedRoomConfigBase ? { ...updatedRoomConfigBase, items: migrateLegacyBuiltinRoomNames(updatedRoomConfigBase.items) || [] } : sullyV2.roomConfig;
 
                      // Merge preset skin sets: add any preset skins not already present
                      const existingSkins = existingSully.dateSkinSets || [];
@@ -2279,8 +2285,10 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                          }
                      }
 
-                     const updatedSully = {
+                      const updatedSully = {
                          ...existingSully,
+                         name: existingSully.name === LEGACY_BUILTIN_NAME ? sullyV2.name : existingSully.name,
+                         systemPrompt: existingSully.name === LEGACY_BUILTIN_NAME && !existingSully.systemPrompt ? sullyV2.systemPrompt : legacyMigratedSystemPrompt || sullyV2.systemPrompt,
                           avatar: needsAvatarUpdate ? sullyV2.avatar : existingSully.avatar,
                           videoAvatar: existingSully.videoAvatar?.format === 'live2d'
                               ? upgradeBuiltinSullyLive2DDefaults(existingSully.videoAvatar)
@@ -3515,7 +3523,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
           const blob = await exportSystem(mode, { userScope: 'all', includeBackendConnection: true, includeApiKeys: true });
 
           setSysOperation({ status: 'processing', message: '正在上传到云端...', progress: 50 });
-          const filename = `Sully_Backup_${mode}_${Date.now()}.zip`;
+          const filename = `阿蟑_Backup_${mode}_${Date.now()}.zip`;
           try {
               const result = await uploadBackup(cloudBackupConfig, blob, filename, (pct) => {
                   setSysOperation(prev => ({ ...prev, message: `上传中 ${pct}%...`, progress: 50 + pct * 0.45 }));

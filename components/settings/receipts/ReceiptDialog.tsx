@@ -69,7 +69,7 @@ export function ReceiptDialog({ name, memo, onClose, ...owners }: FigureOwners &
         if (!image || working.current) return;
         working.current = true; setBusy(true); setStatus('');
         try {
-            const result = await shareOrDownloadBlob({ blob: image, fileName: 'SullyOS-11月投喂纪念小票.png', shareTitle: '我的 SullyOS 投喂小票' });
+            const result = await shareOrDownloadBlob({ blob: image, fileName: '蟑蟑机-11月投喂纪念小票.png', shareTitle: '我的蟑蟑机投喂小票' });
             trackEvent('制作投喂小票', { 结果: result === 'shared' ? '系统分享' : result === 'downloaded' ? '浏览器下载' : '取消分享' });
             if (live.current) setStatus(result === 'downloaded' ? '小票已交给浏览器下载。' : result === 'shared' ? '已完成系统分享。' : '');
         } catch {

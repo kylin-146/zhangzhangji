@@ -1,5 +1,5 @@
 /**
- * 桌面组件 extra 分区（笔友会、写歌、彼方三件、问 Sully、存储空间、今天是什么日子、电量）的纯计算和静态预览示例数据。
+ * 桌面组件 extra 分区（笔友会、写歌、彼方三件、问阿蟑、存储空间、今天是什么日子、电量）的纯计算和静态预览示例数据。
  * 取数 Hook 在 components/launcher/widgetData/extra.ts；这里不碰数据库、不碰 React，方便单测。
  */
 import type { NovelBook, SongSheet, VRGuestbookMessage } from '../../types';

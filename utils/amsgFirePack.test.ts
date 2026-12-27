@@ -857,7 +857,7 @@ describe('client_state 值压缩', () => {
 });
 
 // 回归守卫：升 fire_pack 版本要 worker bundle 和前端一起动，而设置页的版本门槛读的是
-// **上游 amsg-server 库**的版本号——只改 SullyOS 自己那份 worker 代码时那个号不动，门槛不亮。
+// **上游 amsg-server 库**的版本号——只改 蟑蟑机 自己那份 worker 代码时那个号不动，门槛不亮。
 // 用户忘了重贴 bundle 时，唯一能看到的线索就是面板上的 lastError，所以这句话得说清该做什么。
 // 注意这里钉的是「说明白」，不是「兼容」：版本对不上照样整包打回。
 describe('fire_pack 版本对不上时说清该做什么', () => {

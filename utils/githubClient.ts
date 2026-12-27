@@ -28,7 +28,7 @@ const UPLOAD_HOST = 'https://uploads.github.com';
 const DEFAULT_REPO = 'sully-backup';
 const TAG_PREFIX = 'sully-backup-';
 const TRANSACTIONAL_TAG_PREFIX = `${TAG_PREFIX}v2-`;
-const RELEASE_NAME_PREFIX = 'Sully Backup ';
+const RELEASE_NAME_PREFIX = '阿蟑Backup ';
 
 // 32 MB / 片。备份超过这个体积时会自动切成多个 asset 上传到同一个
 // release，恢复时再拼回来。
@@ -407,7 +407,7 @@ export const ensureRepo = async (config: CloudBackupConfig): Promise<{ ok: boole
             headers: authHeaders(token, { 'Content-Type': 'application/json' }),
             body: JSON.stringify({
                 name: repo,
-                description: 'Sully 自动备份仓库',
+                description: '阿蟑自动备份仓库',
                 private: true,
                 auto_init: true,
             }),

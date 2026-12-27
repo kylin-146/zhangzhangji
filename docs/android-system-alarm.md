@@ -4,7 +4,7 @@
 
 这次改动包含原生 Java 插件，**只拉网页资源、只执行 `cap sync` 或只热更新前端都不够**。先确认所拉分支已包含本文件与 `scripts/sync-native-system-alarm.mjs`，再执行下面的接入步骤并重新生成 APK。不要覆盖原生壳的签名、Firebase 配置、图标、推送插件或已有 MainActivity 逻辑。
 
-在 SullyOS 源码目录，使用现有脚本打包时：
+在 蟑蟑机 源码目录，使用现有脚本打包时：
 
 ```powershell
 pnpm install

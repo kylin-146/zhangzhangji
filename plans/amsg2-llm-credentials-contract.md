@@ -2,8 +2,8 @@
 
 目标与红线见 [主动消息 2.0 总纲](../docs/amsg2-overview.md)。
 
-上游（ReiStandard / `@rei-standard/amsg-server` 等）的改动契约。SullyOS 侧接入已经落地，
-实况见文末「SullyOS 侧落地」。
+上游（ReiStandard / `@rei-standard/amsg-server` 等）的改动契约。蟑蟑机 侧接入已经落地，
+实况见文末「蟑蟑机 侧落地」。
 
 **基线**：ReiStandard 仓库 `feat/amsg-llm-credentials` 分支（自 origin/main `784a295` 切出，
 server 2.6.0-next.16）。文中行号是探查时（next.15 工作区）的参考值，以当前代码为准。
@@ -152,7 +152,7 @@ CREATE TABLE IF NOT EXISTS llm_credentials (
 - **禁一切 git 写操作**（commit / push / reset / switch / stash / rebase…）；
   分支已由主线程切好，改动留在工作区待审。git 只读命令（status / diff / log）随意。
 - 包管理器用 **npm**（ReiStandard 是 npm workspaces + package-lock；pnpm 是
-  SullyOS 的规矩，别带过去）。依赖没装就 `npm install`。
+  蟑蟑机 的规矩，别带过去）。依赖没装就 `npm install`。
 - 不动 `shared/llm-call.js`、不动加密原语、不动与本契约无关的行为。
 - 验证：至少跑 server 包的 build + test（`npm run build` / `npm test`，或根目录
   `npm run ci`），结果如实报告，失败不许粉饰。
@@ -174,7 +174,7 @@ purpose」的组合，会产出既无引用可解析、又无内联凭据的空�
 - 文档里提可用性门槛时引用 capabilities feature `'llm-credentials'`，不写死版本号
   （实际发版号与预估不同步是常态）。
 
-## SullyOS 侧落地（2026-08-10 完成）
+## 蟑蟑机 侧落地（2026-08-10 完成）
 
 - 凭据行分用途：`char:<id>/chat`（定时类任务：定时主动消息、离开后消息、见面离开提醒；取角色默认对话 API，没设时用聊天主 API；真的发思考参数时模型名带 `-thinking` 后缀，即 `utils/dialogueLlmParams.ts` 的 `withThinkingModelSuffix`，原生 Anthropic 端点保留真实模型 ID；走内联凭据的老任务，`primaryModel` 按同一规则带后缀）、
   `char:<id>/instant`（即时对话，当轮请求终值，含思考模式的 `-thinking` 模型名）、
@@ -225,4 +225,4 @@ purpose」的组合，会产出既无引用可解析、又无内联凭据的空�
 
 ### Anthropic 原生端点（2026-10-29）
 
-凭据仍为加密三字段。`apiUrl` 为完整 `/v1/messages`（自定义服务保留自己的路径前缀）时，由 SullyOS Worker 的无状态出口转换为原生请求；不增加协议字段或明文 Key。前端先确认该地址的 `/config-check` 返回 `anthropicMessages: true`，否则不上传原生凭据、不创建或改写原生云端任务。沿用冷启动自动更新，成功后自动复查能力；首次原生调用还会限时复查旧的不支持结果，不要求用户手动重连。详细映射与缓存边界见 [Anthropic Messages](../docs/anthropic-messages.md)。
+凭据仍为加密三字段。`apiUrl` 为完整 `/v1/messages`（自定义服务保留自己的路径前缀）时，由 蟑蟑机 Worker 的无状态出口转换为原生请求；不增加协议字段或明文 Key。前端先确认该地址的 `/config-check` 返回 `anthropicMessages: true`，否则不上传原生凭据、不创建或改写原生云端任务。沿用冷启动自动更新，成功后自动复查能力；首次原生调用还会限时复查旧的不支持结果，不要求用户手动重连。详细映射与缓存边界见 [Anthropic Messages](../docs/anthropic-messages.md)。

@@ -172,7 +172,7 @@ type LinkedMemoryUI = {
 // ─── 房间图标映射 ─────────────────────────────────────
 
 /**
- * 顶部安全区 padding：用 --chrome-top（安全区 + SullyOS 状态栏，状态栏隐藏时自动收回成安全区），
+ * 顶部安全区 padding：用 --chrome-top（安全区 + 蟑蟑机 状态栏，状态栏隐藏时自动收回成安全区），
  * 再加 16px 呼吸间距，并保证至少 40px，避免状态栏遮挡按钮。
  * 各视图的最外层滚动容器（自带背景）直接套这个 paddingTop，让背景顺着填到刘海下方。
  */
@@ -1121,7 +1121,7 @@ export default function MemoryPalaceApp() {
     useEffect(() => {
         if (!char || (char as any).personalityStyle) return;
         // 只在 palace 视图里检测；picker 只是选人页，此时 char 还是上个上下文遗留的 activeCharacterId
-        // （比如刚从 Sully 的聊天退出就打开记忆宫殿），在 picker 里跑会把旧角色当前角色拿去检测
+        // （比如刚从阿蟑的聊天退出就打开记忆宫殿），在 picker 里跑会把旧角色当前角色拿去检测
         if (view !== 'palace') return;
         // 已经尝试过或已确认过，不再重复检测（避免 LLM 偶发重置人格）
         const skipKey = `mp_personality_tried_${char.id}`;
@@ -4182,7 +4182,7 @@ export default function MemoryPalaceApp() {
                                 overflow: 'auto', maxHeight: 200, lineHeight: 1.6, whiteSpace: 'pre-wrap',
                             }}>{INIT_SQL}</pre>
                         )}
-                        <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 4 }}>已配置的项目由 SullyOS 自动适配。首次建库可复制这份 SQL，默认向量维度为 1024。</div>
+                        <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 4 }}>已配置的项目由 蟑蟑机 自动适配。首次建库可复制这份 SQL，默认向量维度为 1024。</div>
                     </div>
 
                     {/* Project URL & anon key */}

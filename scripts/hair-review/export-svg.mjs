@@ -105,7 +105,7 @@ async function exportStyles(selection){
     const slot=id.split('_')[0];
     if(!isHair(slot))continue;
     const item=items.find(i=>i.id===id);
-    const name=id.endsWith('_sully')?'Sully 专属':(/^back1_0/.test(id)?'旧版':'')+hairName(item);
+    const name=id.endsWith('_sully')?'阿蟑专属':(/^back1_0/.test(id)?'旧版':'')+hairName(item);
     const worn={[slot]:id};
     const reference=await pixels(serialize(scene(worn,slot)));
     const edits=Object.fromEntries(shapes.map(s=>[s.key,{visible:true}]));

@@ -41,7 +41,7 @@ describe('推送精简内容', () => {
     expect(content({ notification: { title: 'T', body: 'B' }, title: 'x', contactName: 'y', message: 'z', charId: 'c1' }))
       .toEqual({ title: 'T', body: 'B', charId: 'c1' });
     expect(content({ title: 'T2', message: 'M' })).toEqual({ title: 'T2', body: 'M' });
-    expect(content({ contactName: 'Sully', body: 'B2', metadata: { charId: 'c2' } })).toEqual({ title: 'Sully', body: 'B2', charId: 'c2' });
+    expect(content({ contactName: '阿蟑', body: 'B2', metadata: { charId: 'c2' } })).toEqual({ title: '阿蟑', body: 'B2', charId: 'c2' });
     expect(content({ metadata: { charName: '角色' } })).toEqual({ title: '角色', body: '有一条新消息' });
     expect(content({ message: '   ' })).toEqual({ title: '主动消息', body: '有一条新消息' });
   });

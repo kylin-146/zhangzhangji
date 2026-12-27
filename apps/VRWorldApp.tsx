@@ -71,7 +71,7 @@ const genLocalId = (p: string) => `${p}_${Date.now().toString(36)}_${Math.random
 // 安全区单一来源：index.html :root 定义 --safe-top/--safe-bottom/--chrome-top，
 // 由 utils/iosStandalone.ts 喂入 JS 探测值（iOS 全屏 PWA 下原生 env 偶发返回 0 时兜底）。
 // 全屏浮层背景铺满屏幕，只用这些变量给顶/底「控件」让位。
-const VR_TOP = 'var(--chrome-top)';                            // 安全区 + SullyOS 状态栏：全屏面板顶栏统一用它
+const VR_TOP = 'var(--chrome-top)';                            // 安全区 + 蟑蟑机 状态栏：全屏面板顶栏统一用它
 const VR_SAFE_BOTTOM = 'var(--safe-bottom)';
 const VR_ROOM_PANEL_TOP = 'calc(var(--chrome-top) + 3.75rem)'; // 房间内浮层从顶栏下方开始
 // 底部额外留一点手势余量；iOS 全屏隐藏 home 条时也不让交互区贴着物理底边。
@@ -592,7 +592,7 @@ const VRWorldApp: React.FC = () => {
                 style={{ backgroundImage: 'radial-gradient(1px 1px at 18% 28%, rgba(255,255,255,.7), transparent), radial-gradient(1px 1px at 68% 18%, rgba(200,215,255,.6), transparent), radial-gradient(1px 1px at 82% 58%, rgba(230,220,255,.5), transparent), radial-gradient(1px 1px at 38% 72%, rgba(210,225,255,.5), transparent), radial-gradient(1.5px 1.5px at 52% 42%, rgba(255,255,255,.55), transparent)', animation: 'vrtwinkle 7s ease-in-out infinite' }} />
 
             {/* 顶栏 —— 外壳不再统一加 safe-area padding，这里用 --chrome-top 让开
-                安全区 + SullyOS 状态栏（时间/电量），退出键落在其下方，不再怼到时钟上面。 */}
+                安全区 + 蟑蟑机 状态栏（时间/电量），退出键落在其下方，不再怼到时钟上面。 */}
             {tab !== 'sar' && <>
             <div className="vr-topbar relative flex items-center gap-2.5 px-5 pb-2.5 shrink-0 z-10" data-statusbar-tone="light" style={{ paddingTop: VR_TOP }}>
                 <button onClick={closeApp} className="p-1.5 -ml-1.5 rounded-full text-white/65 active:bg-white/10"><ArrowLeft size={21} weight="regular" /></button>

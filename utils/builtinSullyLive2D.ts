@@ -26,13 +26,13 @@ const VARIANTS: Record<BuiltinSullyLive2DQuality, {
 }> = {
   balanced: {
     assetId: 'builtin-sully-live2d-2k-v1',
-    fileName: 'Sully · 内置 2K',
+    fileName: '阿蟑· 内置 2K',
     modelUrl: 'sully/live2d-2k/Sully.model3.json',
     byteLength: 3_325_567,
   },
   hd: {
     assetId: 'builtin-sully-live2d-4k-v1',
-    fileName: 'Sully · 高清 4K',
+    fileName: '阿蟑· 高清 4K',
     modelUrl: 'sully/live2d-4k/Sully.model3.json',
     byteLength: 7_803_888,
   },

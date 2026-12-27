@@ -137,7 +137,7 @@ describe('uploadBackup 上传后核对远端大小（网页端）', () => {
         const calls: Call[] = [];
         stubWorkerFetch(calls, (m) => (m === 'PROPFIND' ? { status: 207, body: propfindSizeXml(0) } : { status: 204 }));
 
-        const res = await runWithFakeTimers(() => uploadBackup(config, new Blob(['hello']), 'Sully_Backup_full_1.zip'));
+        const res = await runWithFakeTimers(() => uploadBackup(config, new Blob(['hello']), '阿蟑_Backup_full_1.zip'));
 
         expect(res.ok).toBe(false);
         expect(res.message).toMatch(/大小不符/);
@@ -145,7 +145,7 @@ describe('uploadBackup 上传后核对远端大小（网页端）', () => {
         expect(calls.filter(c => c.method === 'PROPFIND')).toHaveLength(3);
         const deletes = calls.filter(c => c.method === 'DELETE');
         expect(deletes).toHaveLength(1);
-        expect(deletes[0].url).toContain('/dav/backups/Sully_Backup_full_1.zip');
+        expect(deletes[0].url).toContain('/dav/backups/阿蟑_Backup_full_1.zip');
         expect(localStorage.getItem(UPLOAD_TRACE.key)).toBeNull();
     });
 
@@ -153,7 +153,7 @@ describe('uploadBackup 上传后核对远端大小（网页端）', () => {
         const calls: Call[] = [];
         stubWorkerFetch(calls, (m) => (m === 'PROPFIND' ? { status: 207, body: propfindSizeXml(5) } : { status: 204 }));
 
-        const res = await uploadBackup(config, new Blob(['hello']), 'Sully_Backup_full_2.zip');
+        const res = await uploadBackup(config, new Blob(['hello']), '阿蟑_Backup_full_2.zip');
 
         expect(res.ok).toBe(true);
         expect(calls.some(c => c.method === 'DELETE')).toBe(false);
@@ -163,7 +163,7 @@ describe('uploadBackup 上传后核对远端大小（网页端）', () => {
 
     it('上传后核对大小时页面没了：留痕留下来，下次启动读得出停在核对这一步', async () => {
         vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {}))); // PROPFIND 永远等不到回应
-        void uploadBackup(config, new Blob(['hello']), 'Sully_Backup_full_9.zip');
+        void uploadBackup(config, new Blob(['hello']), '阿蟑_Backup_full_9.zip');
         await vi.waitFor(() => expect(traceNow(UPLOAD_TRACE.key)?.step).toBe('核对云端大小'));
         expect(consumeTaskTrace(UPLOAD_TRACE)!.detail).toContain('停在：核对云端大小\n云端：WebDAV\n备份大小：5 B');
     });
@@ -177,7 +177,7 @@ describe('uploadBackup 上传后核对远端大小（网页端）', () => {
             return { status: 207, body: propfindSizeXml(propfinds < 2 ? 0 : 5) };
         });
 
-        const res = await runWithFakeTimers(() => uploadBackup(config, new Blob(['hello']), 'Sully_Backup_full_11.zip'));
+        const res = await runWithFakeTimers(() => uploadBackup(config, new Blob(['hello']), '阿蟑_Backup_full_11.zip'));
 
         expect(res.ok).toBe(true);
         expect(propfinds).toBe(2);
@@ -193,7 +193,7 @@ describe('uploadBackup 上传后核对远端大小（网页端）', () => {
             return propfinds < 3 ? { status: 404 } : { status: 207, body: propfindSizeXml(5) };
         });
 
-        const res = await runWithFakeTimers(() => uploadBackup(config, new Blob(['hello']), 'Sully_Backup_full_3.zip'));
+        const res = await runWithFakeTimers(() => uploadBackup(config, new Blob(['hello']), '阿蟑_Backup_full_3.zip'));
 
         expect(res.ok).toBe(true);
         expect(propfinds).toBe(3);
@@ -203,7 +203,7 @@ describe('uploadBackup 上传后核对远端大小（网页端）', () => {
         const calls: Call[] = [];
         stubWorkerFetch(calls, () => ({ status: 500 }));
 
-        const res = await runWithFakeTimers(() => uploadBackup(config, new Blob(['hello']), 'Sully_Backup_full_3.zip'));
+        const res = await runWithFakeTimers(() => uploadBackup(config, new Blob(['hello']), '阿蟑_Backup_full_3.zip'));
 
         expect(res.ok).toBe(false);
         expect(calls.filter(c => c.method === 'PROPFIND')).toHaveLength(3);
@@ -214,7 +214,7 @@ describe('uploadBackup 上传后核对远端大小（网页端）', () => {
         const calls: Call[] = [];
         stubWorkerFetch(calls, (m) => (m === 'PROPFIND' ? { status: 207, body: noSizeXml } : { status: 204 }));
 
-        const res = await uploadBackup(config, new Blob(['hello']), 'Sully_Backup_full_6.zip');
+        const res = await uploadBackup(config, new Blob(['hello']), '阿蟑_Backup_full_6.zip');
 
         expect(res.ok).toBe(true);
         expect(calls.some(c => c.method === 'DELETE')).toBe(false);
@@ -236,7 +236,7 @@ describe('uploadBackup 原生壳', () => {
         stubNative(() => ({ status: 200, headers: { 'Content-Length': '5' } }));
         stubWorkerFetch([], () => ({ status: 500 }));
 
-        const res = await uploadBackup(config, new Blob(['hello']), 'Sully_Backup_full_4.zip');
+        const res = await uploadBackup(config, new Blob(['hello']), '阿蟑_Backup_full_4.zip');
 
         expect(res.ok).toBe(true);
         const [put] = nativeCalls('PUT');
@@ -249,7 +249,7 @@ describe('uploadBackup 原生壳', () => {
         stubNative(() => ({ status: 200, headers: { 'content-length': '5' } }));
         stubWorkerFetch(calls, () => ({ status: 500 }));
 
-        const res = await uploadBackup(config, new Blob(['hello']), 'Sully_Backup_full_7.zip');
+        const res = await uploadBackup(config, new Blob(['hello']), '阿蟑_Backup_full_7.zip');
 
         expect(res.ok).toBe(true);
         expect(calls).toHaveLength(0);
@@ -259,7 +259,7 @@ describe('uploadBackup 原生壳', () => {
         stubNative(() => ({ status: 200, headers: { 'Content-Length': '2' } }));
         stubWorkerFetch([], () => ({ status: 500 }));
 
-        const res = await runWithFakeTimers(() => uploadBackup(config, new Blob(['hello']), 'Sully_Backup_full_5.zip'));
+        const res = await runWithFakeTimers(() => uploadBackup(config, new Blob(['hello']), '阿蟑_Backup_full_5.zip'));
 
         expect(res.ok).toBe(false);
         expect(nativeCalls('HEAD')).toHaveLength(3);
@@ -272,7 +272,7 @@ describe('uploadBackup 原生壳', () => {
         stubNative(() => Promise.reject(new Error('HEAD not allowed')));
         stubWorkerFetch([], () => ({ status: 207, body: propfindSizeXml(5) }));
 
-        const res = await uploadBackup(config, new Blob(['hello']), 'Sully_Backup_full_8.zip');
+        const res = await uploadBackup(config, new Blob(['hello']), '阿蟑_Backup_full_8.zip');
 
         expect(res.ok).toBe(true);
     });
@@ -281,7 +281,7 @@ describe('uploadBackup 原生壳', () => {
         stubNative(() => ({ status: 200, headers: {} }));
         stubWorkerFetch([], () => ({ status: 502 }));
 
-        const res = await uploadBackup(config, new Blob(['hello']), 'Sully_Backup_full_9.zip');
+        const res = await uploadBackup(config, new Blob(['hello']), '阿蟑_Backup_full_9.zip');
 
         expect(res.ok).toBe(true);
         expect(nativeCalls('DELETE')).toHaveLength(0);
@@ -291,7 +291,7 @@ describe('uploadBackup 原生壳', () => {
         stubNative(() => ({ status: 404 }));
         stubWorkerFetch([], () => ({ status: 502 }));
 
-        const res = await runWithFakeTimers(() => uploadBackup(config, new Blob(['hello']), 'Sully_Backup_full_10.zip'));
+        const res = await runWithFakeTimers(() => uploadBackup(config, new Blob(['hello']), '阿蟑_Backup_full_10.zip'));
 
         expect(res.ok).toBe(false);
         expect(nativeCalls('HEAD')).toHaveLength(3);
@@ -317,7 +317,7 @@ describe('downloadBackup 网页端', () => {
         })));
         return wholeRead;
     };
-    const file = (size: number) => ({ name: 'Sully_Backup_full_1.zip', size, lastModified: '', href: '/backups/Sully_Backup_full_1.zip' });
+    const file = (size: number) => ({ name: '阿蟑_Backup_full_1.zip', size, lastModified: '', href: '/backups/阿蟑_Backup_full_1.zip' });
     // jsdom 的 Blob 没有 arrayBuffer()，走 FileReader 读回。
     const bytesOf = (blob: Blob) => new Promise<number[]>((resolve, reject) => {
         const reader = new FileReader();
@@ -368,7 +368,7 @@ describe('downloadBackup 分段', () => {
         for (let i = 0; i < length; i++) data[i] = i % 251;
         return data;
     };
-    const file = (size: number) => ({ name: 'Sully_Backup_full_2.zip', size, lastModified: '', href: '/backups/Sully_Backup_full_2.zip' });
+    const file = (size: number) => ({ name: '阿蟑_Backup_full_2.zip', size, lastModified: '', href: '/backups/阿蟑_Backup_full_2.zip' });
     const readBytes = (blob: Blob) => new Promise<Uint8Array>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
@@ -496,14 +496,14 @@ const deletedNames = (calls: Call[]) =>
 describe('cleanupOldBackups', () => {
     it('小到不可能是备份的文件不占保留名额，也不被删除', async () => {
         const files = [
-            { name: 'Sully_Backup_full_9.zip', size: 0 },
-            { name: 'Sully_Backup_full_8.zip', size: 2 },
-            { name: 'Sully_Backup_full_7.zip', size: 100 },
-            { name: 'Sully_Backup_full_6.zip', size: 100 },
-            { name: 'Sully_Backup_full_5.zip', size: 100 },
-            { name: 'Sully_Backup_full_4.zip', size: 100 },
-            { name: 'Sully_Backup_full_3.zip', size: 100 },
-            { name: 'Sully_Backup_full_2.zip', size: 100 },
+            { name: '阿蟑_Backup_full_9.zip', size: 0 },
+            { name: '阿蟑_Backup_full_8.zip', size: 2 },
+            { name: '阿蟑_Backup_full_7.zip', size: 100 },
+            { name: '阿蟑_Backup_full_6.zip', size: 100 },
+            { name: '阿蟑_Backup_full_5.zip', size: 100 },
+            { name: '阿蟑_Backup_full_4.zip', size: 100 },
+            { name: '阿蟑_Backup_full_3.zip', size: 100 },
+            { name: '阿蟑_Backup_full_2.zip', size: 100 },
         ];
         const calls: Call[] = [];
         stubWorkerFetch(calls, (m) => (m === 'PROPFIND' ? { status: 207, body: listingXml(files) } : { status: 204 }));
@@ -511,17 +511,17 @@ describe('cleanupOldBackups', () => {
         const deleted = await cleanupOldBackups(config, 5);
 
         expect(deleted).toBe(1);
-        expect(deletedNames(calls)).toEqual(['Sully_Backup_full_2.zip']);
+        expect(deletedNames(calls)).toEqual(['阿蟑_Backup_full_2.zip']);
     });
 
     it('按时间戳而不是 mode 排序：最新的 full 不会被较旧的 text_only 挤掉', async () => {
         const files = [
-            { name: 'Sully_Backup_full_1763200000006.zip', size: 100 },
-            { name: 'Sully_Backup_text_only_1763200000005.zip', size: 100 },
-            { name: 'Sully_Backup_text_only_1763200000004.zip', size: 100 },
-            { name: 'Sully_Backup_text_only_1763200000003.zip', size: 100 },
-            { name: 'Sully_Backup_text_only_1763200000002.zip', size: 100 },
-            { name: 'Sully_Backup_text_only_1763200000001.zip', size: 100 },
+            { name: '阿蟑_Backup_full_1763200000006.zip', size: 100 },
+            { name: '阿蟑_Backup_text_only_1763200000005.zip', size: 100 },
+            { name: '阿蟑_Backup_text_only_1763200000004.zip', size: 100 },
+            { name: '阿蟑_Backup_text_only_1763200000003.zip', size: 100 },
+            { name: '阿蟑_Backup_text_only_1763200000002.zip', size: 100 },
+            { name: '阿蟑_Backup_text_only_1763200000001.zip', size: 100 },
         ];
         const calls: Call[] = [];
         stubWorkerFetch(calls, (m) => (m === 'PROPFIND' ? { status: 207, body: listingXml(files) } : { status: 204 }));
@@ -529,22 +529,22 @@ describe('cleanupOldBackups', () => {
         const deleted = await cleanupOldBackups(config, 5);
 
         expect(deleted).toBe(1);
-        expect(deletedNames(calls)).toEqual(['Sully_Backup_text_only_1763200000001.zip']);
+        expect(deletedNames(calls)).toEqual(['阿蟑_Backup_text_only_1763200000001.zip']);
     });
 
     it('列表也按时间戳新到旧排；不是本应用命名的文件排在后面', async () => {
         const files = [
             { name: 'my_notes.zip', size: 100 },
-            { name: 'Sully_Backup_text_only_1763200000001.zip', size: 100 },
-            { name: 'Sully_Backup_full_1763200000006.zip', size: 100 },
+            { name: '阿蟑_Backup_text_only_1763200000001.zip', size: 100 },
+            { name: '阿蟑_Backup_full_1763200000006.zip', size: 100 },
         ];
         stubWorkerFetch([], () => ({ status: 207, body: listingXml(files) }));
 
         const listed = await listBackups(config);
 
         expect(listed.map(f => f.name)).toEqual([
-            'Sully_Backup_full_1763200000006.zip',
-            'Sully_Backup_text_only_1763200000001.zip',
+            '阿蟑_Backup_full_1763200000006.zip',
+            '阿蟑_Backup_text_only_1763200000001.zip',
             'my_notes.zip',
         ]);
     });
@@ -552,25 +552,25 @@ describe('cleanupOldBackups', () => {
     it('不是本应用命名的文件分不出新旧：不占保留名额，也不被删除', async () => {
         const files = [
             { name: 'my_notes.zip', size: 100 },
-            ...[6, 5, 4, 3, 2, 1].map(n => ({ name: `Sully_Backup_full_176320000000${n}.zip`, size: 100 })),
+            ...[6, 5, 4, 3, 2, 1].map(n => ({ name: `阿蟑_Backup_full_176320000000${n}.zip`, size: 100 })),
         ];
         const calls: Call[] = [];
         stubWorkerFetch(calls, (m) => (m === 'PROPFIND' ? { status: 207, body: listingXml(files) } : { status: 204 }));
 
         await cleanupOldBackups(config, 5);
 
-        expect(deletedNames(calls)).toEqual(['Sully_Backup_full_1763200000001.zip']);
+        expect(deletedNames(calls)).toEqual(['阿蟑_Backup_full_1763200000001.zip']);
     });
 
     it('服务器没报大小的文件照常参与清理', async () => {
-        const files = [7, 6, 5, 4, 3, 2, 1].map(n => ({ name: `Sully_Backup_full_176320000000${n}.zip`, size: null }));
+        const files = [7, 6, 5, 4, 3, 2, 1].map(n => ({ name: `阿蟑_Backup_full_176320000000${n}.zip`, size: null }));
         const calls: Call[] = [];
         stubWorkerFetch(calls, (m) => (m === 'PROPFIND' ? { status: 207, body: listingXml(files) } : { status: 204 }));
 
         const deleted = await cleanupOldBackups(config, 5);
 
         expect(deleted).toBe(2);
-        expect(deletedNames(calls)).toEqual(['Sully_Backup_full_1763200000002.zip', 'Sully_Backup_full_1763200000001.zip']);
+        expect(deletedNames(calls)).toEqual(['阿蟑_Backup_full_1763200000002.zip', '阿蟑_Backup_full_1763200000001.zip']);
     });
 
     it('listBackups 对 404 返回空列表，但对 401 鉴权失败或 502 网关故障显式抛错而非伪装成暂无备份', async () => {

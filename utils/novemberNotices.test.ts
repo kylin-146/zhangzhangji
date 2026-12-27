@@ -41,16 +41,16 @@ it('shows both features once, opens the help desk, and respects existing support
     localStorage.setItem(SULLY_SUPPORT_NOTICE_KEY, '1');
     const track = vi.spyOn(analytics, 'trackEvent').mockImplementation(() => {});
     const close = await renderQueue();
-    expect(host.querySelector('h2')?.textContent).toBe('Sully-11 答疑与表情包更新');
+    expect(host.querySelector('h2')?.textContent).toBe('阿蟑-11 答疑与表情包更新');
     expect(host.textContent).toContain('图床表情只保存链接');
-    act(() => button('问 Sully-11').click());
+    act(() => button('问阿蟑-11').click());
     expect(close).toHaveBeenCalledOnce();
     expect(openApp).toHaveBeenCalledWith(AppID.FAQ);
     expect(appShortcutLaunch.consume(AppID.FAQ)).toEqual({ appId: AppID.FAQ, entryId: SULLY_HELP_DESK_ID });
     expect(track.mock.calls).toEqual([
         ['弹出版本更新提醒', { 版本: 'changelog-2026-11-19-help-stickers' }],
         ['点立刻体验', { 版本: 'changelog-2026-11-19-help-stickers' }],
-        ['打开 Sully-11', { 入口: '更新提醒' }],
+        ['打开阿蟑-11', { 入口: '更新提醒' }],
     ]);
     expect(createSpaceStorage(localStorage, 'u_other').getItem(HELP_STICKERS_UPDATE_KEY)).toBe('1');
     expect(localStorage.getItem(AMSG_RECENT_UPDATE_KEY)).toBeNull();
@@ -71,7 +71,7 @@ it('keeps older announcements in order after the report has been read', async ()
     expect(host.textContent).toContain('「聊天装扮」→「白框」');
     expect(localStorage.getItem(HELP_STICKERS_UPDATE_KEY)).toBeNull();
     act(() => button('上一页').click());
-    expect(host.textContent).toContain('问 Sully-11');
+    expect(host.textContent).toContain('问阿蟑-11');
     act(() => button('下一页').click());
     act(() => button('下一页').click());
     expect(host.querySelector('h2')?.textContent).toBe('点头像，看角色心声');
@@ -114,7 +114,7 @@ it.each([['查看感谢名单', 'report'], ['我要打赏', 'payment']])('opens 
     expect(localStorage.getItem(HELP_STICKERS_UPDATE_KEY)).toBeNull();
     await act(async () => root.render(null));
     await renderQueue();
-    expect(host.querySelector('h2')?.textContent).toBe('Sully-11 答疑与表情包更新');
+    expect(host.querySelector('h2')?.textContent).toBe('阿蟑-11 答疑与表情包更新');
 });
 
 it('does not offer either notice again after acknowledgement, or offer the retired standalone relay notice', async () => {

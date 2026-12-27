@@ -3,7 +3,7 @@ import { SULLY_DEFAULT_AVATAR_URL, shouldMigrateSullyAvatar } from './sullyAvata
 
 const PAGE = 'https://qegj567-cloud.github.io/SullyOS/';
 
-describe('Sully 默认头像迁移', () => {
+describe('阿蟑默认头像迁移', () => {
     it.each([
         'https://sharkpan.xyz/f/BZ3VSa/head.png',
         'sully/head.png',

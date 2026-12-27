@@ -166,7 +166,7 @@ export const probeElementTone = (element: Element): StatusBarTone => {
  * shortcut: 只登记了 CDN 上的内置墙纸，以后加新的内置墙纸要在这里补一行，漏了会退回跨域取样，取不到时按 unknown 走静态声明。
  */
 const BUILTIN_IMAGE_TONES = new Map<string, Exclude<StatusBarTone, 'unknown'>>([
-    // Sully 房间默认的深色条纹墙，顶部平均色约 rgb(57, 54, 64)
+    //阿蟑房间默认的深色条纹墙，顶部平均色约 rgb(57, 54, 64)
     ['https://cdn.jsdelivr.net/gh/qegj567-cloud/SullyOS-assets@main/bgm/SULLY/b.png', 'light'],
 ]);
 

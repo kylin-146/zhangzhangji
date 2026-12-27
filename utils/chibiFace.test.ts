@@ -84,7 +84,7 @@ describe('Authored face asset contract',()=>{
  });
 });
 
-it('persists Sully artwork and clears it when a normal eye preset is selected',()=>{
+it('persists阿蟑artwork and clears it when a normal eye preset is selected',()=>{
  const sully=cleanFace({...defaultFace,eyeArtwork:'sully'});
  expect(sully.eyeArtwork).toBe('sully');
  expect(applyEyePreset(sully,'02').eyeArtwork).toBeUndefined();

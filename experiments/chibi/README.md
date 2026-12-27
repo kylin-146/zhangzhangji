@@ -1,6 +1,6 @@
 # Chibi acrylic stand experiment
 
-Sully `back1_99` keeps its authored curl as a compact crown detail: the liner uses a thinner rim and a compressed exposed contour with the opening above the scalp. This is scoped to the asset ID; other back-hair liners retain their original tuck. The editor offers the four Sully hair layers separately, without a whole-hairstyle shortcut.
+阿蟑`back1_99` keeps its authored curl as a compact crown detail: the liner uses a thinner rim and a compressed exposed contour with the opening above the scalp. This is scoped to the asset ID; other back-hair liners retain their original tuck. The editor offers the four阿蟑hair layers separately, without a whole-hairstyle shortcut.
 
 2026-09-16 — Wrapped back1 additionally has a thin inner wisp layer (`rearHairLiner.ts`): source side/top wisps project outward while the cap root is tucked inside the scalp. It shares the layer transforms and solid color; top details retain their shape instead of being height-clamped. A shallow .022 half-depth curved shell adds subtle roundness and closes the rim. The automatic liner is not a saved extra layer and is absent for projected back1/full extra wraps. Back2 retains its original artwork.
 

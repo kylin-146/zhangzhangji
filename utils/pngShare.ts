@@ -32,7 +32,7 @@ export const MAX_SHARE_BYTES = 64 * 1024 * 1024;
 const MAX_PNG_BYTES = MAX_SHARE_BYTES + 32 * 1024 * 1024;
 const SIGNATURE = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
 const CHUNK = 'suLy';
-const MAGIC = new TextEncoder().encode('SullyOS\0');
+const MAGIC = new TextEncoder().encode('蟑蟑机\0');
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
 const crcTable = Uint32Array.from({ length: 256 }, (_, n) => {
@@ -102,7 +102,7 @@ export function embedShareInPng(png: Uint8Array, metadata: ShareCardMetadata, pa
     chunk.set(encoder.encode(CHUNK), 4);
     chunk.set(data, 8);
     view.setUint32(chunk.length - 4, crc32(chunk.subarray(4, chunk.length - 4)));
-    // Replace existing Sully data, never retain a previous payload on re-export.
+    // Replace existing阿蟑data, never retain a previous payload on re-export.
     const kept = parsed.filter(c => c.type !== CHUNK);
     const size = 8 + chunk.length + kept.reduce((n, c) => n + c.end - c.start, 0);
     if (size > MAX_PNG_BYTES) throw new Error('分享图片过大，请使用原格式导出');

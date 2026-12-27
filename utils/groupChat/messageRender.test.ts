@@ -122,9 +122,9 @@ describe('群聊入口接上私聊的组件', () => {
         }) }, { renderCustomBody: undefined });
         expect(group).toContain('群聊「周末群」的聊天记录');
         const single = renderGroup({ type: 'chat_forward', content: JSON.stringify({
-            fromUserName: '小明', fromCharName: 'Sully', count: 1, preview: ['小明: 在吗'], messages: [],
+            fromUserName: '小明', fromCharName: '阿蟑', count: 1, preview: ['小明: 在吗'], messages: [],
         }) }, { renderCustomBody: undefined });
-        expect(single).toContain('小明 和 Sully 的聊天记录');
+        expect(single).toContain('小明 和阿蟑的聊天记录');
     });
 
     it('求助卡片只在 iOS 包里匹配，挂在聊天装扮根节点之外', () => {

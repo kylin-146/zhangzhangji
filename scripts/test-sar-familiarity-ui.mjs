@@ -34,7 +34,7 @@ try{
         const {DB}=await import('/utils/db.ts'),m=await import('/utils/vrWorld/fishingMarket.ts'),commerce=await import('/utils/vrWorld/sarCommerce.ts');
         const img='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><ellipse cx="50" cy="77" rx="22" ry="22" fill="#c2a9b4"/><circle cx="50" cy="38" r="26" fill="#ecdcc5"/><path d="M23 38 Q14 2 52 5 Q88 4 77 42 L65 25 43 29 36 21Z" fill="#86765c"/><circle cx="40" cy="40" r="2" fill="#54483b"/><circle cx="60" cy="40" r="2" fill="#54483b"/></svg>');
         await DB.saveUserProfile({...await DB.getUserProfile(),name:'小雨',vrState:{enabled:true,currentRoom:'sar',sarActivity:'fishing',chibi:{img}}});
-        await DB.saveCharacter({id:'ui-sully',name:'Sully',avatar:'',systemPrompt:'fixture',vrState:{enabled:true,activityMode:'manual',intervalMinutes:120,currentRoom:'sar',chibi:{img}}});
+        await DB.saveCharacter({id:'ui-sully',name:'阿蟑',avatar:'',systemPrompt:'fixture',vrState:{enabled:true,activityMode:'manual',intervalMinutes:120,currentRoom:'sar',chibi:{img}}});
         localStorage.setItem('vr_sar_club_state_v1',JSON.stringify({version:1,updateSeenVersion:1,npcPreference:'show',caianMet:true}));
         m.saveFishingMarketState({...m.createFishingMarketState(17),accounts:{user:120}});await commerce.ensureSARCommerce();
     });

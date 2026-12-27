@@ -400,7 +400,7 @@ export const buildFetchFailureDetail = (
         const viaLabel = id.via === 'amsg-relay'
             ? '主动消息 2.0 大陆中转 (amsg-relay)'
             : id.via === 'proxy-worker'
-                ? 'SullyOS 网络代理 Worker'
+                ? '蟑蟑机 网络代理 Worker'
                 : 'MCP 代理转发';
         lines.push(`转发链路: ${viaLabel}${id.upstreamTarget ? ` → ${id.upstreamTarget}` : ''}`);
     }

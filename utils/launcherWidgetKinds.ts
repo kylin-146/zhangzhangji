@@ -110,7 +110,7 @@ export const BUILTIN_WIDGET_KINDS: Readonly<Record<string, LauncherWidgetKind>> 
     { kind: 'vrGuestbook', name: '留言簿', app: 'vrworld', description: '彼方留言簿的最新留言。', sizes: sizes('2x2', '4x2') },
     { kind: 'taskList', name: '待办清单', app: 'schedule', description: '还没完成的待办，按截止时间排。', sizes: sizes('2x2', '4x2') },
     { kind: 'hotNews', name: '热点榜', app: 'hot_news', description: '最近一次抓到的热点。', sizes: sizes('2x2', '4x2', '4x4') },
-    { kind: 'askSully', name: '问 Sully', app: 'faq', description: '一点就进使用帮助的咨询台。', sizes: sizes('1x1', '2x1') },
+    { kind: 'askSully', name: '问阿蟑', app: 'faq', description: '一点就进使用帮助的咨询台。', sizes: sizes('1x1', '2x1') },
     { kind: 'charGallery', name: 'TA 的相册', app: 'gallery', description: '角色相册里的照片，每隔一阵换一张。', sizes: sizes('2x2', '4x2', '4x4'), fields: ['character'] },
     { kind: 'apiUsage', name: 'API 用量', app: 'settings', description: '今天调用了多少次、失败了几次。', sizes: sizes('2x2') },
     { kind: 'storage', name: '存储空间', app: 'settings', description: '这台设备上用了多少空间。', sizes: sizes('2x1', '2x2') },

@@ -1,6 +1,6 @@
 # Camera decoration provenance
 
-These third-party assets retain their own licenses. They do not change the SullyOS project license.
+These third-party assets retain their own licenses. They do not change the 蟑蟑机 project license.
 
 ## Microsoft Fluent Emoji
 

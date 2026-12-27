@@ -4,7 +4,7 @@ import {createRoot} from 'react-dom/client';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import HomelyHome from '../components/os/HomelyHome';
 import {AppID} from '../types';
-const m=vi.hoisted(()=>({open:vi.fn(),theme:vi.fn(),resident:{id:'qa',name:'Sully'},style:{homelyPalette:'apricot',skin:'homely'}}));
+const m=vi.hoisted(()=>({open:vi.fn(),theme:vi.fn(),resident:{id:'qa',name:'阿蟑'},style:{homelyPalette:'apricot',skin:'homely'}}));
 vi.mock('../context/OSContext',()=>({useOS:()=>({characters:[m.resident],activeCharacterId:'qa',setActiveCharacterId:vi.fn(),updateCharacter:vi.fn(),openApp:m.open,isLocked:false,theme:m.style,updateTheme:m.theme})}));
 vi.mock('../apps/room3d/Home3DSetupEntry',()=>({default:()=>null}));
 vi.mock('../components/os/TokenImg',()=>({default:()=>null}));

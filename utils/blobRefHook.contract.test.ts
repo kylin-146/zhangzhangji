@@ -4,7 +4,7 @@
 // （SDK 侧说好的行为测试随首个消费者落地，就是这份）：
 //   1. 令牌 → 令牌切换期间返回 undefined，绝不把上一个（已 revoke 的）objectURL 吐给渲染层；
 //   2. 非令牌值在渲染期直接透传，不等 effect、无一帧滞后（含 value 变化的那一帧）。
-// 外加第 3 条 SullyOS 特有分支：builtin-room-asset:// 令牌在首帧就解析成当前部署 URL。
+// 外加第 3 条 蟑蟑机 特有分支：builtin-room-asset:// 令牌在首帧就解析成当前部署 URL。
 //
 // 环境说明：vitest 全局是 node 环境，本文件靠文件头指令单独跑 jsdom（React DOM 需要
 // document）；vitest.config.ts 的 include 只收 utils/**/*.test.ts，所以不写 JSX、

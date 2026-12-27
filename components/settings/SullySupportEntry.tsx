@@ -14,15 +14,15 @@ export function SupportIcon({ name }: { name: 'back' | 'arrow' | 'heart' | 'down
 
 const SullySupportEntry = forwardRef<HTMLButtonElement, { onOpen: () => void }>(function SullySupportEntry({ onOpen }, ref) {
     return <div className="sully-support support-entry-wrap">
-        <button ref={ref} className="support-entry" type="button" onClick={onOpen} aria-label="打开打赏 Sully 页面">
+        <button ref={ref} className="support-entry" type="button" onClick={onOpen} aria-label="打开打赏阿蟑页面">
             <span className="gingham entry-gingham" aria-hidden="true" /><span className="paper-tape" aria-hidden="true" />
             <span className="entry-copy">
                 <span className="entry-kicker">SULLY-08 · SNACK STATION</span>
-                <strong>打赏 Sully<span className="star small-star" aria-hidden="true" /></strong>
+                <strong>打赏阿蟑<span className="star small-star" aria-hidden="true" /></strong>
                 <span className="entry-subtitle">给像素猫买点小鱼干</span>
                 <span className="entry-action">去打赏 <SupportIcon name="arrow" /></span>
             </span>
-            <img className="entry-character" src={peeking} alt="从角落探出头的 Sully" width="360" height="376" loading="lazy" />
+            <img className="entry-character" src={peeking} alt="从角落探出头的阿蟑" width="360" height="376" loading="lazy" />
             <span className="star entry-star" aria-hidden="true" />
         </button>
         <p className="settings-thanks"><span />谢谢你，让这个小世界继续发光。<span /></p>

@@ -27,11 +27,11 @@ if(new URLSearchParams(location.search).has('closet')){
 function App() {
     const [figure, setFigure] = useState<HomeFigureSlot | undefined>(()=>new URLSearchParams(location.search).has('stress')?{state:testCharacter.state,img:'',updatedAt:0,hair:{layers:{},extras:[],bodyShape:'blank',wardrobe:{top:'sailor-long',outer:'slouch-cardigan',bottom:'sailor-skirt',socks:'school-socks',shoes:'school-loafers'},wardrobeLayering:true}}:undefined);
     const [open, setOpen] = useState(true);
-    return open ? <HomeFigureEditor name={new URLSearchParams(location.search).has('sully') ? 'Sully' : '验收角色'} ownerId="qa-home-figure" seedState={mirrorQA?mirrorSeed:customSeed??(new URLSearchParams(location.search).has('fresh') ? undefined : testCharacter.state)} value={figure} onClose={() => setOpen(false)} onSave={value => {setFigure(value); setOpen(false);}} /> : <main><p>形象{figure ? '已保存到本页测试状态' : '未保存'}</p><button onClick={() => setOpen(true)}>重新编辑</button>{(customQA||mirrorQA)&&<output aria-label="测试存档">{JSON.stringify({state:figure?.state,hair:figure?.hair})}</output>}</main>;
+    return open ? <HomeFigureEditor name={new URLSearchParams(location.search).has('sully') ? '阿蟑' : '验收角色'} ownerId="qa-home-figure" seedState={mirrorQA?mirrorSeed:customSeed??(new URLSearchParams(location.search).has('fresh') ? undefined : testCharacter.state)} value={figure} onClose={() => setOpen(false)} onSave={value => {setFigure(value); setOpen(false);}} /> : <main><p>形象{figure ? '已保存到本页测试状态' : '未保存'}</p><button onClick={() => setOpen(true)}>重新编辑</button>{(customQA||mirrorQA)&&<output aria-label="测试存档">{JSON.stringify({state:figure?.state,hair:figure?.hair})}</output>}</main>;
 }
 // Real source chooser and lazy editor, with saves confined to this fixture.
 function SourceApp() {
-    const [character,setCharacter]=useState<any>({id:'qa-source',name:'Sully',chibiStudio:{room:{state:testCharacter.state},vr:{state:testCharacter.state},home3D:{state:testCharacter.state,img:'',updatedAt:0}}});
+    const [character,setCharacter]=useState<any>({id:'qa-source',name:'阿蟑',chibiStudio:{room:{state:testCharacter.state},vr:{state:testCharacter.state},home3D:{state:testCharacter.state,img:'',updatedAt:0}}});
     const [open,setOpen]=useState(true);
     const value:any={theme:{homelyPalette:'apricot'},characters:[character],userProfile:{name:'验收用户'},updateCharacter:(_id:string,update:any)=>setCharacter((previous:any)=>({...previous,...update(previous)})),updateUserProfile:()=>{}};
     return <OSPreviewProvider value={value}>{open?<HomeFigureStudio charId={character.id} startEditing onClose={()=>setOpen(false)} />:<button onClick={()=>setOpen(true)}>重新打开来源页</button>}</OSPreviewProvider>;

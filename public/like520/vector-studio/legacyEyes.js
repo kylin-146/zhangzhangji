@@ -17,7 +17,7 @@ const eyeLights={
 };
 
 const originalShines=['01','02','03','05','06'];
-// The old Sully glint was normalized against the authored 52 × 37 iris.
+// The old阿蟑glint was normalized against the authored 52 × 37 iris.
 const glint=sullyParts.glint[0].d.trim();
 eyeLights.sully={};
 for(const side of ['left','right']){

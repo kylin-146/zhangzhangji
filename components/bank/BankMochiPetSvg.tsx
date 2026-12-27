@@ -334,7 +334,7 @@ export const BankMochiPetSvg: React.FC<BankMochiPetSvgProps> = ({ config, classN
                 </g>
             ) : config.face === 'pixel_shades' ? (
                 <g>
-                    {/* Iconic Sully Pixel Sunglasses + Pink Nose + Dot Whiskers */}
+                    {/* Iconic阿蟑Pixel Sunglasses + Pink Nose + Dot Whiskers */}
                     <rect x="58" y="110" width="42" height="10" fill="#CFCFCF" />
                     <rect x="62" y="120" width="34" height="8" fill="#CFCFCF" />
                     <rect x="64" y="114" width="30" height="10" fill="#181619" />

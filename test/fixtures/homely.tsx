@@ -27,7 +27,7 @@ const home=createStarterHome(catalog,'sage');
 home.rooms.forEach((room,index)=>{room.id=`qa-homely-room-${index}`;});
 home.activeRoomId=home.rooms[0].id;
 home.records=[{id:'homely-qa-u',at:Date.now()-3000,kind:'message',source:'user',actor:'user',text:'我回来啦。',roomId:home.activeRoomId,roomName:'客厅'}, {id:'homely-qa-a',at:Date.now()-2000,kind:'message',source:'model',actor:'character',text:'欢迎回来。\n今天过得怎么样？',replyTo:'homely-qa-u',roomId:home.activeRoomId,roomName:'客厅'}];
-const initial={id:'qa-homely-preview',name:'Sully',avatar:'',systemPrompt:'自然地聊天。',scheduleFeatureEnabled:true,timeAwarenessEnabled:false,homeDefinition:{kind:'virtual',notes:''},chibiStudio:{home3D:{state:testCharacter.state,hair:{bodyShape:'blank',layers:{},extras:[]}}},home3D:home} as CharacterProfile;
+const initial={id:'qa-homely-preview',name:'阿蟑',avatar:'',systemPrompt:'自然地聊天。',scheduleFeatureEnabled:true,timeAwarenessEnabled:false,homeDefinition:{kind:'virtual',notes:''},chibiStudio:{home3D:{state:testCharacter.state,hair:{bodyShape:'blank',layers:{},extras:[]}}},home3D:home} as CharacterProfile;
 await DB.saveCharacter(initial);
 const date=getLocalDateKey(new Date());
 await DB.saveDailySchedule({id:initial.id+'_'+date,charId:initial.id,date,generatedAt:Date.now(),slots:[{startTime:'00:00',activity:'在家自由活动',homePosition:{kind:'home',roomId:home.activeRoomId}}]} as any);
@@ -45,7 +45,7 @@ function Preview(){
  const os=useOS(),[character,setCharacter]=useState(initial),[activeApp,setActiveApp]=useState(AppID.Launcher),[editor,setEditor]=useState<HomeEditor>(),[report,setReport]=useState('');
  const [previewTheme,setPreviewTheme]=useState<OSTheme>(()=>({...os.theme,skin:'homely',contentColor:'#695344',homelyPalette:'apricot',homelyLockedCharacterId:undefined}));
  const [entryKey,setEntryKey]=useState(0);
- const showSecret=async()=>{await DB.saveAsset('home_secrets_v1_'+initial.id,JSON.stringify({requests:[],secrets:[{id:'qa-paper',anchor:'qa-paper',anchorId:'qa-paper',kind:'character',petIds:[],seen:false,text:'你回家前，Sully 把沙发上的靠垫重新摆好了。ta 说是随手整理，实际上已经悄悄挑过一个最舒服的位置。'}]}));setEntryKey(n=>n+1);};
+ const showSecret=async()=>{await DB.saveAsset('home_secrets_v1_'+initial.id,JSON.stringify({requests:[],secrets:[{id:'qa-paper',anchor:'qa-paper',anchorId:'qa-paper',kind:'character',petIds:[],seen:false,text:'你回家前，阿蟑把沙发上的靠垫重新摆好了。ta 说是随手整理，实际上已经悄悄挑过一个最舒服的位置。'}]}));setEntryKey(n=>n+1);};
  const qa=new URLSearchParams(location.search).has('qa');
  const music=useMusic(),[presence,setPresence]=useState('');
  const freezeTimer=useRef<ReturnType<typeof setInterval>>();

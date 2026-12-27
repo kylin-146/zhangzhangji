@@ -10,7 +10,7 @@ import { resolveSullyCloudOwnership } from './cloudDataOwnership';
 import { enqueueA10Due } from './a10Activity';
 import { pickStaleStoppedReplyKeys, reconcileStoppedReplies, stoppedReplyKey } from '../../../utils/amsgStoppedReply';
 /**
- * SullyOS 主动消息 2.0（amsg2）— 单用户 Cloudflare Worker 入口。
+ * 蟑蟑机 主动消息 2.0（amsg2）— 单用户 Cloudflare Worker 入口。
  *
  * 定时任务存 D1（binding 名固定 `DB`），到点投递由 Cron Trigger 触发
  * scheduled()，没有 send-notifications 这类 HTTP 投递端点。
@@ -31,7 +31,7 @@ import { pickStaleStoppedReplyKeys, reconcileStoppedReplies, stoppedReplyKey } f
  * `GET /debug`：配置 + 库的 schema + cron 有没有在按时处理任务，全只读、不带敏感信息，
  * 隔着屏幕帮人看部署时用它。
  *
- * VAPID 必须和 SullyOS「推送凭据 (VAPID)」面板里的是同一对：整个站点
+ * VAPID 必须和 蟑蟑机「推送凭据 (VAPID)」面板里的是同一对：整个站点
  * 共用一个浏览器 push 订阅，worker 用别的密钥对签推送会 403。
  */
 
@@ -3552,7 +3552,7 @@ export const buildWorkerConfig = (env: Env) => {
     vapid: effectiveVapid,
     webpush,
     // 前端和 Worker 不同源，带自定义头的请求会先发 CORS 预检，必须放行。
-    // 单用户自用默认全开；想收紧就把 '*' 换成自己的 SullyOS 站点 origin。
+    // 单用户自用默认全开；想收紧就把 '*' 换成自己的 蟑蟑机 站点 origin。
     // allowHeaders 显式给：上游默认那份不含 Content-Encoding，而 gzip 上行要用它
     // （见 CORS_ALLOW_HEADERS 那段注释）。
     cors: { origin: '*', allowHeaders: CORS_ALLOW_HEADERS },
@@ -4378,10 +4378,10 @@ export default {
           messageType: 'instant',
           messageId: `test_${Date.now()}`,
           timestamp: new Date().toISOString(),
-          contactName: 'SullyOS 推送测试',
+          contactName: '蟑蟑机 推送测试',
           message: '如果你在手机通知栏看到这条消息，说明主动消息推送通道已经接通！',
           notification: {
-            title: 'SullyOS 推送测试',
+            title: '蟑蟑机 推送测试',
             body: '如果你在手机通知栏看到这条消息，说明主动消息推送通道已经接通！',
             show: 'always',
             tag: 'sullyos-test-push',

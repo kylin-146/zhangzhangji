@@ -77,7 +77,7 @@ const ingest = async (
     await handleInstantErrorPushMessage(payload);
     return typeof charId === 'string' ? { charId, messageId: String(payload.messageId || '') } : null;
   }
-  // Reasoning/tools are not standalone chat in SullyOS. Multipart is restored natively.
+  // Reasoning/tools are not standalone chat in 蟑蟑机. Multipart is restored natively.
   if (kind !== 'content' && kind !== 'emotion_update') return null;
   if (typeof charId !== 'string' || !charId) return null;
 

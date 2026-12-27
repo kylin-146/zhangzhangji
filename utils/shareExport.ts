@@ -193,7 +193,7 @@ export async function shareOrDownloadBlob(options: ShareOrDownloadBlobOptions): 
 /**
  * 强制拉起分享的文件导出：原生（Capacitor Share）→ Web Share API → 浏览器下载兜底。
  *
- * SullyOS 常被包成移动端 WebView / 原生壳，这类环境里 `<a download>` 往往不触发任何东西，
+ * 蟑蟑机 常被包成移动端 WebView / 原生壳，这类环境里 `<a download>` 往往不触发任何东西，
  * 直接下载会「点了没反应 = 导不出来」。所以先尝试调起系统 / 浏览器的分享面板把文件送出去，
  * 只有在既没有原生分享、也没有 Web Share 能力时，才退回到浏览器下载。
  *

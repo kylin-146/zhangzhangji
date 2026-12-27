@@ -15,7 +15,7 @@ function Fixture() {
   const [route, setRoute] = useState('设置');
   const [apiOpen, setApiOpen] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
-  const characters = [{ id: 'sully', name: 'Sully' }, { id: 'xiaoyu', name: '小雨' }];
+  const characters = [{ id: 'sully', name: '阿蟑' }, { id: 'xiaoyu', name: '小雨' }];
   useSettingsFocus('api', () => { setRoute('设置'); setApiOpen(true); });
   useLocalBackHandler(() => { if (route !== '装扮预览') return false; setRoute('美化列表'); return true; }, 20);
   useLocalBackHandler(() => { if (route !== '美化列表') return false; setRoute('设置'); return true; }, 10);

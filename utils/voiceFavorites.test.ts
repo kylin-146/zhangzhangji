@@ -17,7 +17,7 @@ const base = {
     source: 'chat' as const,
     sourceKey: 'char-1:message-1',
     charId: 'char-1',
-    charName: 'Sully',
+    charName: '阿蟑',
     sourceTimestamp: 100,
     originalText: '你好',
 };

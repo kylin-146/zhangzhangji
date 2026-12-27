@@ -32,7 +32,7 @@ try {
     assert.equal(await page.locator('[data-chat-subtitle]').count(), 0);
     assert.equal(fontRequests.length, 0, 'default bubble mode does not download the subtitle font');
     await page.getByLabel('外挂字幕', { exact: true }).check();
-    assert(await page.evaluate(async () => (await document.fonts.load('700 16px "Sully Subtitle Rounded"', '今天去海边散步')).length > 0), 'bundled rounded font loads');
+    assert(await page.evaluate(async () => (await document.fonts.load('700 16px "阿蟑Subtitle Rounded"', '今天去海边散步')).length > 0), 'bundled rounded font loads');
     await checkAnchors();
     await page.screenshot({ path: `${output}/subtitle-390.png` });
     await page.locator('.scroll').screenshot({ path: `${output}/rounded-subtitle-390.png` });

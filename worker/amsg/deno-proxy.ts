@@ -11,7 +11,7 @@
  *   1. 打开 console.deno.com，点右上角「New Playground」
  *   2. 把这份文件整个贴进去
  *   3. 改下面 `UPSTREAM` 那一行，填你自己的 Cloudflare worker 地址
- *   4. 部署后拿到的 `https://xxx.deno.net` 地址，填进 SullyOS
+ *   4. 部署后拿到的 `https://xxx.deno.net` 地址，填进 蟑蟑机
  *      「设置 → 主动消息 → Worker 地址」，替换原来的 workers.dev 地址
  *
  * 两件值得先知道的事：
@@ -23,7 +23,7 @@
  */
 
 /**
- * 你自己的 Cloudflare amsg worker 地址（就是原来填在 SullyOS 设置里的那个）。
+ * 你自己的 Cloudflare amsg worker 地址（就是原来填在 蟑蟑机 设置里的那个）。
  * 不想把地址写在代码里的话，可以留空不动，改在 Deno 的 Settings → Environment
  * Variables 里加一个 `AMSG_UPSTREAM`，那边的值优先。
  */
@@ -155,7 +155,7 @@ export const handleRequest = async (request: Request): Promise<Response> => {
         revision: PROXY_REVISION,
         upstream: isConfigured(upstream) ? upstream : null,
         hint: isConfigured(upstream)
-          ? '这一层活着。把当前 deno.net 地址填进 SullyOS 的主动消息设置即可。'
+          ? '这一层活着。把当前 deno.net 地址填进 蟑蟑机 的主动消息设置即可。'
           : '还没填上游地址：改脚本里的 UPSTREAM 常量，或加一个 AMSG_UPSTREAM 环境变量。',
       },
       isConfigured(upstream) ? 200 : 503,

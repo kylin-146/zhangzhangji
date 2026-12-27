@@ -60,7 +60,7 @@ afterEach(() => {
     installed.snapshot = { apps: [], loaded: false };
 });
 
-it('Sully-11 能看出悬浮球改过颜色和图片，不读取具体色号或图片内容到回答里', async () => {
+it('阿蟑-11 能看出悬浮球改过颜色和图片，不读取具体色号或图片内容到回答里', async () => {
     localStorage.setItem(NAV_APPEARANCE_KEY, JSON.stringify({ color: '#c0ffee', image: 'data:image/png;base64,AAAA' }));
     try {
         const summary = await readHelpDeskSettings(base);
@@ -69,7 +69,7 @@ it('Sully-11 能看出悬浮球改过颜色和图片，不读取具体色号或�
     } finally { localStorage.removeItem(NAV_APPEARANCE_KEY); }
 });
 
-it('Sully-11 读到自定义 App 的个数，App 的名字、标识和授权给了哪些角色都不带', async () => {
+it('阿蟑-11 读到自定义 App 的个数，App 的名字、标识和授权给了哪些角色都不带', async () => {
     installed.snapshot = {
         loaded: true,
         apps: [

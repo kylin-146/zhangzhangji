@@ -167,7 +167,7 @@ const extractJSON = (text: string): any => {
 };
 
 // ============================================================
-// 判断是否为 Sully 角色
+// 判断是否为阿蟑角色
 // ============================================================
 const isSullyChar = (char?: CharacterProfile): boolean => {
     if (!char) return false;
@@ -196,7 +196,7 @@ const WhiteDayPopup: React.FC<WhiteDayPopupProps> = ({ onView, onDismiss, onChec
                 {/* Header */}
                 <div className="pt-8 pb-4 px-6 text-center relative">
                     <div className="text-4xl mb-3 animate-bounce">🍫</div>
-                    <h2 className="text-lg font-extrabold text-slate-800">{sullyName || 'Sully'}好像有事找你？</h2>
+                    <h2 className="text-lg font-extrabold text-slate-800">{sullyName || '阿蟑'}好像有事找你？</h2>
                     <p className="text-[11px] text-amber-400 mt-1.5 font-medium">2026 White Day Special</p>
                     <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">想听其他角色的心声？可以在桌面「特别时光」中找到</p>
                 </div>
@@ -2113,7 +2113,7 @@ export const WhiteDayController: React.FC<WhiteDayControllerProps> = ({ onClose 
     const { characters } = useOS();
     const [stage, setStage] = useState<'popup' | 'api' | 'session'>('popup');
 
-    // 找到 Sully 角色（弹窗直接进 Sully）
+    // 找到阿蟑角色（弹窗直接进阿蟑）
     const sullyChar = characters.find(c => isSullyChar(c));
     const sullyId = sullyChar?.id || characters[0]?.id || '';
 
@@ -2142,6 +2142,6 @@ export const WhiteDayController: React.FC<WhiteDayControllerProps> = ({ onClose 
         );
     }
 
-    // 从弹窗进入时，直接给 Sully 的 charId，跳过角色选择
+    // 从弹窗进入时，直接给阿蟑的 charId，跳过角色选择
     return <WhiteDaySession charId={sullyId} onClose={onClose} />;
 };

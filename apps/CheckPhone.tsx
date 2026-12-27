@@ -173,7 +173,7 @@ const TAVERN_STYLES: TavernStyle[] = [
 //   on every render, which remounted whole sub-app subtrees → list items kept
 //   re-playing their entrance animation (闪烁) and chat scroll snapped back.)
 // ============================================================
-// 查手机深色页面的顶部留白：让开安全区和 SullyOS 状态栏。不画时间电量，免得和系统状态栏叠成两条、时间对不上。
+// 查手机深色页面的顶部留白：让开安全区和 蟑蟑机 状态栏。不画时间电量，免得和系统状态栏叠成两条、时间对不上。
 const StatusStrip: React.FC = () => (
     <div className="shrink-0" data-statusbar-tone="light" style={{ height: 'calc(var(--chrome-top) + 0.5rem)' }} />
 );
@@ -2913,7 +2913,7 @@ ${olderText}
         return (
             <div className="absolute inset-0 w-full h-full flex flex-col z-[60] overflow-hidden"
                 style={{ background: t.bg, color: t.text, fontFamily: t.font }}>
-                {/* 顶部留白：让开安全区和 SullyOS 状态栏，不自己画时间电量 */}
+                {/* 顶部留白：让开安全区和 蟑蟑机 状态栏，不自己画时间电量 */}
                 <div className="shrink-0" data-statusbar-tone={t.dark ? 'light' : undefined} style={{ height: 'calc(var(--chrome-top) + 0.5rem)' }} />
                 {/* 顶栏：返回 + logo + 服务名 + 删除 */}
                 <div className="shrink-0 h-14 flex items-center justify-between px-3" style={{ borderBottom: `1px solid ${hairline}` }}>

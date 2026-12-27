@@ -1,7 +1,7 @@
 # 满血后台消息：云端状态表 + 服务端工具链设计
 
 > 什么时候读：做「满血后台消息」（角色到点自动发消息，上下文新鲜、可带工具、全程云端闭环）相关工作前。
-> 这份讲 SullyOS 侧的整体设计与分工；上游 amsg-server 要改什么见
+> 这份讲 蟑蟑机 侧的整体设计与分工；上游 amsg-server 要改什么见
 > [`amsg-server-fullbg-hooks-prompt.md`](./amsg-server-fullbg-hooks-prompt.md)。
 > 更新时间：2026-07-17。
 
@@ -113,7 +113,7 @@ cron 到点
 ## 依赖与坑
 
 - **上游 amsg-server 要加东西**（client_state 端点、fire hook、服务端 agentic 循环），
-  见交接 prompt。发版链：改库 → next tag → SullyOS 升 devDep → 重打 bundle → 用户重新粘贴部署。
+  见交接 prompt。发版链：改库 → next tag → 蟑蟑机 升 devDep → 重打 bundle → 用户重新粘贴部署。
   **worker 先行、前端后上**，前端用版本探测守门。
 - 状态表里有真·隐私数据（聊天窗口、人设）。虽然是用户自己的 worker + D1（和 API key 同
   信任级），但设置里要有「清除云端状态」入口；导出/备份后续考虑。

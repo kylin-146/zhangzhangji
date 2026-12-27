@@ -55,7 +55,7 @@ try {
     await page.evaluate(() => {
         window.facilityTripHandler = async () => {
             const m = await import('/utils/vrWorld/fishingMarket.ts');
-            const actor = { id: 'qa-facility-0', name: 'Sully', kind: 'character' };
+            const actor = { id: 'qa-facility-0', name: '阿蟑', kind: 'character' };
             await m.mutateFishingMarket(s => {
                 const pending = m.beginFishingTrip(s, actor, { kind: 'clear', label: '晴朗', source: 'simulated', detail: '' }, () => 0);
                 return m.settleFishingTrip(pending, actor, m.pendingFishingTrip(pending, actor.id).catch.id, { disposition: 'sell', reaction: '今天有收获。', saleWords: '这一条交给你。', shareToUser: null });

@@ -72,7 +72,7 @@ export function ReceiptLookupForm({ byMemo, onChangeMethod, busy, error, clearEr
                 <p>照着账单填写日期和时间，到分钟即可。海外账单可选择当地时区，系统会自动换算。</p>
             </>}
         </fieldset>
-        <p>提交后由 Sully 的 Cloudflare 服务核对，只有唯一匹配才会打开小票。</p>
+        <p>提交后由阿蟑的 Cloudflare 服务核对，只有唯一匹配才会打开小票。</p>
         {children}
         {(formError || error) && <p role="alert">{formError || error}</p>}
         <button type="button" className="feeding-method" disabled={busy} onClick={() => {

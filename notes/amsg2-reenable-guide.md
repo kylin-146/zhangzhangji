@@ -5,7 +5,7 @@
 
 ## 一句话现状
 
-amsg2 = 定时主动消息。运行模型是**单用户 + 自带 worker + 自带 DB**：每个用户自己部署一个 Cloudflare Worker（自带 D1 数据库 + Cron Trigger），SullyOS 前端只填「Worker 地址 + 共享密钥」就能用，跟 Instant Push 一个套路。没有多租户、没有 tenant token、没有 Netlify Functions 后端。
+amsg2 = 定时主动消息。运行模型是**单用户 + 自带 worker + 自带 DB**：每个用户自己部署一个 Cloudflare Worker（自带 D1 数据库 + Cron Trigger），蟑蟑机 前端只填「Worker 地址 + 共享密钥」就能用，跟 Instant Push 一个套路。没有多租户、没有 tenant token、没有 Netlify Functions 后端。
 
 **多任务**（2026-07 下旬起）：一个角色可同时挂最多 5 个任务（`ActiveMsg2CharacterConfig.tasks`
 清单，短 id = taskUuid 前 8 位）；角色可在对话里用 schedule/cancel/renew/list 四个

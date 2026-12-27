@@ -29,10 +29,10 @@ describe('AMSG2 native FCM & third-party push transport', () => {
 
   it('正文只放 notification 一份，data 保留 AMSG2 路由字段', () => {
     const request = buildFcmMessage('token', JSON.stringify({
-      messageId: 'm1', message: '你好', contactName: 'Sully',
+      messageId: 'm1', message: '你好', contactName: '阿蟑',
       metadata: { charId: 'char-1', activeMsg2: true },
     }));
-    expect(request.message.notification).toEqual({ title: 'Sully', body: '你好' });
+    expect(request.message.notification).toEqual({ title: '阿蟑', body: '你好' });
     expect(request.message.data.amsgHasBody).toBe('1');
     const portable = JSON.parse(request.message.data.amsgPayload);
     expect(portable.message).toBeUndefined();
@@ -98,7 +98,7 @@ describe('AMSG2 native FCM & third-party push transport', () => {
     const res = await transport.sendNotification(
       { endpoint: 'wxpusher:SPT_test123456', clickUrl: 'https://sullyos.example.com/' },
       JSON.stringify({
-        contactName: 'Sully',
+        contactName: '阿蟑',
         message: '早安，今天降温记得加衣服',
         metadata: { charId: 'char-sully' },
       }),
@@ -112,8 +112,8 @@ describe('AMSG2 native FCM & third-party push transport', () => {
     const body = JSON.parse(String(init?.body));
     expect(body).toEqual({
       spt: 'SPT_test123456',
-      summary: 'Sully：早安，今天降温记得加衣服',
-      content: 'Sully\n\n早安，今天降温记得加衣服',
+      summary: '阿蟑：早安，今天降温记得加衣服',
+      content: '阿蟑\n\n早安，今天降温记得加衣服',
       contentType: 1,
       url: 'https://sullyos.example.com/?openApp=chat&activeMsgCharId=char-sully',
     });
@@ -129,7 +129,7 @@ describe('AMSG2 native FCM & third-party push transport', () => {
     await transport.sendNotification(
       { endpoint: 'bark:https://api.day.app/DeviceKey888', clickUrl: 'https://sullyos.example.com' },
       JSON.stringify({
-        contactName: 'Sully',
+        contactName: '阿蟑',
         message: '看到我头像了吗？',
         avatarUrl: 'https://cdn.example.com/sully.png',
         metadata: { charId: 'char-sully' },
@@ -142,7 +142,7 @@ describe('AMSG2 native FCM & third-party push transport', () => {
     const body = JSON.parse(String(init?.body));
     expect(body).toEqual({
       device_key: 'DeviceKey888',
-      title: 'Sully',
+      title: '阿蟑',
       body: '看到我头像了吗？',
       group: 'amsg-char-sully',
       icon: 'https://cdn.example.com/sully.png',
@@ -160,7 +160,7 @@ describe('AMSG2 native FCM & third-party push transport', () => {
     await transport.sendNotification(
       { endpoint: 'meow:https://api.chuckfang.com/harmony_nick' },
       JSON.stringify({
-        contactName: 'Sully',
+        contactName: '阿蟑',
         message: '鸿蒙备用通知测试',
       }),
     );
@@ -170,7 +170,7 @@ describe('AMSG2 native FCM & third-party push transport', () => {
     expect(url).toBe('https://api.chuckfang.com/harmony_nick');
     const body = JSON.parse(String(init?.body));
     expect(body).toEqual({
-      title: 'Sully',
+      title: '阿蟑',
       msg: '鸿蒙备用通知测试',
     });
   });
@@ -204,13 +204,13 @@ describe('iOS 原生推送转发点通道', () => {
     const sendNotification = vi.fn().mockResolvedValue('relay-ok');
     const transport = createHybridPushTransport({}, { sendNotification });
     const raw = JSON.stringify({
-      contactName: 'Sully', message: '在吗', notification: { silent: 'when-visible' },
+      contactName: '阿蟑', message: '在吗', notification: { silent: 'when-visible' },
       metadata: { charId: 'char-1', amsgEmotionUpdate: '{"secret":1}' },
     });
     await expect(transport.sendNotification(relay, raw)).resolves.toBe('relay-ok');
     const [subscription, sent] = sendNotification.mock.calls[0];
     expect(subscription).toBe(relay);
-    expect(JSON.parse(sent)).toEqual({ title: 'Sully', body: '在吗', charId: 'char-1' });
+    expect(JSON.parse(sent)).toEqual({ title: '阿蟑', body: '在吗', charId: 'char-1' });
     expect(sent).not.toContain('amsgEmotionUpdate');
   });
 

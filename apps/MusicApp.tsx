@@ -605,7 +605,7 @@ const MusicApp: React.FC = () => {
                     method: 'POST', headers: { 'Content-Type': 'application/json', ...(ck ? { 'X-Netease-Cookie': ck } : {}) },
                     body: JSON.stringify({ keyword: '晴天', limit: 3 }),
                   });
-                  lines.push(`[搜歌] HTTP ${res.status}${res.headers.get('X-Sully-Cache') ? ` · cache=${res.headers.get('X-Sully-Cache')}` : ''}`);
+                  lines.push(`[搜歌] HTTP ${res.status}${res.headers.get('X-阿蟑-Cache') ? ` · cache=${res.headers.get('X-阿蟑-Cache')}` : ''}`);
                   const txt = await res.text();
                   let firstSongId: number | null = null;
                   try {
@@ -620,7 +620,7 @@ const MusicApp: React.FC = () => {
                     method: 'POST', headers: { 'Content-Type': 'application/json', ...(ck ? { 'X-Netease-Cookie': ck } : {}) },
                     body: JSON.stringify({ ids: [testId], level: cfg.quality }),
                   });
-                  lines.push(`[播放直链 #${testId}] HTTP ${urlRes.status}${urlRes.headers.get('X-Sully-Cache') ? ` · cache=${urlRes.headers.get('X-Sully-Cache')}` : ''}${urlRes.headers.get('X-Sully-Upstream') ? ` · upstream=${urlRes.headers.get('X-Sully-Upstream')}` : ''}`);
+                  lines.push(`[播放直链 #${testId}] HTTP ${urlRes.status}${urlRes.headers.get('X-阿蟑-Cache') ? ` · cache=${urlRes.headers.get('X-阿蟑-Cache')}` : ''}${urlRes.headers.get('X-阿蟑-Upstream') ? ` · upstream=${urlRes.headers.get('X-阿蟑-Upstream')}` : ''}`);
                   const urlTxt = await urlRes.text();
                   try {
                     const uj = JSON.parse(urlTxt);

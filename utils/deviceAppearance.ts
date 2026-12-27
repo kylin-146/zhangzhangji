@@ -17,7 +17,7 @@ export const DEVICE_APPEARANCE_KEY = 'sully_device_appearance_v1';
 export const DEVICE_APPEARANCE_EVENT = 'sully-device-appearance-changed';
 export const DEFAULT_DEVICE_APPEARANCE: DeviceAppearanceSettings = {
     chromeTopOffset: 0, bottomBarOffset: 0, keyboardOffset: 0, offlineOffset: 0,
-    showStatusBar: true, customStatusBar: false, statusBarText: 'SullyOS',
+    showStatusBar: true, customStatusBar: false, statusBarText: '蟑蟑机',
     darkModeMode: 'manual', darkMode: false, darkStart: '20:00', darkEnd: '07:00', hapticFeedback: true,
 };
 const clamp = (value: unknown, fallback: number, min = -40, max = 40) => {

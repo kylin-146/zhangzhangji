@@ -14,7 +14,7 @@ try{
  await page.getByRole('group',{name:'正在设置'}).getByRole('button',{name:'全局默认',exact:true}).click();
  await page.getByRole('checkbox',{name:/进阶 CSS/}).uncheck();await page.getByRole('button',{name:'确认应用',exact:true}).click();await page.getByRole('status').filter({hasText:'已应用到'}).waitFor();
  assert.equal((await state()).theme.chatHeaderStyle,'telegram');assert.equal((await state()).theme.chatSound.src,'crystal');assert.equal((await state()).theme.chatChromeCustomCss||'','');assert.equal((await state()).char.bubbleStyle,'default');
- await page.getByRole('group',{name:'正在设置'}).getByRole('button',{name:'Sully专属',exact:true}).click();
+ await page.getByRole('group',{name:'正在设置'}).getByRole('button',{name:'阿蟑专属',exact:true}).click();
  await upload('test.txt','.sully-chat-name { color: plum; }');await page.getByRole('button',{name:'取消',exact:true}).click();assert((await state()).char.chromeCustomCss.includes('letter-spacing'));
  await upload('背景.png',readFileSync('public/icons/jellyfish-192.png'),'image/png');await page.getByRole('heading',{name:'这张图片用在哪里？'}).waitFor();assert.equal((await state()).char.chatBackground,undefined);await page.screenshot({path:out+'/image-choice.png'});
  await page.getByRole('button',{name:'聊天背景',exact:true}).click();await page.getByRole('button',{name:'确认应用',exact:true}).click();await page.getByRole('status').filter({hasText:'已应用到'}).waitFor();assert((await state()).char.chatBackground.startsWith('blobref:'));

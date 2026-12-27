@@ -52,7 +52,7 @@
 | `scripts/amsg2-e2e-harness.mjs` | 改 | S8 native 场景 + S8b 正文兜底场景 |
 | `docs/mcp-user-guide.md`、`docs/mcp-client.md` | 改 | 文档 |
 
-分支：SullyOS 在 `feat/amsg2-multitask-gate` 上继续；ReiStandard 按其仓库惯例开分支、加 changeset（发版由用户合并 PR 后经 Changesets 机器人完成）。**禁用 `link:../ReiStandard` 联调后直接提交 lockfile**（有 Netlify frozen install 挂掉的前科）——提交前 `grep ReiStandard pnpm-lock.yaml` 自查。
+分支：蟑蟑机 在 `feat/amsg2-multitask-gate` 上继续；ReiStandard 按其仓库惯例开分支、加 changeset（发版由用户合并 PR 后经 Changesets 机器人完成）。**禁用 `link:../ReiStandard` 联调后直接提交 lockfile**（有 Netlify frozen install 挂掉的前科）——提交前 `grep ReiStandard pnpm-lock.yaml` 自查。
 
 ---
 
@@ -210,12 +210,12 @@ assistant 补章处（现为「native 有就原样、没有才盖合成的」二
 Run: `node --test test/`
 Expected: 全 PASS（既有用例全绿 = 合并补章不回归）
 
-- [ ] **Step 8: Commit + 发版 + SullyOS bump**
+- [ ] **Step 8: Commit + 发版 + 蟑蟑机 bump**
 
 ```bash
 # ReiStandard 仓库内：只 git add 明确改过的文件（仓库可能有无关脏改动），开分支提交、开 PR。
 # 不发版——发版 = 用户合并 PR + Changesets 机器人 PR，发出来的号记为 <released>（≥ 2.6.0-next.8）。
-# 用户发版之后，回到 SullyOS:
+# 用户发版之后，回到 蟑蟑机:
 pnpm update @rei-standard/amsg-server
 grep -c ReiStandard pnpm-lock.yaml   # 必须为 0（link: 污染自查）
 pnpm build:workers && pnpm vitest run
@@ -1642,13 +1642,13 @@ pnpm build:workers
 
 - [ ] **Step 2: 前端配置**
 
-本地 `pnpm dev` 打开 SullyOS → 设置：确认 amsg2 面板不再亮「重新粘贴」牌（capabilities 门槛过了）；MCP 服务器卡片里探针已启用、已发现工具。保存触发 tool_config 同步。
+本地 `pnpm dev` 打开 蟑蟑机 → 设置：确认 amsg2 面板不再亮「重新粘贴」牌（capabilities 门槛过了）；MCP 服务器卡片里探针已启用、已发现工具。保存触发 tool_config 同步。
 
 - [ ] **Step 3: 建任务并离开前台**
 
 给已连 amsg2 的角色建一条 2 分钟后的 prompted 任务，promptHint：
 `请用 MCP 工具 get_secret_passphrase 取回今日暗号口令并原样告诉我；拿不到就直说，不要编造。`
-然后关掉 SullyOS 页面。
+然后关掉 蟑蟑机 页面。
 
 - [ ] **Step 4: 验收断言（全部满足才算过）**
 

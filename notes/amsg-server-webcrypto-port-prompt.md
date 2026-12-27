@@ -179,8 +179,8 @@ export async function decryptFromStorage(encryptedText, encryptionKey) {
 4. 版本 +1、发 next tag（当前 npm 上 `next` = `2.6.0-next.1`，本次发 `2.6.0-next.2` 或你定），
    `exports` 的 `./cloudflare` 子路径不变。
 
-## 交付后（SullyOS 下游收口，不用你管，仅供了解）
+## 交付后（蟑蟑机 下游收口，不用你管，仅供了解）
 
-SullyOS 会：升 `@rei-standard/amsg-server` 到新 next（仅构建期 devDep）→ 加 `worker/amsg/src/index.ts`
+蟑蟑机 会：升 `@rei-standard/amsg-server` 到新 next（仅构建期 devDep）→ 加 `worker/amsg/src/index.ts`
 薄入口 → 进 `scripts/build-workers.mjs` 清单产免 flag 单文件 → 全局 Modal 加「复制 Worker 代码」按钮。
 你这边只要保证 `/cloudflare` 免 node crypto、能纯 neutral 打包即可。

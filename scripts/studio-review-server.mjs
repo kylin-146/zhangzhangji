@@ -81,7 +81,7 @@ export function createReviewServer({name, section, title, signature, metadata, r
       if (route === '/vector-studio/index.html') {
         const controls = readFileSync(resolve(here,'controls.html'),'utf8');
         body = body.toString().replace('</head>', '<link rel="stylesheet" href="/review.css"></head>')
-          .replace('<body>', '<body>' + controls).replace('<title>造型室 · SullyOS</title>', '<title>' + title + ' · SullyOS</title>');
+          .replace('<body>', '<body>' + controls).replace('<title>造型室 · 蟑蟑机</title>', '<title>' + title + ' · 蟑蟑机</title>');
       }
       // The bridge runs inside the native editor module only on this local server.
       if (route === '/vector-studio/studio.js') body = body.toString()+'\n'+readFileSync(resolve(here,'bridge.js'),'utf8');

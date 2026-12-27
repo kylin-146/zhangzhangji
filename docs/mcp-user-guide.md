@@ -1,16 +1,16 @@
-# SullyOS 接入 MCP 工具服务器 · 用户教程
+# 蟑蟑机 接入 MCP 工具服务器 · 用户教程
 
 多用户空间共用 MCP 服务器的连接配置，但「可用聊天」各自保存。切换到新空间后，请选择可用的角色或群聊；也可以明确选择当前用户的所有聊天。取消最后一个绑定或点击「暂不分配」，表示暂时没有聊天能用这个工具，不会自动改成通用。
 
 > 这份教程写给两类读者：**想给角色外接工具的用户**，以及**被用户拉来帮忙的 AI 助手**。
-> 它是自包含的——AI 助手读完本文即可带用户走完全程，不需要读 SullyOS 源码。
+> 它是自包含的——AI 助手读完本文即可带用户走完全程，不需要读 蟑蟑机 源码。
 >
 > 如果你是 AI 助手：请先问清用户两件事——①想接什么工具（现成服务还是某个开源项目）；
 > ②服务器打算跑在哪（云端 / 用户自己的电脑 / 电脑+内网穿透）。然后按「三条路线」对号入座。
 
-## 一、背景：SullyOS 的 MCP 客户端长什么样
+## 一、背景：蟑蟑机 的 MCP 客户端长什么样
 
-SullyOS 的核心前端可以静态部署（通常是 GitHub Pages），没有强制所有 MCP 请求
+蟑蟑机 的核心前端可以静态部署（通常是 GitHub Pages），没有强制所有 MCP 请求
 经过项目方中央代理：
 
 - 聊天里的 MCP 请求由**用户的浏览器直接发出**（或经用户自己指定的代理），配置（URL/Token/自定义请求头）存在用户本机，不经过项目方服务器。开启主动消息后，配置还会同步到用户自己的 amsg worker，见第七节。
@@ -23,7 +23,7 @@ SullyOS 的核心前端可以静态部署（通常是 GitHub Pages），没有�
 | 传输协议 | 支持 handshake era 的 **Streamable HTTP**（MCP 2025-03-26 / 2025-06-18 / 2025-11-25，单端点 POST，含 SSE 响应体）。**不支持** stdio、旧版 HTTP+SSE 双端点，也暂不支持 2026-07-28 modern-only 生命周期 |
 | 鉴权 | 支持**静态 Bearer Token**，也支持 Key-Value 自定义请求头（如 `X-API-Key`、`XBY-APIKEY`）。**没有实现 OAuth 登录流程**——OAuth-only 服务仍需手动申请长期 token/key，或关闭 OAuth |
 | CORS | 浏览器直连要求服务器返回正确 CORS 头，最容易漏的是 `Access-Control-Expose-Headers: Mcp-Session-Id`（漏了会静默握手失败）。服务器改不了就走代理（见第四节） |
-| 混合内容 | SullyOS 部署在 HTTPS 时，服务器 URL 必须是 `https://`；**唯一例外是 `http://localhost`**（浏览器豁免） |
+| 混合内容 | 蟑蟑机 部署在 HTTPS 时，服务器 URL 必须是 `https://`；**唯一例外是 `http://localhost`**（浏览器豁免） |
 | 工具结果 | 回填给角色的单次结果上限 20000 字符，超长会截断并标注。超长内容建议服务器端分页 |
 | 工具清单 | 只在「测试连接」时拉取并持久化。服务器更新了工具，需要回设置**重新点一次测试连接** |
 | 聊天绑定 | 每个服务器可选「通用（所有私聊和群聊）」或绑定指定角色/群聊。**通用服务器所有聊天共用**——接记忆类或游戏类服务器时，按数据隔离需要绑定到具体角色或群聊 |
@@ -38,9 +38,9 @@ SullyOS 的核心前端可以静态部署（通常是 GitHub Pages），没有�
 
 对方给你一个公网 `https://.../mcp` 地址（可能还有 API Key / Token）。
 
-1. 直接跳到第三节「在 SullyOS 里配置」。
+1. 直接跳到第三节「在 蟑蟑机 里配置」。
 2. 挑选服务时的筛选条件：标注 **remote / Streamable HTTP**、鉴权是**无鉴权或 API key**（OAuth 的接不了）。
-3. 去哪找：官方注册中心 `registry.modelcontextprotocol.io`、官方列表 `github.com/modelcontextprotocol/servers`、社区目录 mcp.so / Smithery / Glama / PulseMCP。**注意**：目录里大部分是 stdio 本地服务器（`npx`/`uvx` 启动那种），SullyOS 接不了，认准 remote。
+3. 去哪找：官方注册中心 `registry.modelcontextprotocol.io`、官方列表 `github.com/modelcontextprotocol/servers`、社区目录 mcp.so / Smithery / Glama / PulseMCP。**注意**：目录里大部分是 stdio 本地服务器（`npx`/`uvx` 启动那种），蟑蟑机 接不了，认准 remote。
 
 ### 路线 2：部署在用户自己的电脑上
 
@@ -66,9 +66,9 @@ Access-Control-Allow-Headers: Content-Type, Accept, Authorization, Mcp-Session-I
 Access-Control-Expose-Headers: Mcp-Session-Id
 ```
 
-## 三、在 SullyOS 里配置（所有路线殊途同归）
+## 三、在 蟑蟑机 里配置（所有路线殊途同归）
 
-1. 打开 SullyOS → **设置** → 找到「**MCP**」→ 点「**管理**」
+1. 打开 蟑蟑机 → **设置** → 找到「**MCP**」→ 点「**管理**」
 2. 「添加服务器」→ 填：
    - **名称**：随意，如 `Ombre Brain`
    - **服务器 URL**：如 `https://mcp.example.com/mcp` 或 `http://localhost:18001/mcp`
@@ -80,18 +80,18 @@ Access-Control-Expose-Headers: Mcp-Session-Id
 5. 可选：「**适用聊天**」默认全部聊天；可绑定指定角色或群聊
 6. 验收：在私聊或已绑定的群聊里让角色用一下工具，界面会短暂显示「正在调用 MCP 工具：xxx」
 
-补充开关「原生 tools 工具调用」：`tools / function calling` 是聊天模型的一项能力，让角色用标准格式告诉 API“要调用哪个工具、传什么参数”，SullyOS 才能真正执行，而不是让模型把调用写成普通聊天文字。默认开启，也是推荐方式，调用更稳定、参数更可靠。
+补充开关「原生 tools 工具调用」：`tools / function calling` 是聊天模型的一项能力，让角色用标准格式告诉 API“要调用哪个工具、传什么参数”，蟑蟑机 才能真正执行，而不是让模型把调用写成普通聊天文字。默认开启，也是推荐方式，调用更稳定、参数更可靠。
 
 不知道自己的模型或中转是否支持时，请询问你所使用的 API 负责人或售卖方，明确确认是否支持 `tools / function calling（函数调用）`。拿不准时保持开启；只有对方明确说不支持，或带 `tools` 参数会报错时才关闭，退回文字兼容模式。不关闭也有自动降级，只是会多一次试探请求。
 
 ## 四、连不上？CORS 代理二选一
 
-「测试连接」报 `Failed to fetch`，基本都是服务器 CORS 没配好且你改不了它。SullyOS 仓库自带两个代理：
+「测试连接」报 `Failed to fetch`，基本都是服务器 CORS 没配好且你改不了它。蟑蟑机 仓库自带两个代理：
 
 | 方式 | 适合 | 步骤 |
 |------|------|------|
-| **本地代理** | 本地 MCP、或临时试用 | 在 SullyOS 仓库目录跑 `node scripts/mcp-proxy.mjs`，「代理 URL」填 `http://localhost:18061` |
-| **自部署 Cloudflare Worker** | 云端 MCP + 手机使用 | 把仓库 `worker/mcp-proxy/worker.js` 粘到自己 CF 账号（Dashboard → Workers → Create → 粘贴 → Deploy），「代理 URL」填 Worker 地址；**建议设 `PROXY_KEY`** 环境变量防白嫖，同时在 SullyOS「代理密钥」里填同一个值 |
+| **本地代理** | 本地 MCP、或临时试用 | 在 蟑蟑机 仓库目录跑 `node scripts/mcp-proxy.mjs`，「代理 URL」填 `http://localhost:18061` |
+| **自部署 Cloudflare Worker** | 云端 MCP + 手机使用 | 把仓库 `worker/mcp-proxy/worker.js` 粘到自己 CF 账号（Dashboard → Workers → Create → 粘贴 → Deploy），「代理 URL」填 Worker 地址；**建议设 `PROXY_KEY`** 环境变量防白嫖，同时在 蟑蟑机「代理密钥」里填同一个值 |
 
 代理只做透明转发 + 补 CORS 头，约定为 `<代理URL>?target=<服务器URL>`。刻意不提供公共代理：MCP 流量含你的 Token，不应经过项目方服务器。
 
@@ -111,8 +111,8 @@ Access-Control-Expose-Headers: Mcp-Session-Id
 ## 六、安全注意
 
 - **Token 与自定义请求头只存你本机**，但走代理时流量会经过你自己配的代理——所以代理必须是你自己部署的。
-- **无鉴权端点别裸奔公网**：穿透/上云后若服务器关了鉴权，任何拿到 URL 的人都能调你的工具（读写你的记忆）。至少用不易猜的域名并别外传；讲究的在前面挡一层反代校验 `Authorization` 头（SullyOS 填的 Bearer Token 会原样透传，正好用上）。
-- **有真实副作用的工具**（发布/下单/删除）：服务端正确提供 `destructiveHint` 时，SullyOS 会自动弹出确认窗；普通工具不额外询问。提示词不是权限系统，高危工具仍需谨慎接入。
+- **无鉴权端点别裸奔公网**：穿透/上云后若服务器关了鉴权，任何拿到 URL 的人都能调你的工具（读写你的记忆）。至少用不易猜的域名并别外传；讲究的在前面挡一层反代校验 `Authorization` 头（蟑蟑机 填的 Bearer Token 会原样透传，正好用上）。
+- **有真实副作用的工具**（发布/下单/删除）：服务端正确提供 `destructiveHint` 时，蟑蟑机 会自动弹出确认窗；普通工具不额外询问。提示词不是权限系统，高危工具仍需谨慎接入。
 - 通用服务器会被所有私聊和群聊共用；需要隔离时，把服务器绑定给指定角色或群聊（配置里的「适用聊天」）。
 
 ## 七、主动消息里也能用
@@ -128,7 +128,7 @@ Access-Control-Expose-Headers: Mcp-Session-Id
 - 服务器在设置里处于启用状态、且已「发现工具」。
 
 服务端明确标为 destructive（比如删除）的工具，默认不会进入主动消息的工具清单：
-在本机调用这类工具前 SullyOS 会弹窗问你，云端执行时没法弹窗。如果你愿意让角色在
+在本机调用这类工具前 蟑蟑机 会弹窗问你，云端执行时没法弹窗。如果你愿意让角色在
 云端直接调用，到 MCP 设置里打开「允许云端执行破坏性工具」。打开后，即时对话和定时
 主动消息里都能用，执行前不会再问你。本机聊天照旧先确认。
 

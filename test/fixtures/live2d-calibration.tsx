@@ -19,14 +19,14 @@ function CalibrationFixture() {
     void (async () => {
       const existing = await DB.getCharacter(fixtureId);
       if (existing?.videoAvatar?.format === 'live2d') setConfig(existing.videoAvatar);
-      else await DB.saveCharacter({ id: fixtureId, name: 'Sully', videoAvatar: createBuiltinSullyLive2DConfig() } as CharacterProfile);
+      else await DB.saveCharacter({ id: fixtureId, name: '阿蟑', videoAvatar: createBuiltinSullyLive2DConfig() } as CharacterProfile);
       setReady(true);
     })();
   }, []);
   if (!ready) return null;
   const apiConfig = { baseUrl: location.origin + '/fixture-api', apiKey: 'fixture', model: 'fixture' } as APIConfig;
   return <>
-    {open ? <Live2DActionSettings config={config} apiConfig={apiConfig} characterId="fixture" characterName="Sully" accentColor="#846ab8"
+    {open ? <Live2DActionSettings config={config} apiConfig={apiConfig} characterId="fixture" characterName="阿蟑" accentColor="#846ab8"
       onClose={() => setOpen(false)} onSave={async next => {
         if (persist) await DB.saveCharacter({ ...(await DB.getCharacter(fixtureId))!, videoAvatar: next });
         setConfig(next); setOpen(false);

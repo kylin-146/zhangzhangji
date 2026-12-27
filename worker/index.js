@@ -297,7 +297,7 @@ function corsHeaders(origin) {
     "Access-Control-Allow-Origin": origin || "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, xi-api-key, model, language, X-MiniMax-Region, X-MiniMax-API-Key, Depth, X-Brave-API-Key, X-Notion-API-Key, X-Feishu-Token, X-Xhs-Cookie, X-Xhs-Platform, X-Rnote-API-Key, X-Xhs-Experiment-Ack, X-Netease-Cookie, X-WebDAV-Method, X-WebDAV-Depth, X-WebDAV-Range, X-GitHub-Method, X-GitHub-Api-Version, X-CF-Method, Mcp-Session-Id, Accept, Range",
-    "Access-Control-Expose-Headers": "Mcp-Session-Id, X-Sully-Cache, X-Sully-Upstream",
+    "Access-Control-Expose-Headers": "Mcp-Session-Id, X-阿蟑-Cache, X-阿蟑-Upstream",
     "Access-Control-Max-Age": "86400",
   };
 }
@@ -2858,7 +2858,7 @@ export default {
         }, { status: 403, origin });
       }
       const cookie = request.headers.get('x-xhs-cookie') || body.cookie || (env && env.XHS_COOKIE) || '';
-      if (!cookie) return jsonResponse({ error: '未配置 cookie。请在 SullyOS 设置里粘贴小红书 cookie。' }, { status: 401, origin });
+      if (!cookie) return jsonResponse({ error: '未配置 cookie。请在 蟑蟑机 设置里粘贴小红书 cookie。' }, { status: 401, origin });
       if (!cookie.includes('a1=')) return jsonResponse({ error: 'cookie 缺少 a1 字段，请复制完整的小红书 cookie。' }, { status: 400, origin });
       try {
         const result = await XHSLite.handle(command, body, cookie, env, {
@@ -4591,7 +4591,7 @@ export default {
             status: cached.status,
             headers: {
               'Content-Type': 'application/json; charset=utf-8',
-              'X-Sully-Cache': 'HIT',
+              'X-阿蟑-Cache': 'HIT',
               ...corsHeaders(origin),
             }
           });
@@ -4630,8 +4630,8 @@ export default {
         status,
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
-          'X-Sully-Cache': 'MISS',
-          'X-Sully-Upstream': upstream,
+          'X-阿蟑-Cache': 'MISS',
+          'X-阿蟑-Upstream': upstream,
           ...corsHeaders(origin),
         }
       });

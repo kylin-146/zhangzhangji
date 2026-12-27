@@ -1,5 +1,5 @@
 /**
- * SullyOS MCP CORS 代理 — 部署到「你自己的」Cloudflare 账号
+ * 蟑蟑机 MCP CORS 代理 — 部署到「你自己的」Cloudflare 账号
  *
  * 作用：浏览器直连远程 MCP 服务器时经常被 CORS 拦住（读不到 Mcp-Session-Id
  * 响应头，MCP 握手直接失败）。这个 Worker 做透明转发并补上正确的 CORS 头。
@@ -8,13 +8,13 @@
  *   A. Cloudflare Dashboard → Workers → Create → 粘贴本文件 → Deploy
  *   B. 本目录下执行 `wrangler deploy`
  *
- * 用法：在 SullyOS 设置的 MCP 服务器「代理 URL」里填你的 Worker 地址，
+ * 用法：在 蟑蟑机 设置的 MCP 服务器「代理 URL」里填你的 Worker 地址，
  *      例如 https://mcp-proxy.<你的子域>.workers.dev
  *      前端会以 <代理URL>?target=<MCP服务器URL> 的形式转发请求。
  *
  * 可选加固（强烈建议，防止别人白嫖你的 Worker 流量）：
  *   在 Worker 的环境变量里设置 PROXY_KEY=<随机字符串>，
- *   然后在 SullyOS 设置的「代理密钥」里填同一个值。
+ *   然后在 蟑蟑机 设置的「代理密钥」里填同一个值。
  */
 
 const FORWARD_REQUEST_HEADERS = [

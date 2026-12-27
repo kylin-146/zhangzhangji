@@ -6,7 +6,7 @@ const character = (id: string, name: string, systemPrompt: string) => ({
     id, name, systemPrompt, avatar: '', description: '', memories: [], timeAwarenessEnabled: false,
 } as CharacterProfile);
 const a = character('a-id', '阿青', '我是安静的园丁，只聊花草');
-const b = character('b-id', 'Sully', '我是爱讲冷笑话的程序员');
+const b = character('b-id', '阿蟑', '我是爱讲冷笑话的程序员');
 const c = character('c-id', '阿白', '不应传入的第三人人设');
 const chars = [a, b, c];
 const handles = { 'a-id': [{ id: 'a', handle: '小花园', note: '主号' }], 'b-id': [{ id: 'b', handle: 'SullyDev', note: '技术号' }] };

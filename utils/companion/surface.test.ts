@@ -231,7 +231,7 @@ it('uses selected Doubao independently of browser recognition and stops listenin
   expect(stop).toHaveBeenCalledOnce(); expect(host.textContent).toContain('已暂停');
 });
 
-it('keeps one opted-in call through the Sully desktop and a hidden tab, then releases it on hangup', async () => {
+it('keeps one opted-in call through the阿蟑desktop and a hidden tab, then releases it on hangup', async () => {
   const stop = vi.fn(), answer = deferred<string>();
   const full = vi.fn((_payload: unknown, _signal: AbortSignal) => answer.promise);
   vi.mocked(startDoubaoListening).mockReturnValueOnce(stop);

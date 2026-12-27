@@ -2,7 +2,7 @@
 
 App Store Connect → 蟑蟑机 → TestFlight 里要填的内容，照抄即可。取舍与依据见 [`docs/ios-package.md`](../docs/ios-package.md)。
 
-App Store Connect 里的 App 名称是「Sully · 蟑蟑机」（商店名称全局唯一），手机主屏显示的仍是「蟑蟑机」。
+App Store Connect 里的 App 名称是「阿蟑· 蟑蟑机」（商店名称全局唯一），手机主屏显示的仍是「蟑蟑机」。
 
 ## 提交前
 
@@ -43,7 +43,7 @@ Age: the app is for adults (18+). On first launch, users must confirm they are 1
 How to review without an API key (Demo Mode):
 1. Complete the first-launch confirmation and close the notices.
 2. Open Settings > API 配置 (API Settings) > 对话 (Chat) and tap 开启 (Enable) on the 演示模式 (Demo Mode) row. A built-in demo model then answers on the device, with no network request.
-3. Open the Message app, choose the built-in character "Sully", type a message and tap Send. Then tap the lightning button at the top right of the chat to generate the character's reply. Sending only posts your message; the lightning button asks the character to reply.
+3. Open the Message app, choose the built-in character "阿蟑", type a message and tap Send. Then tap the lightning button at the top right of the chat to generate the character's reply. Sending only posts your message; the lightning button asks the character to reply.
 4. Demo Mode also works in 电话 (Call), 见面 (Date), 群聊 (Group Chat) and 小小窝 (Room). Demo replies are fixed sentences that explain how to connect a real model. Some other mini apps need a real model and will say so.
 5. To leave Demo Mode, tap 退出演示 (Exit Demo) on the same row.
 

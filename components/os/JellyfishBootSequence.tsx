@@ -100,7 +100,7 @@ const JellyfishBootSequence: React.FC<Props> = ({ dataReady, onDone, poster }) =
     >
       {showPoster ? <div className="sully-boot-poster-scene">
         <div className="sully-boot-poster-frame">
-          <img src={poster} alt="SullyOS 蟑蟑机·中秋，月亮上的猫与玉兔" className="sully-boot-poster" draggable={false}
+          <img src={poster} alt="蟑蟑机·中秋，月亮上的猫与玉兔" className="sully-boot-poster" draggable={false}
             onLoad={() => {
               startRef.current = typeof performance !== 'undefined' ? performance.now() : Date.now();
               setPosterLoaded(true);
@@ -125,7 +125,7 @@ const JellyfishBootSequence: React.FC<Props> = ({ dataReady, onDone, poster }) =
           <i className="sully-boot-planet planet-one" /><i className="sully-boot-planet planet-two" /><i className="sully-boot-planet planet-three" />
           <i className="sully-boot-spark spark-one" /><i className="sully-boot-spark spark-two" /><i className="sully-boot-spark spark-three" />
         </div>
-        <div className="sully-boot-wordmark">Sully<span>OS<i /></span><small>蟑蟑机</small></div>
+        <div className="sully-boot-wordmark">阿蟑<span>OS<i /></span><small>蟑蟑机</small></div>
         <div className="sully-boot-rule" aria-hidden="true" />
         <p className="sully-boot-greeting">欢迎回家</p>
       </div>}

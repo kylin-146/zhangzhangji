@@ -432,7 +432,7 @@ const AppManagerApp: React.FC = () => {
     try {
       const result = await shareOrDownloadBlob({
         blob: new Blob([CUSTOM_APP_DEV_GUIDE_DOWNLOAD], { type: 'text/markdown;charset=utf-8' }),
-        fileName: 'SullyOS-App开发文档.md',
+        fileName: '蟑蟑机-App开发文档.md',
         preferDownloadOnWeb: true,
       });
       trackCustomAppGuideDownload(result === 'cancelled' ? 'cancelled' : 'saved');

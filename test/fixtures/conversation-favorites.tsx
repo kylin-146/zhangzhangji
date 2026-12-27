@@ -16,11 +16,11 @@ function Preview() {
         <header className="p-5 font-bold">对话合并收藏 · 预览</header>
         <div className="flex-1 p-4 space-y-4">{messages.map(message => <label key={message.id} className="flex gap-3 items-start bg-white rounded-xl p-4">
             <input type="checkbox" checked={selected.has(message.id)} onChange={() => setSelected(previous => { const next = new Set(previous); next.has(message.id) ? next.delete(message.id) : next.add(message.id); return next; })} />
-            <span><b className="block text-xs mb-2">{message.role === 'user' ? '我' : 'Sully'}</b>{message.content}</span>
+            <span><b className="block text-xs mb-2">{message.role === 'user' ? '我' : '阿蟑'}</b>{message.content}</span>
         </label>)}</div>
         <ChatInputArea {...({ input: '', setInput: () => {}, selectionMode: true, showPanel: 'none', setShowPanel: () => {}, onSend: () => {}, isTyping: false,
             emojis: [], selectedCount: selected.size, onDeleteSelected: () => {}, onForwardSelected: () => {}, favoriteSelectedCount: selected.size,
-            onFavoriteSelected: async () => { await saveConversationContentFavorite(messages.filter(m => selected.has(m.id)), 'favorite-preview', 'Sully', '我'); setOpen(true); },
+            onFavoriteSelected: async () => { await saveConversationContentFavorite(messages.filter(m => selected.has(m.id)), 'favorite-preview', '阿蟑', '我'); setOpen(true); },
         } as any)} />
         {open && <FavoritesPortal onClose={() => setOpen(false)} />}
     </div>;

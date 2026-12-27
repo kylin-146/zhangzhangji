@@ -46,7 +46,7 @@ const CompanionLockChrome: React.FC<CompanionLockChromeProps> = ({
     .format(new Date())
     .replaceAll('/', '.');
   const time = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
-  const characterName = activeCharacter?.name || 'Sully';
+  const characterName = activeCharacter?.name || '阿蟑';
   const copy = LOCK_COPY[variant];
 
   return (

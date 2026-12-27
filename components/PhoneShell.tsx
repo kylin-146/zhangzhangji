@@ -325,7 +325,7 @@ const DisclaimerPopup: React.FC<{ onAccept: () => void }> = ({ onAccept }) => (
       {/* Header */}
       <div className="pt-7 pb-3 px-6 text-center">
         <h2 className="text-lg font-extrabold text-slate-800">使用与授权说明</h2>
-        <p className="text-[11px] text-slate-400 mt-1">SullyOS · 蟑蟑机</p>
+        <p className="text-[11px] text-slate-400 mt-1">蟑蟑机</p>
       </div>
 
       {/* Content */}
@@ -333,7 +333,7 @@ const DisclaimerPopup: React.FC<{ onAccept: () => void }> = ({ onAccept }) => (
         <p className="text-[13px] text-slate-600 leading-relaxed">
           本项目「蟑蟑机」是一个<strong className="text-slate-800">源码可见、免费使用</strong>的项目。欢迎二改，源码许可不包含官方服务的访问权限。
         </p>
-        <p className="text-[13px] text-slate-600 leading-relaxed">二改权限通过官方 DC 社区授予，社区不定期开放。社区成员的二改可以自用，也可以分享给别人用：请署名原作（SullyOS）、不作商业用途、换成自己部署的后端，不冒充官方。未经另行许可，不得分发官方原版或以原版打包的整合包。</p>
+        <p className="text-[13px] text-slate-600 leading-relaxed">二改权限通过官方 DC 社区授予，社区不定期开放。社区成员的二改可以自用，也可以分享给别人用：请署名原作（蟑蟑机）、不作商业用途、换成自己部署的后端，不冒充官方。未经另行许可，不得分发官方原版或以原版打包的整合包。</p>
         <p className="text-[13px] text-slate-600 leading-relaxed">官方服务受后端容量限制，请勿向社区外转发访问入口、邀请信息或下载资源，也请勿自行组织对外推广。二改不包含共享官方后端资源。</p>
         <p className="text-[13px] text-slate-600 leading-relaxed">完整规则以随版本提供的源码许可、二改指南与社区授权说明为准；旧版本既有许可及第三方许可分别适用。</p>
         <ul className="text-[12px] text-slate-500 leading-relaxed space-y-1.5 list-none">
@@ -877,7 +877,7 @@ const PhoneShell: React.FC = () => {
     trackEvent('点立即备份');
   };
 
-  // Web browsers normally interpret an edge-swipe/back shortcut as leaving SullyOS.
+  // Web browsers normally interpret an edge-swipe/back shortcut as leaving 蟑蟑机.
   // While an app is open, keep one same-page history entry and translate that pop
   // into the same layered back action used by the native Android button. Nested
   // views may push their own entries above this one; landing back on our guard must

@@ -93,7 +93,7 @@ describe('dual avatar frame wardrobe & outfit workflow', () => {
         await writeDecorationOrigin(idRole, {kind: 'imported', credit: '作者甲', allowRemix: false, allowRedistribute: false});
         await writeDecorationOrigin(idUser, {kind: 'self'});
 
-        let currentChar: any = {id: 'sully', name: 'Sully', avatar: '', chromeCustomCss: ''};
+        let currentChar: any = {id: 'sully', name: '阿蟑', avatar: '', chromeCustomCss: ''};
         const host = document.createElement('div');
         document.body.append(host);
         const root = createRoot(host);
@@ -141,7 +141,7 @@ describe('dual avatar frame wardrobe & outfit workflow', () => {
             await writeDecorationOrigin('src-user', {kind: 'self'});
 
             await act(async () => root.render(React.createElement(DecorationDraftEditor, {
-                preset: {format: 'sullyos-chat-decoration', version: 1, name: 'Sully的搭配', parts: {css: ''}},
+                preset: {format: 'sullyos-chat-decoration', version: 1, name: '阿蟑的搭配', parts: {css: ''}},
                 origin: {kind: 'self'},
                 theme: {} as any,
                 sources,

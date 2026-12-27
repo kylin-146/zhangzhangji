@@ -29,7 +29,7 @@ window.fetch=async(input,init)=>{
 const catalog=await fetch('/room3d/catalog.json').then(r=>r.json());
 const qa=new URLSearchParams(location.search).has('qa'),key='home-life-preview-v1';
 function read(){try{return JSON.parse(sessionStorage.getItem(key)||'{}');}catch{return {};}}
-const base={id:'qa-home-life-v1',name:'Sully',systemPrompt:'自然温柔地说话。',scheduleFeatureEnabled:true,customTimezoneEnabled:true,customTimezone:'Asia/Shanghai',chibiStudio:{home3D:{state:testCharacter.state,hair:{layers:{},extras:[],bodyShape:'blank'}}}} as any;
+const base={id:'qa-home-life-v1',name:'阿蟑',systemPrompt:'自然温柔地说话。',scheduleFeatureEnabled:true,customTimezoneEnabled:true,customTimezone:'Asia/Shanghai',chibiStudio:{home3D:{state:testCharacter.state,hair:{layers:{},extras:[],bodyShape:'blank'}}}} as any;
 function App(){const [saved,setSaved]=useState(read),[editor,setEditor]=useState<any>(),[epoch,setEpoch]=useState(0),[report,setReport]=useState('');
  const update=(patch:any)=>setSaved((prev:any)=>{const next={...prev,...patch};sessionStorage.setItem(key,JSON.stringify(next));return next;});
  const char={...base,homeDefinition:saved.definition,home3D:saved.home};

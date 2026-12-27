@@ -76,7 +76,7 @@ describe('independent vision API', () => {
     const { apiMessages } = ChatPrompts.buildMessageHistory(
       [described],
       10,
-      { id: 'char-1', name: 'Sully' } as CharacterProfile,
+      { id: 'char-1', name: '阿蟑' } as CharacterProfile,
       { name: 'User' } as UserProfile,
       [],
       undefined,
@@ -97,7 +97,7 @@ describe('independent vision API', () => {
     const { apiMessages } = ChatPrompts.buildMessageHistory(
       [described],
       10,
-      { id: 'char-1', name: 'Sully' } as CharacterProfile,
+      { id: 'char-1', name: '阿蟑' } as CharacterProfile,
       { name: 'User' } as UserProfile,
       [],
     );

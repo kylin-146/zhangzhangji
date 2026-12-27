@@ -52,7 +52,7 @@ try {
     for (const [label, style] of [['留白相纸', 'paper'], ['全幅海报', 'poster'], ['横版名片', 'business']]) {
         await open();
         await page.getByRole('button', { name: label, exact: true }).click();
-        await page.getByLabel('作者名', { exact: true }).fill('Sully 创作室');
+        await page.getByLabel('作者名', { exact: true }).fill('阿蟑创作室');
         await page.getByLabel('使用限制', { exact: true }).fill('仅限自用 · 禁止商用 · 转载请署名');
         await page.getByLabel('上传分享预览图').setInputFiles('public/room-templates/forest-cottage/preview.png');
         await page.getByRole('button', { name: '更换预览图', exact: true }).waitFor();
@@ -69,7 +69,7 @@ try {
             canvas.getContext('2d').drawImage(bitmap, 0, 0);
             return { metadata, data: JSON.parse(new TextDecoder().decode(payload)), width: bitmap.width, height: bitmap.height, pixels: canvas.toDataURL() };
         }, readFileSync(`${out}/${style}.png`).toString('base64'));
-        assert.equal(check.metadata.style, style); assert.equal(check.metadata.author, 'Sully 创作室');
+        assert.equal(check.metadata.style, style); assert.equal(check.metadata.author, '阿蟑创作室');
         assert.equal(check.pixels, previewPixels);
         assert.equal(check.data.systemPrompt, '你是月光来信。中文 🌙');
         assert.deepEqual([check.width, check.height], style === 'business' ? [1440, 960] : [1080, 1440]);
@@ -121,7 +121,7 @@ try {
     await download('导出 PNG 分享图', `${out}/long-copy.png`);
     // A common phone viewport; sheet dismissal with Escape must keep the editor open.
     await page.setViewportSize({ width: 390, height: 844 }); await open(); await mobileSettings();
-    await page.getByLabel('作者名', { exact: true }).fill('Sully 创作室');
+    await page.getByLabel('作者名', { exact: true }).fill('阿蟑创作室');
     await page.getByLabel('使用限制', { exact: true }).fill('仅限自用 · 禁止商用 · 转载请署名');
     await assertSimultaneousPreview(); await page.screenshot({ animations: 'disabled', path: `${out}/mobile-390-text.png` });
     await page.keyboard.press('Escape');

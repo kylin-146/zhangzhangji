@@ -10,7 +10,7 @@ const SubtitleContext = createContext<{ target: ShadowRoot; register: RegisterSu
 // Font faces live in the document (not the shadow root, for WebKit compatibility).
 // Only subtitle mode mounts this rule; the font ships locally and is cached with the app.
 const subtitleFontCss = `@font-face {
-    font-family: "Sully Subtitle Rounded"; src: url("${subtitleFontUrl}") format("woff2");
+    font-family: "阿蟑Subtitle Rounded"; src: url("${subtitleFontUrl}") format("woff2");
     font-style: normal; font-weight: 700; font-display: swap;
 }`;
 
@@ -20,7 +20,7 @@ const subtitleCss = `
 :host { all: initial !important; display: block !important; position: relative !important; height: 0 !important;
     width: 100% !important; overflow: visible !important; pointer-events: none !important; z-index: 20 !important; }
 .subtitle { position: absolute; display: block; box-sizing: border-box; margin: 0; padding: 0 0 4px;
-    color: white; font-family: "Sully Subtitle Rounded", ui-rounded, "PingFang SC", "Microsoft YaHei", sans-serif; font-weight: 700; font-size: 16px;
+    color: white; font-family: "阿蟑Subtitle Rounded", ui-rounded, "PingFang SC", "Microsoft YaHei", sans-serif; font-weight: 700; font-size: 16px;
     line-height: 1.35; letter-spacing: 0; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere;
     -webkit-text-stroke: 3px #111; paint-order: stroke fill;
     text-shadow: 0 1px 1px #111; pointer-events: none; }

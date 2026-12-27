@@ -128,7 +128,7 @@ export async function checkLicense(endpoint: string, credential: LicenseCredenti
 }
 
 export function licenseDeviceName(): string {
-    if (typeof navigator === 'undefined') return 'SullyOS';
+    if (typeof navigator === 'undefined') return '蟑蟑机';
     const platform = (navigator as any).userAgentData?.platform || navigator.platform || 'Web';
     return `蟑蟑机 · ${String(platform).slice(0, 80)}`;
 }

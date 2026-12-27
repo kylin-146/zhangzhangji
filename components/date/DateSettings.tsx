@@ -75,8 +75,8 @@ const LeaveReminderSection: React.FC<{ char: CharacterProfile }> = ({ char }) =>
                         {cloud !== null && (
                             <p className="text-[11px] text-slate-400 leading-relaxed">
                                 {cloud
-                                    ? `${char.name} 开着主动消息 2.0：切出 SullyOS 也会推送给你，不受主动频率里的上限拦。`
-                                    : `只在 SullyOS 开着时提醒，切出 SullyOS 或锁屏就不发了。开启主动消息 2.0 后切出去也能收到。`}
+                                    ? `${char.name} 开着主动消息 2.0：切出 蟑蟑机 也会推送给你，不受主动频率里的上限拦。`
+                                    : `只在 蟑蟑机 开着时提醒，切出 蟑蟑机 或锁屏就不发了。开启主动消息 2.0 后切出去也能收到。`}
                             </p>
                         )}
                     </>
