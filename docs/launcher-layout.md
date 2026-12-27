@@ -1,6 +1,10 @@
 # 默认桌面布局
 
-默认皮肤和动森皮肤的主屏（`apps/Launcher.tsx`）是一张按页排列的坐标网格。App 图标和桌面组件各占一块格子，用户长按进入整理模式后可以把它们拖到任意页的任意空位。布局模型全部是纯函数，放在 `utils/launcherLayout.ts`，测试在 `utils/launcherLayout.test.ts`。
+初装默认的 iOS 晴空皮肤、纸感皮肤和动森皮肤的主屏（`apps/Launcher.tsx`）是一张按页排列的坐标网格。App 图标和桌面组件各占一块格子，用户长按进入整理模式后可以把它们拖到任意页的任意空位。布局模型全部是纯函数，放在 `utils/launcherLayout.ts`，测试在 `utils/launcherLayout.test.ts`。
+
+初始外观由 `utils/iosTheme.ts` 的 `IOS_APPEARANCE` 定义：蓝紫粉渐变壁纸、白色文字、系统蓝强调色、iOS 聊天气泡/输入栏，以及 iOS 经典网格主屏（带小组件与 Dock）。以前没有显式选过皮肤、且壁纸和配色仍是旧纸感出厂值的存档，会在启动时迁到 iOS；改过壁纸/配色的旧存档保留原皮肤，纸感可在外观里重新选择。
+
+应用图标默认跟随皮肤：`skin='ios'` 用彩色渐变圆角图标，其他皮肤用原来图标。`OSTheme.launcherIconStyles` 可逐 App 存 `ios` / `original` 覆盖（与对应皮肤默认相同的项会删掉），因此一套桌面可以任意混搭；`customIcons` 的上传图片仍拥有最高优先级。内存里用 `utils/launcherIconStyles.ts` 的 `launcherIconStyleFor` / `setLauncherIconStyle`，界面在外观 → 应用图标。
 
 改桌面的排布逻辑、存储字段、DOM 结构之前，先读这份。组件本身（有哪些、实例和设置怎么存、取数、模板组件、组件样式）见 [`launcher-widgets.md`](./launcher-widgets.md)。
 

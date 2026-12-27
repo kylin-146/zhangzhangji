@@ -19,6 +19,8 @@ interface AppIconProps {
   contentColorOverride?: string;
   /** 自定义 App 的包图标（可能是空串）。传了就不用内置图标，没有可用的图时显示名字首字。 */
   customAppIcon?: string;
+  /** 给只有图标、没有可见文字的入口提供的无障碍名称。 */
+  ariaLabel?: string;
 }
 
 // 动森（NookPhone）风格瓦片配色 —— 直接用 animal-island-ui 的应用色板（精确 hex）。
@@ -29,11 +31,23 @@ const NOOK_TILE_COLORS: Record<string, string> = {
   cyan: '#82D5BB', blue: '#889DF0', slate: '#9A835A',
 };
 
+// iOS 图标用饱满的彩色渐变底；按 App 配置里的颜色名取色，没登记的沿用系统灰。
+const IOS_ICON_GRADIENTS: Record<string, readonly [string, string]> = {
+  indigo: ['#6f7bff', '#3d46c9'], violet: ['#b17bff', '#7645d8'], purple: ['#d171f2', '#8a42c7'],
+  fuchsia: ['#ff64b4', '#c83378'], pink: ['#ff7da1', '#db416e'], rose: ['#ff6c7d', '#cb3f59'],
+  red: ['#ff6961', '#d63838'], orange: ['#ffb34d', '#e67615'], amber: ['#ffd54f', '#e59b00'],
+  yellow: ['#ffe45c', '#d4aa00'], lime: ['#b8e85b', '#6ea51f'], green: ['#68df79', '#26a64b'],
+  emerald: ['#51deb2', '#0ca17b'], cyan: ['#63dff2', '#079cbd'], sky: ['#6bc6ff', '#2589d9'],
+  blue: ['#5ab1ff', '#1769e0'], slate: ['#a7afbd', '#697386'],
+};
+
 export function iconAppearance(theme: OSTheme, reducedBlur: boolean) {
   const isNook = theme.skin === 'animalcrossing';
   return {
     isNook,
-    isPaperDesktop: !isNook && theme.skin !== 'mobilegame' && theme.skin !== 'tamagotchi' && isPaperWallpaper(theme.wallpaper),
+    isIOS: theme.skin === 'ios',
+    isPaperDesktop: !isNook && theme.skin !== 'ios' && theme.skin !== 'mobilegame' && theme.skin !== 'tamagotchi' && isPaperWallpaper(theme.wallpaper),
+    iconStyles: theme.launcherIconStyles,
     contentColor: isNook ? '#725d42' : (theme.contentColor || '#ffffff'),
     preserveCustomIconOutlines: theme.preserveCustomIconOutlines === true,
     reducedBlur,
@@ -48,15 +62,17 @@ export type IconAppearance = ReturnType<typeof iconAppearance>;
  */
 export function AppIconLabel({ name, appearance, size = 'md', contentColor, className = '' }: {
   name: string;
-  appearance: Pick<IconAppearance, 'isNook' | 'isPaperDesktop'>;
+  appearance: Pick<IconAppearance, 'isNook' | 'isPaperDesktop' | 'isIOS'>;
   size?: 'sm' | 'md' | 'lg';
   contentColor: string;
   className?: string;
 }) {
   const text = appearance.isNook
     ? `${size === 'sm' ? 'text-[9px] tracking-wide' : 'text-[10.5px] tracking-wide'} font-bold`
-    : `${size === 'sm' ? 'text-[8.5px]' : 'text-[10px]'} ${appearance.isPaperDesktop ? 'tracking-[0.08em] font-semibold opacity-75' : 'tracking-widest font-bold uppercase opacity-80 text-shadow-md'} transition-opacity`;
-  return <span className={`${text} max-w-full truncate ${className}`} style={{ color: contentColor }}>{name}</span>;
+    : appearance.isIOS
+      ? `${size === 'sm' ? 'text-[9px]' : 'text-[11px]'} font-medium tracking-[0.01em]`
+      : `${size === 'sm' ? 'text-[8.5px]' : 'text-[10px]'} ${appearance.isPaperDesktop ? 'tracking-[0.08em] font-semibold opacity-75' : 'tracking-widest font-bold uppercase opacity-80 text-shadow-md'} transition-opacity`;
+  return <span className={`${text} max-w-full truncate ${className}`} style={{ color: contentColor, ...(appearance.isIOS ? { textShadow: '0 1px 3px rgba(8,18,50,.55)' } : {}) }}>{name}</span>;
 }
 
 /** 图标方块的边长，和桌面上 App 组件下面名字的位置同一个来源（utils/appIconMetrics.ts）。 */
@@ -64,7 +80,7 @@ const iconBoxStyle = (size: 'sm' | 'md' | 'lg'): React.CSSProperties => ({ width
 const ICON_BUTTON_STYLE: React.CSSProperties = { WebkitTapHighlightColor: 'transparent', gap: `${APP_ICON_LABEL_GAP_REM}rem` };
 
 // 网格和底栏由桌面统一读外观。图标本身不订阅整个 OS，消息、时钟等变化就不会唤醒每个图标。
-export const AppIconView = React.memo(({ app, onClick, size = 'md', hideLabel = false, variant = 'default', contentColorOverride, customAppIcon, customIcon, appearance, inactive }: AppIconProps & {
+export const AppIconView = React.memo(({ app, onClick, size = 'md', hideLabel = false, variant = 'default', contentColorOverride, customAppIcon, customIcon, appearance, inactive, ariaLabel }: AppIconProps & {
   customIcon?: string;
   appearance: IconAppearance;
   inactive?: boolean;
@@ -78,6 +94,8 @@ export const AppIconView = React.memo(({ app, onClick, size = 'md', hideLabel = 
     ? <span className="w-full h-full flex items-center justify-center text-[1.5rem] font-bold leading-none">{customAppInitial(app.name)}</span>
     : null;
   const preserveCustomOutline = !!customIconUrl && appearance.preserveCustomIconOutlines;
+  const iosIcon = !preserveCustomOutline && (appearance.iconStyles?.[app.id] ?? (appearance.isIOS ? 'ios' : 'original')) === 'ios';
+  const iosGradient = IOS_ICON_GRADIENTS[app.color] || IOS_ICON_GRADIENTS.slate;
   // 动森皮肤下标签用深棕色，其余优先采用宿主皮肤传入的 contentColorOverride，其次沿用主题 contentColor。
   const contentColor = contentColorOverride ?? appearance.contentColor;
 
@@ -122,6 +140,7 @@ export const AppIconView = React.memo(({ app, onClick, size = 'md', hideLabel = 
 
   return (
     <button
+      aria-label={ariaLabel}
       onClick={handleClick}
       onPointerDown={handlePointerDown}
       className="flex flex-col items-center group relative active:scale-95 transition-transform duration-200"
@@ -129,7 +148,9 @@ export const AppIconView = React.memo(({ app, onClick, size = 'md', hideLabel = 
     >
       {/* #409 的“保留透明图标原轮廓”改为可选；默认继续使用原来的系统圆角底框。 */}
       <div
-        className={`relative flex items-center justify-center ${preserveCustomOutline ? '' : isPaperDesktop ? `
+        className={`relative flex items-center justify-center ${preserveCustomOutline ? '' : iosIcon ? `
+          overflow-hidden transition-transform duration-200 group-hover:-translate-y-0.5
+        ` : isPaperDesktop ? `
           rounded-[1.1rem] border
           transition-[transform,background-color,box-shadow] duration-200
           group-hover:-translate-y-0.5
@@ -139,7 +160,12 @@ export const AppIconView = React.memo(({ app, onClick, size = 'md', hideLabel = 
         shadow-[0_4px_12px_rgba(0,0,0,0.16)]
         group-hover:bg-white/50 group-hover:border-white/50
       `}`}
-        style={!preserveCustomOutline && isPaperDesktop ? {
+        style={!preserveCustomOutline && iosIcon ? {
+          ...iconBoxStyle(size),
+          background: `linear-gradient(145deg, ${iosGradient[0]} 0%, ${iosGradient[1]} 100%)`,
+          borderRadius: '22.5%',
+          boxShadow: '0 7px 16px rgba(10,20,60,.24), inset 0 1px 0 rgba(255,255,255,.22)',
+        } : !preserveCustomOutline && isPaperDesktop ? {
           ...iconBoxStyle(size),
           background: 'rgba(224,221,215,0.42)',
           borderColor: 'rgba(91,72,51,0.075)',
@@ -159,12 +185,14 @@ export const AppIconView = React.memo(({ app, onClick, size = 'md', hideLabel = 
             />
         ) : (
             <div 
-                className={isPaperDesktop
+                className={iosIcon
+                  ? 'relative w-[53%] h-[53%] opacity-100 drop-shadow-[0_1px_1px_rgba(0,0,0,0.18)]'
+                  : isPaperDesktop
                   ? 'w-[47%] h-[47%] opacity-80'
                   : reducedBlur
                     ? 'w-[50%] h-[50%] opacity-90'
                     : 'w-[50%] h-[50%] drop-shadow-[0_2px_5px_rgba(0,0,0,0.3)] opacity-90'}
-                style={{ color: contentColor }}
+                style={{ color: iosIcon ? '#ffffff' : contentColor }}
             >
                  {initial ?? <IconComponent className="w-full h-full" />}
             </div>

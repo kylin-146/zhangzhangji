@@ -2,6 +2,9 @@ import { resolveTimeContractTheme, TIME_CONTRACT_THEMES } from '../utils/timeCon
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useOS, DEFAULT_WALLPAPER, DEFAULT_PAPER_APPEARANCE, NOSTALGIA_APPEARANCE } from '../context/OSContext';
+import { IOS_APPEARANCE, IOS_WALLPAPER } from '../utils/iosTheme';
+import { defaultLauncherIconStyle, launcherIconStyleFor, setLauncherIconStyle, type LauncherIconStyle } from '../utils/launcherIconStyles';
+import { AppIconView, iconAppearance } from '../components/os/AppIcon';
 import { AppID, OSTheme, DesktopDecoration, AppearancePreset, Toast } from '../types';
 import { INSTALLED_APPS, Icons } from '../constants';
 import { processImage, processImageToBlob } from '../utils/file';
@@ -34,11 +37,6 @@ import { useConfirmDialog } from '../hooks/useConfirmDialog';
 import Switch from '../components/os/Switch';
 import { getReducedBlurPreference, setReducedBlurPreference, useReducedBlur } from '../utils/blurPolicy';
 import DeviceAppearanceSection from '../components/appearance/DeviceAppearanceSection';
-
-const CustomIconImage: React.FC<{ value: string; alt: string; preserveOutline?: boolean }> = ({ value, alt, preserveOutline = false }) => {
-    const url = useBlobRefUrl(value);
-    return url ? <img src={url} className={`w-full h-full ${preserveOutline ? 'object-contain' : 'object-cover rounded-2xl'}`} alt={alt} /> : null;
-};
 
 const CompanionPortraitPreview: React.FC<{ value?: string; alt: string }> = ({ value, alt }) => {
     const url = useBlobRefUrl(value);
@@ -150,6 +148,13 @@ type DesktopSkinOption = { id: string; name: string; desc: string; swatch: strin
 
 const DESKTOP_SKINS: DesktopSkinOption[] = [
   {
+    id: 'ios',
+    name: 'iOS 晴空',
+    desc: '初始风格 · 彩色圆角图标 · 磨砂小组件与 Dock',
+    swatch: IOS_WALLPAPER,
+    config: { ...IOS_APPEARANCE },
+  },
+  {
     id: 'homely',
     name: '居家',
     desc: '小屋日常同步 · 面对面聊天 · 家园蟑蟑机',
@@ -224,8 +229,8 @@ const DESKTOP_SKINS: DesktopSkinOption[] = [
   },
   {
     id: 'default',
-    name: '默认风格',
-    desc: '暖米白纸感桌面 · 低对比柔和配色',
+    name: '纸感桌面',
+    desc: '暖米白纸感 · 低调柔和线框图标',
     swatch: DEFAULT_WALLPAPER,
     config: {
       skin: 'default',
@@ -519,6 +524,7 @@ const Appearance: React.FC = () => {
   const [reducedBlurOn, setReducedBlurOn] = useState(getReducedBlurPreference);
   // 开关关着、减弱样式却已生效 = 浏览器或系统设置自动关掉了模糊，这时开关不改变画面。
   const reducedBlurAuto = useReducedBlur() && !reducedBlurOn;
+  const previewIconAppearance = iconAppearance(theme, reducedBlurAuto);
   // 设置「使用情况」页里存储用量面板的「管理」会带 entryId: 'fonts' 打开外观：落在系统主题页并滚到全局字体。
   useAppShortcut(ShortcutAppID.Appearance, intent => {
       if (intent.entryId === 'fonts') { setActiveTab('theme'); setFontMode('local'); setFontEntry('storage'); setScrollToFonts(true); return; }
@@ -915,6 +921,15 @@ const Appearance: React.FC = () => {
       } catch (e: any) {
           addToast(e.message, 'error');
       }
+  };
+
+  const applyAllIconStyles = (style: LauncherIconStyle) => {
+      const next = { ...(theme.launcherIconStyles || {}) };
+      for (const app of INSTALLED_APPS) {
+          if (style === defaultLauncherIconStyle(theme)) delete next[app.id];
+          else next[app.id] = style;
+      }
+      void updateTheme({ launcherIconStyles: Object.keys(next).length ? next : undefined });
   };
 
   return (
@@ -1347,7 +1362,8 @@ const Appearance: React.FC = () => {
                         className="aspect-[9/16] w-1/2 mx-auto bg-slate-100 rounded-2xl overflow-hidden relative shadow-inner mb-4 group cursor-pointer"
                         onClick={() => wallpaperInputRef.current?.click()}
                         onLongPress={async () => {
-                            if (theme.wallpaper === DEFAULT_WALLPAPER) {
+                            const skinDefaultWallpaper = theme.skin === 'ios' ? IOS_WALLPAPER : DEFAULT_WALLPAPER;
+                            if (theme.wallpaper === skinDefaultWallpaper) {
                                 addToast('当前已是默认壁纸', 'info');
                                 return;
                             }
@@ -1358,7 +1374,7 @@ const Appearance: React.FC = () => {
                                 variant: 'warning',
                             });
                             if (!ok) return;
-                            await updateTheme({ wallpaper: DEFAULT_WALLPAPER });
+                            await updateTheme({ wallpaper: skinDefaultWallpaper });
                             addToast('已恢复默认壁纸', 'success');
                         }}
                     >
@@ -1760,10 +1776,63 @@ const Appearance: React.FC = () => {
             <div className="space-y-5">
               <AppIconEditor />
               <section className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
+                <h2 className="text-sm font-medium text-slate-700">图标混搭</h2>
+                <p className="mt-1 text-[10px] leading-relaxed text-slate-400">每款 App 单独选择：iOS 彩色圆角、原版线框，或点图标上传自己的图片。不同风格可以自由混用，自定义图片优先。</p>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => applyAllIconStyles('ios')} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600 active:scale-95">全部 iOS 图标</button>
+                  <button type="button" onClick={() => applyAllIconStyles('original')} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600 active:scale-95">全部原版图标</button>
+                </div>
+                <div className="mt-4 grid grid-cols-3 gap-x-2 gap-y-4">
+                  {INSTALLED_APPS.map(app => {
+                    const customUrl = customIcons[app.id];
+                    const selectedStyle = launcherIconStyleFor(theme, app.id);
+                    return (
+                      <div key={app.id} className="flex min-w-0 flex-col items-center gap-1.5" data-icon-style-app={app.id}>
+                        <div className="relative">
+                          <AppIconView
+                            app={app}
+                            onClick={() => { setSelectedAppId(app.id); iconInputRef.current?.click(); }}
+                            size="md"
+                            hideLabel
+                            appearance={previewIconAppearance}
+                            customIcon={customUrl}
+                            ariaLabel={`更换「${app.name}」图标图片`}
+                          />
+                          <span aria-hidden="true" className="pointer-events-none absolute -right-1 -bottom-1 grid h-5 w-5 place-items-center rounded-full border border-slate-200 bg-white text-[10px] text-slate-500 shadow-sm">＋</span>
+                        </div>
+                        <span className="max-w-full truncate text-[10px] font-medium text-slate-500">{app.name}</span>
+                        {customUrl ? (
+                          <button type="button" onClick={async () => {
+                            const ok = await requestConfirm({
+                              title: `重置「${app.name}」图标？`,
+                              message: '将清除自定义图标，恢复为当前选择的图标风格。',
+                              confirmText: '确认重置',
+                              variant: 'warning',
+                            });
+                            if (ok) await setCustomIcon(app.id, undefined);
+                          }} className="text-[10px] text-red-400">自定义 · 重置</button>
+                        ) : (
+                          <div role="group" aria-label={`${app.name}的图标风格`} className="grid grid-cols-2 gap-0.5 rounded-lg bg-slate-100 p-0.5 text-[9px]">
+                            {([['ios', 'iOS'], ['original', '原版']] as const).map(([style, label]) => (
+                              <button key={style} type="button" aria-pressed={selectedStyle === style}
+                                onClick={() => updateTheme({ launcherIconStyles: setLauncherIconStyle(theme, app.id, style) })}
+                                className={`rounded-md px-1.5 py-1 transition-colors ${selectedStyle === style ? 'bg-white font-bold text-primary shadow-sm' : 'text-slate-400'}`}>
+                                {label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                  <input type="file" ref={iconInputRef} className="hidden" accept="image/*" onChange={(e) => e.target.files?.[0] && handleIconUpload(e.target.files[0])} />
+                </div>
+              </section>
+              <section className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-slate-700">保留透明图标原轮廓</div>
-                    <div className="text-[10px] text-slate-400 mt-0.5 leading-snug">开启后按图片原轮廓完整显示，不套系统圆角底框；默认关闭。</div>
+                    <div className="text-[10px] text-slate-400 mt-0.5 leading-snug">只作用于上传的透明图片：保留原轮廓，不套 iOS 圆角底框。默认关闭。</div>
                   </div>
                   <Switch
                     checked={!!theme.preserveCustomIconOutlines}
@@ -1772,45 +1841,6 @@ const Appearance: React.FC = () => {
                   />
                 </div>
               </section>
-              <div className="grid grid-cols-3 gap-4">
-                {INSTALLED_APPS.map(app => {
-                    const Icon = Icons[app.icon];
-                    const customUrl = customIcons[app.id];
-                    const preserveOutline = !!customUrl && theme.preserveCustomIconOutlines === true;
-                    return (
-                        <div key={app.id} className="flex flex-col items-center gap-2">
-                              <div
-                                className={`w-16 h-16 relative group cursor-pointer ${preserveOutline ? '' : 'rounded-2xl shadow-sm bg-slate-200 overflow-hidden'}`}
-                                onClick={() => { setSelectedAppId(app.id); iconInputRef.current?.click(); }}
-                              >
-                                  {customUrl ? (
-                                     <CustomIconImage value={customUrl} alt={`${app.name} 自定义图标`} preserveOutline={preserveOutline} />
-                                  ) : (
-                                     <div className={`w-full h-full ${app.color} flex items-center justify-center text-white`}>
-                                         <Icon className="w-8 h-8" />
-                                     </div>
-                                 )}
-                                 <div className="absolute inset-0 rounded-2xl bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6 text-white"><path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" /></svg>
-                                 </div>
-                             </div>
-                             <span className="text-[10px] text-slate-500 font-medium">{app.name}</span>
-                             {customUrl && (
-                                 <button onClick={async () => {
-                                     const ok = await requestConfirm({
-                                         title: `重置「${app.name}」图标？`,
-                                         message: '将清除自定义图标，恢复为系统默认图标。',
-                                         confirmText: '确认重置',
-                                         variant: 'warning',
-                                     });
-                                     if (ok) await setCustomIcon(app.id, undefined);
-                                 }} className="text-[10px] text-red-400">重置</button>
-                             )}
-                        </div>
-                    );
-                })}
-                <input type="file" ref={iconInputRef} className="hidden" accept="image/*" onChange={(e) => e.target.files?.[0] && handleIconUpload(e.target.files[0])} />
-              </div>
             </div>
         ) : activeTab === 'presets' ? (
             <PresetManager

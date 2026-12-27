@@ -26,7 +26,8 @@ import React, { useEffect, useState, useRef, useMemo, lazy, Suspense } from 'rea
 import {createPortal} from 'react-dom';
 import {DecorationTrialContext, type ChatDecorationTrial} from '../chat/ChatDecorationTrial';
 import { AppID, type CharacterProfile, type AppearancePreset } from '../../types';
-import { useOS, DEFAULT_PAPER_APPEARANCE, DEFAULT_WALLPAPER } from '../../context/OSContext';
+import { useOS } from '../../context/OSContext';
+import { IOS_APPEARANCE } from '../../utils/iosTheme';
 import { resetChatDecoration } from '../../utils/decorationReset';
 import { DB } from '../../utils/db';
 import { validateDecoration, type DecorationPart, type DecorationPreset } from '../../utils/chatDecoration';
@@ -140,7 +141,7 @@ export default function BeautyShareChannel({ presets, onExport, onImport, onBusy
       else if (category === 'schedule') await updateTheme({ scheduleCardAppearance: { preset: 'original', customCss: '' } });
       else if (category === 'journal') await updateTheme({ journalAppearance: { preset: 'original', customCss: '' } });
       else if (category === 'appearance') {
-        await updateTheme({ ...DEFAULT_PAPER_APPEARANCE, wallpaper: DEFAULT_WALLPAPER, skin: 'default', darkMode: false, launcherWidgets: {}, desktopDecorations: [], customFont: '', preserveCustomIconOutlines: false, nowPlayingWidgetLight: true });
+        await updateTheme({ ...IOS_APPEARANCE, launcherWidgets: {}, desktopDecorations: [], customFont: '', preserveCustomIconOutlines: false, launcherIconStyles: undefined });
         for (const id of Object.keys(customIcons)) await setCustomIcon(id, undefined);
       } else if (targetCharacter) {
         const activeBubble = [...customThemes, ...Object.values(PRESET_THEMES)].find(item => item.id === (targetCharacter.bubbleStyle || theme.chatDefaultBubbleStyle || 'default')) || PRESET_THEMES.default;

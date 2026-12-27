@@ -75,6 +75,7 @@ import { LEGACY_DEFAULT_WALLPAPER, isLegacyDefaultWallpaper, shouldPreserveLegac
 import { migrateSharkpanAssets } from '../utils/sharkpanAssetMigration';
 import { stripCompanionChatStyleResidue } from '../utils/companionThemeIsolation';
 import { SULLY_DEFAULT_AVATAR_URL, migrateSullyArtworkUrl, shouldMigrateSullyAvatar } from '../utils/sullyAvatar';
+import { IOS_APPEARANCE } from '../utils/iosTheme';
 import { AZHANG_CORE_INSTRUCTION, BUILTIN_SULLY_ID, LEGACY_BUILTIN_NAME, migrateLegacyBuiltinNameText, migrateLegacyBuiltinRoomNames, shouldMigrateLegacyBuiltinCorePrompt } from '../utils/sullyIdentity';
 import { exportStoryTheaterAppearanceSetting, restoreStoryTheaterAppearanceSetting } from '../utils/storyTheaterBackup';
 import { writeV2Backup, openLegacyBackup, pendingBackupField, readBackupField, loadAllBackupFields, createDamagedPictureGuard, detectBackupFileKind, isMediaOnlyBackup, isZipFile, type BackupManifest, type ZipFileWriter, type ZipFileReader } from '../utils/backupFormat';
@@ -659,6 +660,21 @@ const migrateLegacyDefaultPalette = (theme: OSTheme): OSTheme => {
   return next;
 };
 
+/**
+ * 老版本没有显式选择皮肤时，纸感暖白就是出厂主题。
+ * 只有配色、壁纸和皮肤标记都没被改过的存档才迁到新的 iOS 初始风格；排布与组件等个人数据不动。
+ */
+export function isLegacyImplicitPaperTheme(theme: Partial<OSTheme>): boolean {
+  return theme.skin == null
+    && (theme.desktopVariant == null || theme.desktopVariant === 'paper')
+    && theme.wallpaper === DEFAULT_WALLPAPER
+    && theme.darkMode !== true
+    && (theme.hue == null || theme.hue === DEFAULT_PAPER_APPEARANCE.hue)
+    && (theme.saturation == null || theme.saturation === DEFAULT_PAPER_APPEARANCE.saturation)
+    && (theme.lightness == null || theme.lightness === DEFAULT_PAPER_APPEARANCE.lightness)
+    && (theme.contentColor == null || ['#4b4136', '#ffffff'].includes(theme.contentColor.toLowerCase()));
+}
+
 export const isPaperWallpaper = (wallpaper?: string) => {
   if (!wallpaper) return false;
   if (wallpaper === DEFAULT_WALLPAPER || wallpaper === PREVIOUS_DEFAULT_WALLPAPER) return true;
@@ -746,11 +762,8 @@ const resolveWallpaperStoredValue = async (w: string, preserveLegacyDefault = fa
 };
 
 const defaultTheme: OSTheme = {
-  ...DEFAULT_PAPER_APPEARANCE,
-  wallpaper: DEFAULT_WALLPAPER,
-  darkMode: false,
+  ...IOS_APPEARANCE,
   preserveCustomIconOutlines: false,
-  nowPlayingWidgetLight: true,
 };
 
 /** 锁屏壁纸使用独立资产槽；undefined 表示继续跟随桌面壁纸。 */
@@ -1858,10 +1871,22 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         const savedPresets = localStorage.getItem('os_api_presets');
         
         let loadedTheme = { ...defaultTheme };
+        let needsImplicitThemeMigrationSave = false;
         if (savedThemeStr) {
              try {
                  const parsed = JSON.parse(savedThemeStr);
+                 const implicitSkin = parsed.skin == null;
+                 const legacyImplicitPaper = implicitSkin && isLegacyImplicitPaperTheme(parsed);
                  loadedTheme = { ...loadedTheme, ...parsed };
+                 if (legacyImplicitPaper) {
+                     // 未改过的旧出厂主题升级为新的 iOS 初始风格；铺排、组件实例、装饰仍保留。
+                     loadedTheme = { ...loadedTheme, ...IOS_APPEARANCE };
+                     needsImplicitThemeMigrationSave = true;
+                 } else if (implicitSkin) {
+                     // 旧存档没有 skin 字段。不能因为默认值改成 ios，就把自定义壁纸的用户一并换成 iOS。
+                     loadedTheme.skin = 'default';
+                     needsImplicitThemeMigrationSave = true;
+                 }
                  // 仅迁移旧系统默认值；用户自定义过的壁纸、文字色和主题色全部保留。
                  const preserveNostalgia = shouldPreserveLegacyDefaultWallpaper(loadedTheme.wallpaper, loadedTheme.desktopVariant);
                  if ((!preserveNostalgia && isLegacyDefaultWallpaper(loadedTheme.wallpaper)) || (isPaperWallpaper(loadedTheme.wallpaper) && loadedTheme.wallpaper !== DEFAULT_WALLPAPER)) {
@@ -1892,7 +1917,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                  const needsWidgetMigration = stripInlineThemeWidgetImages(loadedTheme) !== loadedTheme;
                  if (needsWidgetMigration) loadedTheme = await migrateThemeWidgetImages(loadedTheme);
                  const companionRepair = stripCompanionChatStyleResidue(loadedTheme);
-                 if (companionRepair.repaired || needsWidgetMigration) {
+                 if (companionRepair.repaired || needsWidgetMigration || needsImplicitThemeMigrationSave) {
                      loadedTheme = companionRepair.theme;
                      localStorage.setItem('os_theme', JSON.stringify(loadedTheme));
                  }

@@ -223,7 +223,7 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
   const updateTheme=(patch:Partial<OSTheme>)=>saveTheme(board?homeWidgetPatch(systemTheme,patch):patch);
   const reducedBlur = useReducedBlur();
   const appearance = useMemo(() => iconAppearance(theme, reducedBlur),
-      [theme.skin, theme.wallpaper, theme.contentColor, theme.preserveCustomIconOutlines, reducedBlur]);
+      [theme.skin, theme.wallpaper, theme.contentColor, theme.preserveCustomIconOutlines, theme.launcherIconStyles, reducedBlur]);
   const orientation = useLauncherOrientation(staticPreview);
 
   const [layoutEditing, setLayoutEditing] = useState(false);
@@ -904,7 +904,7 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
   };
 
   const contentColor = theme.contentColor || '#ffffff';
-  const { isNook: acnh, isPaperDesktop: paper } = appearance;
+  const { isNook: acnh, isPaperDesktop: paper, isIOS: ios } = appearance;
   // 已迁移 App 外壳已收回到可见 viewport 底边，dock 仅需自留视觉间距，无需再 + safe-bottom
   // （否则会比 home 条上方多让 34px，dock 看起来悬空）。
   const launcherBottomInset = '1.25rem';
@@ -1018,6 +1018,7 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
       className={`launcher-desktop h-full w-full flex flex-col relative z-10 overflow-hidden font-sans select-none ${layoutEditing ? 'launcher-editing' : ''}`}
       // 横屏专用样式一律按这个属性写，不用 @media (orientation)：JS 选的网格和 CSS 永远一致
       data-launcher-orientation={orientation}
+      data-launcher-skin={theme.skin || 'default'}
       onPointerDown={handleLayoutPointerDown}
       onPointerMove={handleLayoutPointerMove}
       onPointerUp={finishLayoutPointer}
@@ -1193,6 +1194,16 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
           outline-offset: 5px;
           border-radius: 1.35rem;
         }
+        .launcher-desktop[data-launcher-skin="ios"] .launcher-edit-button > span {
+          background: rgba(244,248,255,.26); color: #fff;
+          border: 1px solid rgba(255,255,255,.3);
+          box-shadow: 0 4px 16px rgba(15,23,72,.18);
+          backdrop-filter: blur(24px) saturate(1.35); -webkit-backdrop-filter: blur(24px) saturate(1.35);
+          font-weight: 600;
+        }
+        .launcher-desktop[data-launcher-skin="ios"] .launcher-drop-target { outline-color: rgba(255,255,255,.7); }
+        .launcher-desktop[data-launcher-skin="ios"] .launcher-drop-preview { border-color: rgba(255,255,255,.72); background: rgba(255,255,255,.14); }
+        .launcher-desktop[data-launcher-skin="ios"] .launcher-widget-remove > span { background: rgba(255,255,255,.9); color: #1c2844; }
       `}</style>
       <LauncherWidgetCssStyle />
 
@@ -1220,7 +1231,7 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
       {/* Visual Elements (Decorative Background - Static, low-cost gradients instead of blur) */}
       {/* 动森模式跳过；底部暖色光斑仅用于纸张壁纸，避免给其他壁纸染色。 */}
       {/* 光斑故意探出边外，这一层必须自己裁掉，否则会给桌面撑出可横向滚动的 80px */}
-      {!acnh && !board && (
+      {!acnh && !board && !ios && (
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
           <div className="absolute -top-20 -right-20 w-80 h-80 rounded-full" style={{ background: paper ? 'radial-gradient(circle, rgba(255,255,255,0.22) 0%, transparent 68%)' : 'radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%)' }}></div>
           {paper && <div className="absolute -bottom-20 -left-20 w-80 h-80 rounded-full" style={{ background: 'radial-gradient(circle, rgba(123,104,78,0.06) 0%, transparent 68%)' }}></div>}
@@ -1338,7 +1349,7 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
               // 快速划过多页时 WebKit 会一边改宽一边重算整行居中，几个过渡态就会挤成方块串。
               <div key={i} className="flex h-1.5 w-4 shrink-0 items-center justify-center">
                   <div
-                    className={`h-1.5 rounded-full transform-gpu transition-[width,opacity] duration-300 ${activePageIndex === i ? 'w-4 opacity-100' : 'w-1.5 opacity-40'}`}
+                    className={`h-1.5 rounded-full transform-gpu transition-[width,opacity] duration-300 ${activePageIndex === i ? (ios ? 'w-1.5 opacity-100' : 'w-4 opacity-100') : 'w-1.5 opacity-40'}`}
                     style={{ backgroundColor: board?'var(--board-ink)':contentColor }}
                   />
               </div>
@@ -1359,7 +1370,14 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
       >
            <div
              className={`rounded-[1.75rem] px-4 py-3 flex gap-3 sm:gap-6 items-center mx-auto max-w-full justify-between overflow-x-auto no-scrollbar transform-gpu ${acnh || paper ? '' : 'bg-white/30 border border-white/25 shadow-[0_8px_40px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.08)]'}`}
-             style={acnh ? { background: 'transparent' } : paper ? {
+             style={acnh ? { background: 'transparent' } : ios ? {
+               background: 'rgba(244,248,255,.22)',
+               border: '1px solid rgba(255,255,255,.34)',
+               boxShadow: '0 18px 44px rgba(12,22,72,.24), inset 0 1px 0 rgba(255,255,255,.32)',
+               backdropFilter: 'blur(30px) saturate(1.55)',
+               WebkitBackdropFilter: 'blur(30px) saturate(1.55)',
+               borderRadius: '2rem',
+             } : paper ? {
                background: 'rgba(224,221,215,0.42)',
                border: '1px solid rgba(91,72,51,0.07)',
                boxShadow: '0 6px 18px rgba(91,72,51,0.065)',
