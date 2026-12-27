@@ -94,7 +94,7 @@ export function HelpStickersUpdatePopup({ onDone, onVisit }: NoticeActions) {
         onVisit={() => { trackEvent('点立刻体验', version); onVisit(); }}>
         <section>
             <img className="november-help-avatar" src={SULLY_HELP_DESK_AVATAR} width="60" height="60" alt="" />
-            <h3>找不到设置？问问值班猫</h3>
+            <h3>找不到设置？问问值班员</h3>
             <p>在「使用帮助 → 问阿蟑-11」写下问题，也可以附上报错截图。点纸飞机发送，再点闪电，11 号就会翻手册帮你找答案。</p>
         </section>
         <section>

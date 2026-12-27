@@ -33,7 +33,7 @@ import SystemErrorDiagnosticDetails from '../SystemErrorDiagnosticDetails';
  *
  * 彩蛋（dev 附加）：连点 APP_VERSION 5 下手动解锁 DevDebug 面板——正式版默认隐藏，
  * 这是在正式版上临时调出调试工具排障的入口（会话级，刷新即关；面板内有「关闭」按钮可随时强制关掉）。
- * 面板已可用时（非 prod / 已解锁）再点不计数。iOS 包不认这个手势，入口在设置「关于 → 调试工具」。
+ * 面板已可用时（非 prod / 已解锁）再点不计数。iOS 包不认这个手势；设置里的「关于」已移除。
  */
 
 const UNLOCK_TAP_COUNT = 5;
@@ -105,7 +105,7 @@ const VersionInfo: React.FC = () => {
 
     const handleVersionTap = () => {
         if (available) return; // 面板已经开着（非 prod 或已解锁），不用再数
-        if (IS_IOS_PACKAGE) return; // iOS 包不留隐藏手势，入口在「关于 → 调试工具」（DevDebugAboutRow）
+        if (IS_IOS_PACKAGE) return; // iOS 包不留连点版本号的隐藏手势。
         if (tapTimerRef.current) window.clearTimeout(tapTimerRef.current);
         tapCountRef.current += 1;
         const remaining = UNLOCK_TAP_COUNT - tapCountRef.current;

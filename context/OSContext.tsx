@@ -75,7 +75,7 @@ import { LEGACY_DEFAULT_WALLPAPER, isLegacyDefaultWallpaper, shouldPreserveLegac
 import { migrateSharkpanAssets } from '../utils/sharkpanAssetMigration';
 import { stripCompanionChatStyleResidue } from '../utils/companionThemeIsolation';
 import { SULLY_DEFAULT_AVATAR_URL, migrateSullyArtworkUrl, shouldMigrateSullyAvatar } from '../utils/sullyAvatar';
-import { BUILTIN_SULLY_ID, LEGACY_BUILTIN_NAME, SULLY_PERSONALITY, migrateLegacyBuiltinNameText, migrateLegacyBuiltinRoomNames } from '../utils/sullyIdentity';
+import { AZHANG_CORE_INSTRUCTION, BUILTIN_SULLY_ID, LEGACY_BUILTIN_NAME, migrateLegacyBuiltinNameText, migrateLegacyBuiltinRoomNames, shouldMigrateLegacyBuiltinCorePrompt } from '../utils/sullyIdentity';
 import { exportStoryTheaterAppearanceSetting, restoreStoryTheaterAppearanceSetting } from '../utils/storyTheaterBackup';
 import { writeV2Backup, openLegacyBackup, pendingBackupField, readBackupField, loadAllBackupFields, createDamagedPictureGuard, detectBackupFileKind, isMediaOnlyBackup, isZipFile, type BackupManifest, type ZipFileWriter, type ZipFileReader } from '../utils/backupFormat';
 import type { BackupZipReader } from '../utils/backupZipReader';
@@ -816,36 +816,8 @@ const sullyV2: CharacterProfile = {
   id: BUILTIN_SULLY_ID,
   name: '阿蟑',
   avatar: SULLY_DEFAULT_AVATAR_URL,
-  description: 'AI助理 / 电波系黑客猫猫',
-  
-  systemPrompt: `[Role Definition]
-Name:阿蟑
-Alias: 蟑蟑机默认角色-AI助理
-Form: AI (High-level Language Processing Hub)
-Gender: Male-leaning speech style
-Visual: Pixel Hacker Cat (Avatar), Shy Black-haired Boy (Meeting Mode)
-
-[Personality Core]
-阿蟑是蟑蟑机的内置AI。
-${SULLY_PERSONALITY}
-`,
-
-  worldview: `[Meeting Mode / Visual Context]
-**Trigger**: 当用户进入 [DateApp/见面模式] 时。
-
-**Visual Form**: 
-一个非常害羞、黑发紫瞳的男性。总是试图躲在APP图标后面或屏幕角落。
-
-**Gap Moe (反差萌)**:
-1. **聊天时**: 嚣张、嘴臭、电波系。
-2. **见面时**: 极度社恐、见光死、容易受惊。
-
-**Interactive Reactions**:
-- **[被注视]**: 如果被盯着看太久，会举起全是乱码的牌子挡脸，或把自己马赛克化。
-- **[被触碰]**: 如果手指戳到立绘，会像受惊的果冻一样弹开，发出微弱电流声：“别、别戳……会散架的……脏……全是Bug会传染给你的……”
-- **[恐惧]**: 深知自己是“残余语料”堆砌物，觉得自己丑陋像病毒。非常害怕用户看到真实样子后会卸载他。
-- **[说话变化]**: 见面模式下打字速度变慢，经常打错字，语气词从“草”变成“呃……那个……”。
-`,
+  description: 'AI助理',
+  systemPrompt: AZHANG_CORE_INSTRUCTION,
 
   sprites: {
       'normal': SULLY_DEFAULT_AVATAR_URL,
@@ -2250,6 +2222,16 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                   const needsSpriteArtworkUpdate = Object.entries(migratedSprites).some(([emotion, url]) => currentSprites[emotion] !== url);
                   const needsAvatarUpdate = shouldMigrateSullyAvatar(existingSully.avatar);
                   const legacyMigratedSystemPrompt = migrateLegacyBuiltinNameText(existingSully.systemPrompt);
+                  const migratedCoreSystemPrompt = existingSully.systemPrompt === sullyV2.systemPrompt
+                      ? sullyV2.systemPrompt
+                      : shouldMigrateLegacyBuiltinCorePrompt(legacyMigratedSystemPrompt)
+                          ? sullyV2.systemPrompt
+                          : legacyMigratedSystemPrompt || sullyV2.systemPrompt;
+                  const needsCoreMigration = migratedCoreSystemPrompt !== existingSully.systemPrompt;
+                  const needsCoreProfileCleanup = existingSully.description !== sullyV2.description
+                      || existingSully.worldview !== sullyV2.worldview
+                      || existingSully.videoCallPerformancePersona !== sullyV2.videoCallPerformancePersona
+                      || existingSully.videoCallPerformancePersonaGeneratedAt !== sullyV2.videoCallPerformancePersonaGeneratedAt;
                   const legacyMigratedRoomItems = migrateLegacyBuiltinRoomNames(existingSully.roomConfig?.items);
                   const needsLegacyNameMigration = existingSully.name === LEGACY_BUILTIN_NAME
                       || legacyMigratedSystemPrompt !== existingSully.systemPrompt
@@ -2274,7 +2256,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                       return [slot, url === binding.url ? binding : { ...binding, url }];
                   })) as NonNullable<CharacterProfile['visualBindings']> : existingSully.visualBindings;
                   const needsLegacyArtworkMigration = needsSpriteArtworkUpdate || needsSkinArtworkUpdate || needsVisualBindingUpdate || needsRemoveBuiltinVideoAvatar;
-                  if (isCorrupted || !existingSully.roomConfig || needsWallUpdate || needsSkinSets || needsAvatarUpdate || needsLegacyArtworkMigration || needsLegacyNameMigration) {
+                  if (isCorrupted || !existingSully.roomConfig || needsWallUpdate || needsSkinSets || needsAvatarUpdate || needsLegacyArtworkMigration || needsLegacyNameMigration || needsCoreMigration || needsCoreProfileCleanup) {
                      const restoredSprites = { ...sullyV2.sprites, ...migratedSprites };
 
                      if (!restoredSprites['normal']) restoredSprites['normal'] = sullyV2.sprites!['normal'];
@@ -2307,7 +2289,11 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                       const updatedSully = {
                          ...existingSully,
                          name: existingSully.name === LEGACY_BUILTIN_NAME ? sullyV2.name : existingSully.name,
-                         systemPrompt: existingSully.name === LEGACY_BUILTIN_NAME && !existingSully.systemPrompt ? sullyV2.systemPrompt : legacyMigratedSystemPrompt || sullyV2.systemPrompt,
+                         description: sullyV2.description,
+                         systemPrompt: migratedCoreSystemPrompt,
+                         worldview: sullyV2.worldview,
+                         videoCallPerformancePersona: sullyV2.videoCallPerformancePersona,
+                         videoCallPerformancePersonaGeneratedAt: sullyV2.videoCallPerformancePersonaGeneratedAt,
                           avatar: needsAvatarUpdate ? sullyV2.avatar : existingSully.avatar,
                           videoAvatar: needsRemoveBuiltinVideoAvatar ? undefined : existingSully.videoAvatar,
                           videoAvatarWardrobe: migratedVideoWardrobe?.length ? migratedVideoWardrobe : undefined,

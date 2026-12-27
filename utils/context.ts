@@ -1,7 +1,6 @@
 import { anniversaryHint } from './contractCard';
 import { getLocalDateKey } from './localDate';
 import { resolveCharacterUser } from './userPersona';
-import { BUILTIN_SULLY_ID, BUILTIN_SULLY_IDENTITY } from './sullyIdentity';
 import {getDailyScheduleForChar} from './dailySchedule';
 import {getLastInnerState} from './emotionState';
 import { readableContextMemories } from './contextMemories';
@@ -73,7 +72,7 @@ function characterInstructions(char: CharacterProfile, conversational = false): 
     const persona = char.systemPrompt?.trim() || (conversational
         ? '你是一个普通手机用户，有自己的节奏和情绪。按你们实际的关系聊天，不必每句话都讨好或接住所有话题。'
         : '你是一个温柔、拟人化的AI伴侣。');
-    return char.id === BUILTIN_SULLY_ID ? persona + '\n\n' + BUILTIN_SULLY_IDENTITY : persona;
+    return persona;
 }
 
 export const COMPANION_QUICK_MESSAGE_LIMIT = 20;

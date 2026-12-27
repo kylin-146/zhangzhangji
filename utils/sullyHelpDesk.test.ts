@@ -42,15 +42,13 @@ it('grants the handoff prompt only to the builtin private chat, including existi
     );
     const builtin = (await build(BUILTIN_SULLY_ID, '改过名字')).stable;
     expect(builtin).toContain('自定义人设');
-    expect(builtin).toContain('一户一只');
-    expect(builtin).toContain('11 号是你的同事，是另一只猫');
-    expect(builtin).toContain('阿蟑-08 在 Discord（DC）陪大家玩');
-    expect(builtin).toContain('阿蟑-09 负责维护社区');
-    expect(builtin).toContain('阿蟑-10 是看大门的社区答题猫');
     expect(builtin).toContain('手抓蟑蟑机');
     expect(builtin).toContain('可能需要蟑蟑机答疑');
     expect(builtin).toContain('[[find11]]');
     expect(builtin).not.toContain('[[find]]');
+    expect(builtin).not.toContain('11 号是你的同事');
+    expect(builtin).not.toContain('另一只猫');
+    expect(builtin).not.toContain('Glitch Style (故障风)');
     const namesake = (await build('user-created', '阿蟑')).stable;
     expect(namesake).not.toContain('[[find11]]');
     expect(namesake).not.toContain('11 号是你的同事');
@@ -199,7 +197,7 @@ it.each([
     ['怎么把手机里的音频导入本地音乐', '音乐', '可多选'],
     ['本地导入的歌为什么不能收进角色歌单', '音乐', '本地导入的歌不能加入角色歌单'],
     ['每两小时弹的连续使用提醒怎么关', '设置', '「使用提醒」→「连续使用提醒」'],
-    ['隐私政策和用户协议在哪里看', '设置', '设置页最底部、版本信息上方的「关于」'],
+    ['设置最底部的落款写的是什么', '设置', '蟑蟑机-原作糯米机'],
     ['iOS 版收不到推送，怎么开通知', '主动消息 2.0', '「系统推送」（通过苹果推送接收通知）'],
     ['iOS 版想用 Bark 收推送怎么配', '主动消息 2.0', '「第三方推送 App」→ Bark 等'],
     ['私聊里突然弹出心理援助热线卡片是怎么回事', 'Message', '判断只在本机进行'],
@@ -301,7 +299,7 @@ it('opens from chat, looks up missing areas once, and resumes the same local que
         const first = payload(0)[0].content;
         expect(first).toContain('你是阿蟑-11');
         expect(first).toContain('各家的阿蟑各有自己的聊天和记忆');
-        expect(first).toContain('阿蟑-10 是看大门的社区答题猫');
+        expect(first).toContain('阿蟑-10 是看大门的社区答题员');
         expect(first).not.toContain('你是住在眼前这位用户家里的那只阿蟑');
         expect(first).toContain('【手册目录】');
         expect(first).toContain('闪电按钮');
