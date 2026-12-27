@@ -1,6 +1,6 @@
 import React, { useMemo, useEffect, useLayoutEffect, useState, useRef, useCallback } from 'react';
 import { useOS } from '../context/OSContext';
-import { INSTALLED_APPS, DOCK_APPS, DEV_ONLY_APP_IDS, LAUNCHER_HIDDEN_APP_IDS } from '../constants';
+import { INSTALLED_APPS, DEV_ONLY_APP_IDS, LAUNCHER_HIDDEN_APP_IDS } from '../constants';
 import { isDevDebugAvailable, subscribeDevDebugAvailability } from '../utils/devDebug';
 import { AppIconView, iconAppearance, type IconAppearance } from '../components/os/AppIcon';
 import { APP_ICON_SIZE_REM } from '../utils/appIconMetrics';
@@ -39,6 +39,7 @@ import {
     mergeLayoutForSave,
     moveLayoutItem,
     normalizeAppOrder,
+    normalizeLauncherLayout,
     pageIndexAfterCompact,
     removeWidgetPatch,
     resizeLayoutItem,
@@ -56,6 +57,8 @@ import { WidgetGallery } from '../components/launcher/WidgetGallery';
 import { launcherCellMetrics } from '../utils/launcherWidgetGallery';
 import { LauncherWidgetCssStyle } from '../components/launcher/WidgetCustomCss';
 import { WidgetInstanceSheet } from '../components/launcher/WidgetInstanceSheet';
+import DockAppPicker from '../components/launcher/DockAppPicker';
+import { MAX_DOCK_APPS, appendDockApp, normalizeDockOrder, removeDockApp, reorderDockApps } from '../utils/launcherDock';
 
 const CompanionHome = React.lazy(() => import('../components/os/CompanionHome'));
 const HomelyHome = React.lazy(() => import('../components/os/HomelyHome'));
@@ -229,6 +232,7 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
   const [layoutEditing, setLayoutEditing] = useState(false);
   // 整理模式里的组件库面板；正在设置的组件实例 id（整理模式之外，组件自己也可以要求打开，比如放了图的照片组件）
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [dockPickerOpen, setDockPickerOpen] = useState(false);
   const [settingsId, setSettingsId] = useState<string | null>(null);
   // 组件盖满屏幕的面板 portal 到这个容器里（见 LauncherOverlayContext）
   const [overlayHost, setOverlayHost] = useState<HTMLDivElement | null>(null);
@@ -289,21 +293,37 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
     if (needsReviewCheck) void refreshCustomAppReview().catch(() => {});
   }, [needsReviewCheck]);
   const customAppIcons = useMemo(() => new Map(customApps.map(app => [app.config.id as string, app.icon])), [customApps]);
-  const gridAppIds = useMemo(() => board ? [] : [
+  // 底栏可以放任意可用应用（最多五款）。先从全部能上桌面的 App 里排出底栏，其余才进网格。
+  const allLauncherAppIds = useMemo(() => board ? [] : [
       ...INSTALLED_APPS
           .filter(app =>
-              !DOCK_APPS.includes(app.id)
-              && !LAUNCHER_HIDDEN_APP_IDS.has(app.id)
+              !LAUNCHER_HIDDEN_APP_IDS.has(app.id)
               // 「捏脸·开发」这类开发用 App 仅在开发模式（右下角开发徽标可见或手动解锁时）显示
               && (!DEV_ONLY_APP_IDS.has(app.id) || devDebugVisible))
           .map(app => app.id as string),
       ...customApps.map(app => app.config.id as string),
   ], [board,devDebugVisible, customApps]);
+  // 自定义 App 仍只占桌面网格格，底栏从当前可见的内置 App 里自由选择。
+  const dockAllowedAppIds = useMemo(() => allLauncherAppIds.filter(id => !isCustomAppEntryId(id)), [allLauncherAppIds]);
+  const normalizedDockOrder = useMemo(
+      () => normalizeDockOrder(theme.launcherDockOrder, dockAllowedAppIds),
+      [theme.launcherDockOrder, dockAllowedAppIds],
+  );
+  const [launcherDockOrder, setLauncherDockOrder] = useState<string[]>(() => normalizedDockOrder);
+  const launcherDockOrderRef = useRef(launcherDockOrder);
+  useEffect(() => { launcherDockOrderRef.current = launcherDockOrder; }, [launcherDockOrder]);
+  useEffect(() => {
+      if (layoutEditing) return;
+      launcherDockOrderRef.current = normalizedDockOrder;
+      setLauncherDockOrder(normalizedDockOrder);
+  }, [layoutEditing, normalizedDockOrder]);
+  const dockAppIdSet = useMemo(() => new Set(launcherDockOrder), [launcherDockOrder]);
+  const gridAppIds = useMemo(() => allLauncherAppIds.filter(id => !dockAppIdSet.has(id)), [allLauncherAppIds, dockAppIdSet]);
   const appById = useMemo(() => new Map([...INSTALLED_APPS, ...customApps.map(app => app.config)].map(app => [app.id as string, app])), [customApps]);
-  const searchableApps = useMemo(() => {
-      const ids = new Set<string>([...DOCK_APPS, ...gridAppIds]);
-      return [...ids].map(id => appById.get(id)).filter((app): app is AppConfig => !!app);
-  }, [appById, gridAppIds]);
+  const searchableApps = useMemo(
+      () => allLauncherAppIds.map(id => appById.get(id)).filter((app): app is AppConfig => !!app),
+      [appById, allLauncherAppIds],
+  );
   const appSearchResults = useMemo(() => {
       const query = appSearchQuery.trim().toLowerCase();
       return query
@@ -343,16 +363,6 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
   }, [displayLayout, totalPages]);
   // 自由贴纸叠在第 3 页（页号 2）上；页数不够时叠在最后一页
   const decorationPage = Math.min(2, contentPageCount - 1);
-
-  const [launcherDockOrder, setLauncherDockOrder] = useState<string[]>(() => normalizeAppOrder(theme.launcherDockOrder, DOCK_APPS));
-  const launcherDockOrderRef = useRef(launcherDockOrder);
-  useEffect(() => { launcherDockOrderRef.current = launcherDockOrder; }, [launcherDockOrder]);
-  useEffect(() => {
-      if (layoutEditing) return;
-      const next = normalizeAppOrder(theme.launcherDockOrder, DOCK_APPS);
-      launcherDockOrderRef.current = next;
-      setLauncherDockOrder(next);
-  }, [layoutEditing, theme.launcherDockOrder]);
 
   const dockAppsConfig = useMemo(
       () => launcherDockOrder.map(id => appById.get(id)).filter(Boolean) as typeof INSTALLED_APPS,
@@ -622,18 +632,49 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
       return true;
   };
 
-  const reorderDock = (source: string, target: string): boolean => {
-      const items = launcherDockOrderRef.current;
-      const from = items.indexOf(source);
-      const to = items.indexOf(target);
-      if (source === target || from < 0 || to < 0) return false;
-      const next = [...items];
-      const [moved] = next.splice(from, 1);
-      next.splice(to, 0, moved);
+  /** 保存底栏成员/顺序；整理中同步把加入底栏的 App 从工作布局拿掉、移出的 App 补回桌面网格。 */
+  const commitDockOrder = (next: string[]) => {
       launcherDockOrderRef.current = next;
       setLauncherDockOrder(next);
       void updateTheme({ launcherDockOrder: next });
+      const working = workingLayoutRef.current;
+      if (layoutEditing && working && working.orientation === orientation) {
+          const nextGridIds = allLauncherAppIds.filter(id => !next.includes(id));
+          const availableIds = [
+              ...availableLauncherWidgets(theme, appWidgetKinds),
+              ...normalizeAppOrder(theme.launcherAppOrder, nextGridIds),
+          ];
+          const nextLayout = normalizeLauncherLayout(working.layout, orientation, availableIds, widgetKinds);
+          const nextWorking = { ...working, layout: nextLayout, dirty: true };
+          workingLayoutRef.current = nextWorking;
+          setWorking(nextWorking);
+      }
+  };
+
+  const reorderDock = (source: string, target: string): boolean => {
+      const next = reorderDockApps(launcherDockOrderRef.current, source, target);
+      if (!next) return false;
+      commitDockOrder(next);
       return true;
+  };
+
+  const addToDock = (appId: AppID) => {
+      const current = launcherDockOrderRef.current;
+      const next = appendDockApp(current, appId, dockAllowedAppIds);
+      if (!next) {
+          addToast(current.length >= MAX_DOCK_APPS ? `底栏最多放 ${MAX_DOCK_APPS} 个应用` : '这个应用现在不能加入底栏', 'info');
+          return;
+      }
+      commitDockOrder(next);
+      setDockPickerOpen(false);
+      addToast(`已把「${appById.get(appId)?.name || '应用'}」加入底栏`, 'success');
+  };
+
+  const removeFromDock = (appId: string) => {
+      const next = removeDockApp(launcherDockOrderRef.current, appId);
+      if (next.length === launcherDockOrderRef.current.length) return;
+      commitDockOrder(next);
+      addToast(`已把「${appById.get(appId)?.name || '应用'}」移出底栏，可在桌面找到`, 'success');
   };
 
   const clearLayoutPressTimer = useCallback(() => {
@@ -898,6 +939,7 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
       setWorking(null);
       setLayoutEditing(false);
       setGalleryOpen(false);
+      setDockPickerOpen(false);
       setSettingsId(null);
       // 去空页后内容整体前移，当前页号按「之前有几个非空页」跟着前移
       jumpToPage(pageIndexAfterCompact(visible, activePageIndexRef.current));
@@ -1214,6 +1256,25 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
         .launcher-desktop[data-launcher-skin="plush"] .launcher-drop-target { outline-color: rgba(49,76,67,.48); }
         .launcher-desktop[data-launcher-skin="plush"] .launcher-drop-preview { border-color: rgba(255,255,255,.86); background: rgba(255,255,255,.30); }
         .launcher-desktop[data-launcher-skin="plush"] .launcher-widget-remove > span { background: rgba(49,76,67,.9); color: #fff; }
+        .launcher-dock-remove {
+          position: absolute; top: -9px; right: -9px; z-index: 35;
+          display: grid; place-items: center; width: 34px; height: 34px;
+          touch-action: manipulation;
+        }
+        .launcher-dock-remove > span {
+          display: grid; place-items: center; width: 22px; height: 22px;
+          border-radius: 999px; color: #fff; background: #ff453a;
+          border: 2px solid rgba(255,255,255,.92); box-shadow: 0 2px 8px rgba(90,25,25,.3);
+          font-size: 15px; font-weight: 800; line-height: 1;
+        }
+        .launcher-dock-add {
+          display: grid; place-items: center; flex: none;
+          width: 3.5rem; height: 3.5rem; border-radius: 22.5%;
+          border: 1.5px dashed currentColor; background: color-mix(in srgb, currentColor 11%, transparent);
+          opacity: .76; touch-action: manipulation; transition: transform 120ms ease, opacity 120ms ease;
+        }
+        .launcher-dock-add:active { transform: scale(.94); opacity: 1; }
+        .launcher-dock-add:focus-visible, .launcher-dock-remove:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
       `}</style>
       <LauncherWidgetCssStyle />
 
@@ -1374,12 +1435,15 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
                   <button type="button" onClick={beginEditing}><PencilSimple/>整理</button>}
               <button type="button" aria-label="添加组件" onClick={openGallery}><Plus size={20} weight="bold"/></button>
           </nav>
-      ) : <div
+      ) : (dockAppsConfig.length > 0 || layoutEditing) ? <div
            className="mt-auto flex justify-center w-full px-4 relative z-30"
            style={{ paddingBottom: launcherBottomInset }}
-      >
-           <div
-             className={`rounded-[1.75rem] px-4 py-3 flex gap-3 sm:gap-6 items-center mx-auto max-w-full justify-between overflow-x-auto no-scrollbar transform-gpu ${acnh || paper ? '' : 'bg-white/30 border border-white/25 shadow-[0_8px_40px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.08)]'}`}
+       >
+           <nav
+             aria-label="底栏应用"
+             data-launcher-dock
+             data-dock-editing={layoutEditing ? 'true' : undefined}
+             className={`rounded-[1.75rem] px-4 py-3 flex gap-3 ${dockAppsConfig.length >= 4 ? 'sm:gap-4' : 'sm:gap-6'} items-center mx-auto max-w-full justify-center overflow-x-auto no-scrollbar transform-gpu ${acnh || paper ? '' : 'bg-white/30 border border-white/25 shadow-[0_8px_40px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.08)]'}`}
              style={acnh ? { background: 'transparent' } : plush ? {
                background: 'rgba(255,252,248,.44)',
                border: '1px solid rgba(255,255,255,.62)',
@@ -1400,19 +1464,32 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
                boxShadow: '0 6px 18px rgba(91,72,51,0.065)',
              } : undefined}
            >
-               {dockAppsConfig.map(app => (
-                   <div key={app.id} data-launcher-item={app.id} data-launcher-kind="dock" className={`relative ${layoutEditing ? 'launcher-edit-item' : ''}`}>
+                {dockAppsConfig.map(app => (
+                    <div key={app.id} data-launcher-item={app.id} data-launcher-kind="dock" className={`relative ${layoutEditing ? 'launcher-edit-item' : ''}`}>
                         <AppIconView app={app} customIcon={customIcons[app.id]} appearance={appearance}
                             inactive={layoutEditing || staticPreview} onClick={stableOpenApp} variant="dock" />
                         {(app.id === 'chat' || app.id === 'wechat') && totalUnread > 0 && (
                             <div className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full text-white text-[9px] flex items-center justify-center border-2 border-white/20 shadow-sm font-bold pointer-events-none animate-pop-in">
                                 {totalUnread > 9 ? '9+' : totalUnread}
                             </div>
-                        )}
-                   </div>
-               ))}
-           </div>
-      </div>}
+                         )}
+                         {layoutEditing && !staticPreview && (
+                             <button type="button" data-launcher-control aria-label={`把「${app.name}」移出底栏`}
+                                 onClick={event => { event.stopPropagation(); removeFromDock(app.id); }}
+                                 onPointerDown={event => event.stopPropagation()} className="launcher-dock-remove">
+                                 <span aria-hidden="true"><X size={12} weight="bold" /></span>
+                             </button>
+                         )}
+                    </div>
+                ))}
+                {layoutEditing && !staticPreview && dockAppsConfig.length < MAX_DOCK_APPS && (
+                    <button type="button" data-launcher-control aria-label="添加底栏应用" onClick={() => setDockPickerOpen(true)}
+                        onPointerDown={event => event.stopPropagation()} className="launcher-dock-add" style={{ color: contentColor }}>
+                        <Plus size={22} weight="regular" aria-hidden="true" />
+                    </button>
+                )}
+           </nav>
+      </div> : null}
 
       {/* 组件的全屏面板 portal 到这里：在翻页容器和格子外面，固定定位不会被裁掉 */}
       <div ref={setOverlayHost} />
@@ -1491,6 +1568,17 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
                   )}
               </div>
           </div>
+      )}
+      {dockPickerOpen && layoutEditing && !staticPreview && (
+          <DockAppPicker
+              apps={searchableApps.filter(app => !isCustomAppEntryId(app.id))}
+              dockIds={launcherDockOrder}
+              appearance={appearance}
+              customIcons={customIcons}
+              customAppIcons={customAppIcons}
+              onPick={addToDock}
+              onClose={() => setDockPickerOpen(false)}
+          />
       )}
       {confirmDialog}
 

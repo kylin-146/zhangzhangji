@@ -152,7 +152,8 @@ describe('触发点', () => {
         expect(source).toContain('themeLoadedRef.current = startupAssetsRead;');
         expect(effect).toContain('squareImageMigrationPatch(theme, gridAppIds)');
         // 开发用 App 跟桌面一样只在开发模式下算：两边差一个 App，没整理过的横屏会整页挪位
-        expect(effect).toContain('!DOCK_APPS.includes(app.id) && (!DEV_ONLY_APP_IDS.has(app.id) || isDevDebugAvailable())');
+        expect(effect).toContain('!dockIds.has(app.id) && (!DEV_ONLY_APP_IDS.has(app.id) || isDevDebugAvailable())');
+        expect(effect).toContain('normalizeDockOrder(theme.launcherDockOrder');
         expect(effect).toContain('[isDataLoaded, theme.launcherWidgets, theme.launcherImageVisible, theme.launcherLayouts]');
     });
 });

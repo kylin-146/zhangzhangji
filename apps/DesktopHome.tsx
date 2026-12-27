@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AppID } from '../types';
-import { INSTALLED_APPS, DOCK_APPS, Icons, DEV_ONLY_APP_IDS, LAUNCHER_HIDDEN_APP_IDS } from '../constants';
+import { INSTALLED_APPS, Icons, DEV_ONLY_APP_IDS, LAUNCHER_HIDDEN_APP_IDS } from '../constants';
 import { useOS } from '../context/OSContext';
 import { useLocalBackHandler } from '../hooks/useLocalBackHandler';
 import { AppIconView, iconAppearance } from '../components/os/AppIcon';
@@ -24,6 +24,7 @@ import {
     type DesktopHomeSprite,
 } from '../utils/desktopHomeConfig';
 import { Check, ImageSquare, MagnifyingGlass, PencilSimple, Plus, Trash, User, X } from '@phosphor-icons/react';
+import { normalizeDockOrder } from '../utils/launcherDock';
 
 const GAME_HALL_DESKTOP_MIGRATION_KEY = 'desktop_home_game_hall_v1';
 const HOSPITAL_BROWSER_DESKTOP_MIGRATION_KEY = 'desktop_home_hospital_browser_v1';
@@ -123,11 +124,9 @@ const DesktopHome: React.FC<{ onSwitchClassic?: () => void }> = ({ onSwitchClass
     const appIds = useMemo(() => visibleApps.map(app => app.id), [visibleApps]);
     const appById = useMemo(() => new Map<string, (typeof INSTALLED_APPS)[number]>(INSTALLED_APPS.map(app => [app.id, app])), []);
     const dockApps = useMemo(() => {
-        const order = theme.launcherDockOrder?.length
-            ? [...new Set([...theme.launcherDockOrder, ...DOCK_APPS])]
-            : [...DOCK_APPS];
+        const order = normalizeDockOrder(theme.launcherDockOrder, appIds);
         return order.map(id => appById.get(id)).filter((app): app is (typeof INSTALLED_APPS)[number] => !!app);
-    }, [theme.launcherDockOrder, appById]);
+    }, [theme.launcherDockOrder, appById, appIds]);
     const appSearchResults = useMemo(() => {
         const query = appSearchQuery.trim().toLowerCase();
         return query ? visibleApps.filter(app => `${app.name} ${app.id}`.toLowerCase().includes(query)) : visibleApps;

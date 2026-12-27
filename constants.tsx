@@ -212,6 +212,7 @@ export const HIDDEN_APP_NAMES: Partial<Record<AppID, string>> = {
   [AppID.Relationships]: '人物关系',
 };
 
+/** 未自定义过底栏时的出厂三款应用；之后底栏成员由主题的 launcherDockOrder 决定（0–5 款）。 */
 export const DOCK_APPS = [AppID.WeChat, AppID.Social, AppID.Settings];
 
 /** 已并入微信：仍可由微信或通知打开，但桌面不再重复显示旧入口。 */
