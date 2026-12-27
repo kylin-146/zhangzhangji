@@ -20,16 +20,13 @@ import { Capacitor } from '@capacitor/core';
 import { IS_IOS_PACKAGE } from './utils/iosPackage';
 import { getAndroidNativePushTransport } from './utils/androidPushTransport';
 import { RELEASE_CHANNEL, watchCanaryBootHealth } from './utils/releaseChannel';
-import { legalDocFromSearch, needsLegalConsent } from './utils/legalConsent';
-import LegalConsentGate from './components/legal/LegalConsentGate';
+import { legalDocFromSearch } from './utils/legalConsent';
 import LegalDocumentPage from './components/legal/LegalDocumentPage';
 import LicenseGate from './components/LicenseGate';
 import { isLicenseGateEnabled } from './utils/licenseGate';
 
-// 首次启动确认页：在其余启动代码之前同步判定，老设备直接放行（docs/legal-consent.md）。
 // 网址直达协议正文（?legal=privacy / ?legal=terms）时只显示正文，不启动应用的后台服务。
 const legalDocFromUrl = legalDocFromSearch(window.location.search);
-const legalConsentNeeded = !legalDocFromUrl && needsLegalConsent();
 // 只有打包时配置了 VITE_LICENSE_GATE_URL 才启用；协议正文仍可直接访问，不被授权页挡住。
 const licenseGateRequired = !legalDocFromUrl && isLicenseGateEnabled();
 
@@ -100,7 +97,7 @@ const GatedAppBootstrap: React.FC = () => {
     if (!gatedDatabaseReady) gatedDatabaseReady = startApp();
     return gatedDatabaseReady;
   });
-  return <LegalConsentGate needed={legalConsentNeeded}><DatabaseGuard readiness={readiness}><App /></DatabaseGuard></LegalConsentGate>;
+  return <DatabaseGuard readiness={readiness}><App /></DatabaseGuard>;
 };
 
 // 浏览器自动翻译 (Chrome/Edge 等) 会改动 React 托管的 DOM，导致 reconcile 时
@@ -120,7 +117,7 @@ root.render(
     {licenseGateRequired
       ? <LicenseGate><GatedAppBootstrap /></LicenseGate>
       : databaseReady
-      ? <LegalConsentGate needed={legalConsentNeeded}><DatabaseGuard readiness={databaseReady}><App /></DatabaseGuard></LegalConsentGate>
+      ? <DatabaseGuard readiness={databaseReady}><App /></DatabaseGuard>
       : <LegalDocumentPage doc={legalDocFromUrl!} />}
   </React.StrictMode>
 );

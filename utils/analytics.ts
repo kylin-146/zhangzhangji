@@ -65,7 +65,7 @@ const SETTINGS_KEY = 'os_analytics';
  */
 export const ANALYTICS_NOTICE_KEY = 'sullyos_notice_analytics_v1';
 
-/** 免责弹窗点过的标记，由 PhoneShell 写。启动时没有它，说明这次会弹免责，也就是新安装。 */
+/** 首次进入设备的兼容标记，由 PhoneShell 静默写入。启动时没有它说明是新安装，用于判断是否首次告知统计。 */
 const DISCLAIMER_KEY = 'sullyos_disclaimer_accepted';
 
 /**
@@ -217,8 +217,8 @@ function resolveNoticePending(native: boolean): boolean {
     if (state === 'pending' || native) return true;
     // 网页版老用户一直在上报、行为没变，不弹，也不写任何东西。
     if (localStorage.getItem(DISCLAIMER_KEY) !== null) return false;
-    // 网页版新安装：先记一个 pending。免责弹窗点完、告知弹窗还没点就关掉页面的话，
-    // 下次启动免责标记已经在了，没有这个 pending 就会被认成老用户直接开始上报。
+    // 网页版新安装：先记一个 pending。首次进入标记已写、告知弹窗还没点就关掉页面的话，
+    // 下次启动标记已经在了，没有这个 pending 就会被认成老用户直接开始上报。
     localStorage.setItem(ANALYTICS_NOTICE_KEY, 'pending');
     return true;
   } catch {
@@ -859,4 +859,3 @@ export function noteInstantChatFailure(): void {
   instantChatFailures += 1;
   installInstantChatReporter();
 }
-

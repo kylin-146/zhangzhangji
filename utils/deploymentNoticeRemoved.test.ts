@@ -11,7 +11,8 @@ describe('启动时的版本来源提醒已移除', () => {
         expect(shell).not.toContain('useDeploymentNotice');
         expect(shell).not.toContain('deploymentNotice');
         expect(shell).not.toContain('正在确认版本来源');
-        expect(shell).toContain('const startupNoticesBlocked = showDisclaimer || showAnalyticsNotice;');
+        expect(shell).toContain('const startupNoticesBlocked = showAnalyticsNotice;');
+        expect(shell).not.toContain('DisclaimerPopup');
     });
 
     it('提醒组件、样式、确认记录和来源提醒说明已删除，来源识别仍保留给使用统计', () => {

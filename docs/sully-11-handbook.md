@@ -1283,8 +1283,8 @@ iOS 安装包里没有美化投稿：分享方式里没有「码分享」，也�
 换装后看不清字或输入框被挡 → 先在受影响的角色上检查背景、换回默认部件对照。使用全体白框还原前核对范围，它影响所有角色。
 
 ## 设置 | 决策模型 | 备份 | 自动备份 | 导出 | 导入备份 | 导出不带密钥 | 使用情况 | 存储用量 | 存储空间 | 代理 | canary | 抢先体验 | 测试版 | 使用提醒 | 应用锁 | 被锁 | 锁住 | 打不开 | 解锁 | 一键解除 | 版本信息 | 原作糯米机
-能力：测试模型连接、复制或删除 API 预设、换模型、决策模型、API 调用记录、备份恢复、iOS 安装包的自动备份、使用情况与存储用量、MCP 接入、加入或退出 canary、连续使用提醒、首次启动确认页、应用锁的可锁名单与一键解除、被锁时怎么办、版本信息与底部落款
-核对：[Settings.tsx](../apps/Settings.tsx)、[decision-model.md](decision-model.md)、[auto-backup.md](auto-backup.md)、[自动备份设置](../components/settings/AutoBackupSettings.tsx)、[UsageStatsPage.tsx](../components/settings/UsageStatsPage.tsx)、[year-review.md](year-review.md)、[storage-usage.md](storage-usage.md)、[app-lock.md](app-lock.md)、[应用锁设置](../components/settings/AppLockSettingsSection.tsx)、[遮罩页](../components/os/AppLockScreen.tsx)、[mcp-user-guide.md](mcp-user-guide.md)、[taskTrace.ts](../utils/taskTrace.ts)、[canary-channel.md](canary-channel.md)、[in-use-notices.md](in-use-notices.md)、[usageReminder.ts](../utils/usageReminder.ts)、[UsageReminder.tsx](../components/os/UsageReminder.tsx)、[legal-consent.md](legal-consent.md)、[LegalConsentGate.tsx](../components/legal/LegalConsentGate.tsx)
+能力：测试模型连接、复制或删除 API 预设、换模型、决策模型、API 调用记录、备份恢复、iOS 安装包的自动备份、使用情况与存储用量、MCP 接入、加入或退出 canary、连续使用提醒、应用锁的可锁名单与一键解除、被锁时怎么办、版本信息与底部落款
+核对：[Settings.tsx](../apps/Settings.tsx)、[decision-model.md](decision-model.md)、[auto-backup.md](auto-backup.md)、[自动备份设置](../components/settings/AutoBackupSettings.tsx)、[UsageStatsPage.tsx](../components/settings/UsageStatsPage.tsx)、[year-review.md](year-review.md)、[storage-usage.md](storage-usage.md)、[app-lock.md](app-lock.md)、[应用锁设置](../components/settings/AppLockSettingsSection.tsx)、[遮罩页](../components/os/AppLockScreen.tsx)、[mcp-user-guide.md](mcp-user-guide.md)、[taskTrace.ts](../utils/taskTrace.ts)、[canary-channel.md](canary-channel.md)、[in-use-notices.md](in-use-notices.md)、[usageReminder.ts](../utils/usageReminder.ts)、[UsageReminder.tsx](../components/os/UsageReminder.tsx)、[legal-consent.md](legal-consent.md)
 
 ### API 配置
 想用同一地址和密钥换模型 → 设置 →「API 配置」→ 直接在所选预设下方切换模型，修改自动保存并同步。要另外保留一套模型配置，点「新建预设」→「沿用已有预设」，改好名称和模型后点「创建并选用」。在任意面板编辑某条预设，所有绑定该预设的角色、副 API 和独立应用都会同步更新；要删除某条预设，在编辑预设窗口点「删除预设」并确认，原使用位置会保留当前配置继续工作。
@@ -1366,7 +1366,7 @@ canary 打不开 → 连续两次没启动成功会自动回到正式版，并�
 
 ### 设置底部：版本信息与落款
 设置里不再有「关于」分区，也不再通过设置打开隐私政策、用户协议、反馈邮箱或 iOS 调试工具。版本信息下面就是设置页最底部的浅色小字落款「蟑蟑机-原作糯米机」。
-新安装第一次打开时先显示「使用前请确认」：本应用仅面向年满 18 周岁的用户；角色的回复由 AI 模型生成，不是真人，内容可能不准确；聊天内容保存在本机，并发送给自己配置的模型服务商，项目方不接收聊天内容。页面上可点开《用户协议》《隐私政策》阅读，勾选「我已年满 18 周岁，并已阅读并同意《用户协议》和《隐私政策》」后，「同意并继续」才能点；不勾选就停在这一页。已经在用的设备更新后不会看到这一页；清掉浏览器站点数据或换到新设备后会再显示一次。
+首次进入的「使用前请确认」许可页，以及进入主屏后的「使用与授权说明」弹窗都已删除。新设备打开后直接进入解锁与主屏流程，不再要求勾选年龄、点击「同意并继续」或「我已知悉，继续使用」。旧版协议的直达阅读仍可用：在网址后加 `?legal=privacy` 或 `?legal=terms`。角色回复由 AI 模型生成、内容可能不准确，聊天数据保存在本机并只发送给用户自己配置的服务商；这些事实不因弹窗移除而改变。
 
 ## 实时感知 | 真实定位 | 隐藏地点 | 可见角色 | 天气城市 | 天气源 | 天气预览 | 不想让他知道我在哪
 能力：为角色设置天气城市、预览天气、授权定位、隐藏家和公司

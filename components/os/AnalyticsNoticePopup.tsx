@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * 使用统计的首次告知弹窗，排在免责弹窗之后，只弹一次。给谁看、点完之后发生什么，
+ * 使用统计的首次告知弹窗，只在启用统计的构建里出现，只弹一次。给谁看、点完之后发生什么，
  * 都在 utils/analytics.ts（shouldShowAnalyticsNotice / answerAnalyticsNotice）。
  *
  * 这个组件里不许调 trackEvent：点掉弹窗之前不能有任何上报，弹窗自己也不例外。

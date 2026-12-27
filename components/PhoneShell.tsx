@@ -318,54 +318,6 @@ const getImportPhaseLabel = importPhaseLabel;
 
 
 
-const DisclaimerPopup: React.FC<{ onAccept: () => void }> = ({ onAccept }) => (
-  <div className="fixed inset-0 z-[9999] flex items-center justify-center p-5 animate-fade-in">
-    <div className="absolute inset-0 bg-black/40" />
-    <div className="relative w-full max-w-sm bg-white text-slate-800 rounded-[2.5rem] shadow-2xl overflow-hidden animate-slide-up">
-      {/* Header */}
-      <div className="pt-7 pb-3 px-6 text-center">
-        <h2 className="text-lg font-extrabold text-slate-800">使用与授权说明</h2>
-        <p className="text-[11px] text-slate-400 mt-1">蟑蟑机</p>
-      </div>
-
-      {/* Content */}
-      <div className="px-6 pb-4 max-h-[55vh] overflow-y-auto no-scrollbar space-y-3">
-        <p className="text-[13px] text-slate-600 leading-relaxed">
-          本项目「蟑蟑机」是一个<strong className="text-slate-800">源码可见、免费使用</strong>的项目。欢迎二改，源码许可不包含官方服务的访问权限。
-        </p>
-        <p className="text-[13px] text-slate-600 leading-relaxed">二改权限通过官方 DC 社区授予，社区不定期开放。社区成员的二改可以自用，也可以分享给别人用：请署名原作（蟑蟑机）、不作商业用途、换成自己部署的后端，不冒充官方。未经另行许可，不得分发官方原版或以原版打包的整合包。</p>
-        <p className="text-[13px] text-slate-600 leading-relaxed">官方服务受后端容量限制，请勿向社区外转发访问入口、邀请信息或下载资源，也请勿自行组织对外推广。二改不包含共享官方后端资源。</p>
-        <p className="text-[13px] text-slate-600 leading-relaxed">完整规则以随版本提供的源码许可、二改指南与社区授权说明为准；旧版本既有许可及第三方许可分别适用。</p>
-        <ul className="text-[12px] text-slate-500 leading-relaxed space-y-1.5 list-none">
-          <li className="flex gap-2"><span className="shrink-0">•</span><span>在法律允许的范围内，本软件按现状提供，不附带保证；法律规定不得排除或限制的责任除外。</span></li>
-          <li className="flex gap-2"><span className="shrink-0">•</span><span>用户应自行承担使用本软件的一切风险，包括但不限于数据丢失、设备损坏等。</span></li>
-          <li className="flex gap-2"><span className="shrink-0">•</span><span>本软件生成的任何 AI 内容均不代表作者立场，用户需自行判断内容的准确性与合规性。</span></li>
-          <li className="flex gap-2"><span className="shrink-0">•</span><span>禁止将本软件用于任何违反当地法律法规的用途。</span></li>
-        </ul>
-
-        {/* Highlighted warning */}
-        <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-4 mt-3">
-          <p className="text-[13px] font-bold text-red-600 text-center leading-relaxed">
-            本程序完全免费！<br />
-            如果您是通过<span className="underline decoration-2 decoration-red-400">付费购买</span>获得此程序的，说明您已被倒卖欺骗。<br />
-            请向售卖者维权追责！
-          </p>
-        </div>
-      </div>
-
-      {/* Footer */}
-      <div className="px-6 pb-7 pt-2">
-        <button
-          onClick={onAccept}
-          className="w-full py-3 bg-primary text-white font-bold rounded-2xl active:scale-95 transition-transform text-sm"
-        >
-          我已知悉，继续使用
-        </button>
-      </div>
-    </div>
-  </div>
-);
-
 const ImportRecoveryPopup: React.FC<{
   marker: ImportRecoveryMarker | null;
   onLater: () => void;
@@ -591,32 +543,24 @@ const PhoneShell: React.FC = () => {
     else finishUserSpaceTransition();
   }, [spaceArrival, isDataLoaded, isLocked, unlock]);
 
-  // Disclaimer popup for first-time users
-  const [showDisclaimer, setShowDisclaimer] = useState(() => {
-    try {
-      return !localStorage.getItem(DISCLAIMER_KEY);
-    } catch {
-      return true;
-    }
-  });
-
+  // 首个进入不再弹授权说明。内部仍静默记一次首次使用，供统计告知与旧备份恢复判断新旧设备。
   useEffect(() => {
-    if (!isDataLoaded) return;
     try {
-      if (localStorage.getItem(DISCLAIMER_KEY)) {
-        setShowDisclaimer(false);
+      if (!localStorage.getItem(DISCLAIMER_KEY)) {
+        localStorage.setItem(DISCLAIMER_KEY, Date.now().toString());
+        markUpdateNotificationsSeen();
       }
-    } catch { /* ignore */ }
-  }, [isDataLoaded]);
+    } catch { /* 存储不可用时照常进入，别用说明弹窗把用户困在启动页。 */ }
+  }, []);
 
-  // 使用统计的首次告知：排在免责弹窗之后，点掉之前其余启动弹窗都等着。
+  // 使用统计的首次告知：没有授权弹窗阻挡，仍有统计告知时也会等它处理完。
   const [showAnalyticsNotice, setShowAnalyticsNotice] = useState(shouldShowAnalyticsNotice);
   // 原生安装包要等来源识别完才知道弹不弹，识别完再问一次；网页版问到的和上面那次一样。
   useEffect(() => {
     void whenAnalyticsNoticeResolved().then(() => setShowAnalyticsNotice(shouldShowAnalyticsNotice()));
   }, []);
 
-  const startupNoticesBlocked = showDisclaimer || showAnalyticsNotice;
+  const startupNoticesBlocked = showAnalyticsNotice;
 
   /**
    * 这次开机已经问过一轮了。
@@ -626,16 +570,6 @@ const PhoneShell: React.FC = () => {
    * 后面版本公告的 effect 就会立刻再问一次「还有没有没看的」，然后把下一条糊在刚打开的页面上。
    */
   const updateNoticeAsked = useRef(false);
-
-  const handleAcceptDisclaimer = () => {
-    try {
-      localStorage.setItem(DISCLAIMER_KEY, Date.now().toString());
-    } catch { /* ignore */ }
-    // 这台设备第一次用：版本公告写的是「这次更新了什么」，新用户直接记为已读；
-    // 月度信留着，等新手引导完成或跳过后照弹窗链接着弹。
-    markUpdateNotificationsSeen();
-    setShowDisclaimer(false);
-  };
 
   const [importRecoveryMarker, setImportRecoveryMarker] = useState<ImportRecoveryMarker | null>(() => {
     try {
@@ -678,7 +612,7 @@ const PhoneShell: React.FC = () => {
     trackEvent('点去重新导入', { kind: importRecoveryMarker?.error ? '失败' : '中断' });
   };
 
-  // 启动弹窗链按下面的顺序一次只出一个：首启确认 → 来源提醒 → 使用与授权说明 → 统计告知 → 导入恢复
+  // 启动弹窗链按下面的顺序一次只出一个：前置许可/授权说明均已移除 → 统计告知 → 导入恢复
   // → 新手引导 → 版本公告 → 该备份啦（iOS 包先弹一次自动备份设置）→ canary 更新日志 → 反馈/美化库邀请。
   // 每一级只看「前面还有没有没处理完的」，新加弹窗插进对应位置即可，不要再往每个条件里堆一串 show*。
   const firstUseGuideActive = useFirstUseGuideStep() !== null;
@@ -1399,9 +1333,7 @@ const PhoneShell: React.FC = () => {
          onClose={dismissError}
        />
 
-       {/* First-time disclaimer popup */}
-       {showDisclaimer && <DisclaimerPopup onAccept={handleAcceptDisclaimer} />}
-       {!showDisclaimer && showAnalyticsNotice && (
+       {showAnalyticsNotice && (
          <AnalyticsNoticePopup onAnswer={participate => {
            answerAnalyticsNotice(participate);
            setShowAnalyticsNotice(false);
