@@ -48,6 +48,24 @@
 
 6. 打开 `https://<worker 地址>/admin`，输入刚设置的 `LICENSE_ADMIN_TOKEN`，生成邀请码。新邀请码格式为 `azhang-XXXX-XXXX-XXXX`（输入时不区分大小写与连字符），明文只在生成时显示一次，服务器只保存哈希；可设置有效期、最多设备数、管理员备注。
 
+## 国内直连入口（Cloudflare Pages）
+
+`*.workers.dev` 在中国大陆常不可直连，官方安装包因此使用 Pages 的高级模式入口 `https://azhang-license-gate.pages.dev`。Pages 和 Worker 跑同一份 `worker.bundle.js`，共享同一个 D1，所以管理后台和两边的激活/收回状态完全一致。
+
+- Pages 项目名：`azhang-license-gate`
+- 配置：`worker/license-gate/pages/wrangler.toml`（`pages_build_output_dir = "./dist"`，D1 绑定 `DB`）
+- 入口文件：把 `worker/license-gate/worker.bundle.js` 复制为 `worker/license-gate/pages/dist/_worker.js`
+- 管理密码：通过 `wrangler pages secret put LICENSE_ADMIN_TOKEN --project-name azhang-license-gate` 写入；更新 secret 后需要再部署一次才生效
+- 部署：`wrangler pages deploy` 的 Pages 配置不支持 `--config` 自定义路径，而且仓库根目录还有 Worker 用的 `wrangler.jsonc`，所以直接把 `wrangler.toml` 和 `dist/_worker.js` 复制到仓库外的临时目录，再在该目录运行 `wrangler pages deploy`。`dist/` 是打包生成物，不提交。
+
+当前正式客户端地址在 `.env.capacitor`：
+
+```env
+VITE_LICENSE_GATE_URL=https://azhang-license-gate.pages.dev
+```
+
+`https://sully-license-gate.1462600174.workers.dev` 继续作为备用入口保留；修改 D1 数据或管理密码时两边同时生效（密码 secret 需要分别在 Worker 和 Pages 各写一份）。
+
 ## 构建带门禁的安装包
 
 授权地址必须在打包时写进客户端：

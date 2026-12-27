@@ -17,7 +17,7 @@
 | 接收方 | 归属 | 用途 | 触发 | 带了什么 | 是否留存 | iOS 包 |
 |---|---|---|---|---|---|---|
 | `receipts.friedsully.com` | 官方 | 翻阅公开署名、认领 11 月投喂小票 | 打开或翻页仅送页码；提交查询时发送线索 | 实付金额、付款分钟与账单时区，或原始留言前两个字搭配实付金额、完整留言署名中的一项 | 月度索引保存在 Worker Secrets；查询不写库 | 不带 |
-| `sully-license-gate.1462600174.workers.dev` | 官方（维护者 Cloudflare 账号） | 安装包邀请码激活、绑定设备与远程收回 | 仅配置了 `VITE_LICENSE_GATE_URL` 的构建：进入前激活；每次启动、回前台/联网/focus 及运行中约每分钟复核 | 激活时：用户输入的邀请码、本机随机设备 id、设备平台名；复核时：设备 id、随机设备凭证。不带应用内容、角色、聊天或模型密钥 | D1 保存邀请码与设备凭证的 SHA-256 哈希、备注、有效期、设备名与时间记录，无自动期限；Worker 不写访问日志 | 保留（当前 Capacitor 配置启用） |
+| `azhang-license-gate.pages.dev` | 官方（维护者 Cloudflare 账号） | 安装包邀请码激活、绑定设备与远程收回；国内可直连 | 仅配置了 `VITE_LICENSE_GATE_URL` 的构建：进入前激活；每次启动、回前台/联网/focus 及运行中约每分钟复核 | 激活时：用户输入的邀请码、本机随机设备 id、设备平台名；复核时：设备 id、随机设备凭证。不带应用内容、角色、聊天或模型密钥 | D1 保存邀请码与设备凭证的 SHA-256 哈希、备注、有效期、设备名与时间记录，无自动期限；不写应用访问日志 | 保留（当前 Capacitor 配置启用） |
 | `proxy.friedsully.com` | 官方 | 语音、搜索、Notion、飞书、WebDAV、微博、小红书、网易云、链接展开、作曲、点单、一键部署 | 用户开启对应功能 | 用户的各类凭据、文本、录音、备份文件、Cookie | 不落库；有边缘缓存；日志不带目标地址 | 保留；微博、小红书、网易云三路不带 |
 | 网易云上游（Vercel 上的 api-enhanced 实例） | 官方 | 网易云接口 | 打开音乐 App | Cookie、搜索词、手机号和验证码，都在 POST 表单正文里，请求地址只带 `timestamp` | 不落库；每个成功的请求把地址写进 Vercel 运行日志，地址里没有用户数据；上游自带缓存被请求头关掉 | 不带 |
 | `beauty.friedsully.com` | 官方 | 美化投稿、凭码领取、读者 Repo | 用户点 | 作者码和密码、作品、署名、联系说明、留言、设备 id 哈希、IP 哈希 | D1 与 R2；作品元数据不删 | 不带投稿；凭码领取、读者 Repo 保留 |
@@ -49,16 +49,16 @@
 
 打开名单时从专用 Worker 按页读取最多 12 个展示署名及分页信息。查询表单把用户选择的线索放在 POST 请求体中，时间包含账单时区，无时间的查询也不提交时区。Worker Secrets 保存精确到分的金额、北京收款分钟、名单位置、原始署名、匿名小名和原始留言。导入忽略支付账号和所有交易单号。唯一命中才返回该笔留言和所在页署名。页面只在内存保留当前页和本次认领。Worker 关闭运行日志，响应禁止缓存，Cloudflare 边缘按来源 IP 短期限流。角色形象、选图和 PNG 在本机合成。详见 [打赏页](./sully-support.md)。
 
-### 安装包邀请码授权 `sully-license-gate`
+### 安装包邀请码授权 `azhang-license-gate`
 
-代码在 `worker/license-gate`，部署为维护者账号下的 `sully-license-gate.1462600174.workers.dev`，只随构建时配置了 `VITE_LICENSE_GATE_URL` 的客户端启用（当前 `.env.capacitor` 已启用，普通网页版构建未启用）。客户端 `utils/licenseGate.ts` 与 `components/LicenseGate.tsx` 在 `appEntry.tsx` 的 `startApp()` 之前拦截，授权未通过不会启动数据库保活、推送或后台任务。
+代码在 `worker/license-gate`，只随构建时配置了 `VITE_LICENSE_GATE_URL` 的客户端启用（当前 `.env.capacitor` 指向 `https://azhang-license-gate.pages.dev`，普通网页版构建未启用）。主入口部署在维护者账号的 Cloudflare Pages `azhang-license-gate`（`_worker.js` 高级模式），使用同一个 Worker 授权代码和 D1 `sully-license-gate`；`sully-license-gate.1462600174.workers.dev` 仅作为同一份代码的备用入口，`workers.dev` 在中国大陆常不可直连。客户端 `utils/licenseGate.ts` 与 `components/LicenseGate.tsx` 在 `appEntry.tsx` 的 `startApp()` 之前拦截，授权未通过不会启动数据库保活、推送或后台任务。
 
 - **激活** `POST /v1/activate`：用户输入的邀请码、随机设备 id（localStorage `sullyos_device_id_v1`）与平台名（`navigator.platform` 截断，最多 120 字符）。邀请码在服务端规范化后做 SHA-256，D1 查哈希；成功签发 32 字节随机设备凭证，只在激活响应发给该设备。
-- **复核** `POST /v1/check`：只发送随机设备 id 与随机设备凭证。客户端在冷启动进入前、每约 60 秒、`visibilitychange` 回可见、`online`、window `focus` 时调用。任一失败会卸载整页并重载；邀请码停用/过期、凭证无效或设备移除会清掉本机凭证并回到激活页。失败关闭，不提供离线宽限。
+- **复核** `POST /v1/check`：只发送随机设备 id 与随机设备凭证。客户端在冷启动进入前、每约 60 秒、`visibilitychange` 回可见、`online`、window `focus` 时调用。任一失败会卸载整页并重载；邀请码停用/过期、凭证无效或设备移除会清掉本机凭证并回到激活页。失败关闭，不提供离线宽限。国内直连入口是 `https://azhang-license-gate.pages.dev`，2026-12-27 已在禁用系统代理的真实浏览器中完成激活验证。
 - **D1 留存**（`migrations/0001_init.sql`）：`licenses` 保存 id、邀请码 SHA-256、管理员备注名/内部备注、创建/有效期/最近使用时间、最大设备数、停用时间；`license_devices` 保存随机行 id、关联邀请码、设备随机 id、平台名、设备凭证 SHA-256、绑定/最近复核/移除时间。无自动清理期限；管理员在 `/admin` 停用邀请码或移除设备即可使对应凭证失效。没有聊天、角色、同人内容、模型凭据或 IP 落库。
-- **管理**：`/admin` 页面使用 `LICENSE_ADMIN_TOKEN` 作为密码（仅 Worker Secret），可生成邀请码、设置设备数/有效小时、停用/重新启用邀请码、移除/恢复设备。邀请码明文只在创建响应显示一次。`worker/license-gate/wrangler.toml` 显式关闭 Workers Logs。Cloudflare 平台仍可能为网络请求处理产生基础访问元数据。
+- **管理**：`https://azhang-license-gate.pages.dev/admin`（备用 `workers.dev/admin`）使用 `LICENSE_ADMIN_TOKEN` 作为密码（仅为服务端 Secret），可生成邀请码、设置设备数/有效小时、停用/重新启用邀请码、移除/恢复设备。邀请码明文只在创建响应显示一次。`worker/license-gate/wrangler.toml` 显式关闭 Workers Logs。Cloudflare 平台仍可能为网络请求处理产生基础访问元数据。
 - **本机与备份**：localStorage 保存 `sullyos_install_license_v1`（设备 id 与设备凭证，不含邀请码明文）和 `sullyos_device_id_v1`；两者登记在 `utils/backupSecrets.ts` 的本地密钥表，默认不随备份导出，同设备恢复时保留本机现有授权。清理 App 数据会丢失设备标识并需要重新激活；旧设备记录仍占名额，需管理员在后台移除。
-- **管理部署地址**：`/admin`，线上 Worker 名称 `sully-license-gate`；部署、发码和收回步骤见 [license-gate.md](./license-gate.md)。
+- **管理部署地址**：Pages 项目 `azhang-license-gate`（`pages/wrangler.toml` + 同目录 `dist/_worker.js`），Worker 名称 `sully-license-gate`；两处共享 D1。部署、发码和收回步骤见 [license-gate.md](./license-gate.md)。
 
 ### 主代理 `proxy.friedsully.com`
 

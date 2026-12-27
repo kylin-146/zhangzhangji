@@ -1,0 +1,8 @@
+name = "azhang-license-gate"
+compatibility_date = "2026-08-13"
+pages_build_output_dir = "./dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sully-license-gate"
+database_id = "f845b624-1f9e-4499-834f-362efec5632d"
