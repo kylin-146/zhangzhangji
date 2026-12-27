@@ -95,7 +95,7 @@ const JellyfishBootSequence: React.FC<Props> = ({ dataReady, onDone, poster }) =
       onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); skip(); } }}
       role="button"
       tabIndex={0}
-      aria-label="SullyOS·蟑蟑机，轻触进入"
+      aria-label="蟑蟑机，轻触进入"
       style={{ opacity: exiting ? 0 : 1, transition: 'opacity ' + EXIT + 'ms ease-in' }}
     >
       {showPoster ? <div className="sully-boot-poster-scene">

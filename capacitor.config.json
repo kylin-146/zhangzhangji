@@ -1,6 +1,6 @@
 {
   "appId": "com.aetheros.simulator",
-  "appName": "SullyOS·蟑蟑机",
+  "appName": "蟑蟑机",
   "webDir": "dist",
   "backgroundColor": "#00000000",
   "server": {

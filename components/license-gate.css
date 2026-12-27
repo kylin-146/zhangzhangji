@@ -11,7 +11,7 @@
 .license-gate-error{margin:14px 0 0;border-radius:12px;background:#ffedf1;color:#aa3655;padding:9px 11px;font-size:12px;line-height:1.65;text-align:left}
 .license-gate form{margin-top:19px;text-align:left}
 .license-gate label{display:block;font-size:11px;color:#7d8699;font-weight:700;margin-bottom:6px}
-.license-gate input{display:block;width:100%;height:50px;border:1.5px solid #dde2ec;border-radius:14px;background:#f9fafc;padding:0 14px;outline:none;font-size:16px;font-weight:650;letter-spacing:.05em;color:#192139;text-transform:uppercase}
+.license-gate input{display:block;width:100%;height:50px;border:1.5px solid #dde2ec;border-radius:14px;background:#f9fafc;padding:0 14px;outline:none;font-size:16px;font-weight:650;letter-spacing:.05em;color:#192139}
 .license-gate input::placeholder{color:#bdc3cf;font-weight:500;letter-spacing:.02em}
 .license-gate input:focus{border-color:#68c9d4;background:#fff;box-shadow:0 0 0 4px rgba(72,192,202,.1)}
 .license-gate form button,.license-gate-retry{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:49px;margin-top:12px;border:0;border-radius:14px;background:linear-gradient(135deg,#232d46,#354766);color:#fff;font-size:14px;font-weight:700;letter-spacing:.03em;box-shadow:0 6px 16px rgba(30,43,70,.19)}

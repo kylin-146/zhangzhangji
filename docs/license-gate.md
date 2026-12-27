@@ -46,7 +46,7 @@
 
    记下输出的 HTTPS 地址，例如 `https://sully-license-gate.你的子域.workers.dev`。
 
-6. 打开 `https://<worker 地址>/admin`，输入刚设置的 `LICENSE_ADMIN_TOKEN`，生成邀请码。邀请码明文只在生成时显示一次，服务器只保存哈希；可设置有效期、最多设备数、管理员备注。
+6. 打开 `https://<worker 地址>/admin`，输入刚设置的 `LICENSE_ADMIN_TOKEN`，生成邀请码。新邀请码格式为 `azhang-XXXX-XXXX-XXXX`（输入时不区分大小写与连字符），明文只在生成时显示一次，服务器只保存哈希；可设置有效期、最多设备数、管理员备注。
 
 ## 构建带门禁的安装包
 

@@ -31,14 +31,14 @@ beforeEach(() => {
     env = { DB: db, LICENSE_ADMIN_TOKEN: adminToken };
 });
 
-describe('SullyOS 安装授权 Worker', () => {
+describe('蟑蟑机安装授权 Worker', () => {
     it('管理员生成邀请码后，设备可激活并用凭证持续检查；无密码不能管理', async () => {
         expect((await request('/admin/api/codes')).status).toBe(401);
         expect((await post('/admin/api/codes', { label: 'no auth' })).status).toBe(401);
         const created = await request('/admin/api/codes', { method: 'POST', headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ label: '朋友A', maxDevices: 2, note: '测试' }) });
         expect(created.status).toBe(201);
         const { code, license } = await created.json();
-        expect(code).toMatch(/^SULLY-/);
+        expect(code).toMatch(/^azhang-/);
         const activated = await post('/v1/activate', { code: code.toLowerCase().replace(/-/g, ' '), deviceId: 'device-alpha-0001', deviceName: 'Android' });
         expect(activated.status).toBe(200);
         const { deviceToken } = await activated.json();

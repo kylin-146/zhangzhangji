@@ -444,7 +444,7 @@ async function downloadCaptureTxt(capture: ApiRequestCapture, content: string): 
         content: `\uFEFF${content}`,
         fileName: `SullyOS-LLM本次发送统计-${stamp}.txt`,
         mimeType: 'text/plain;charset=utf-8',
-        shareTitle: 'SullyOS·蟑蟑机 LLM 本次发送统计',
+        shareTitle: '蟑蟑机 LLM 本次发送统计',
     });
 }
 

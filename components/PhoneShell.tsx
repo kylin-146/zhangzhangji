@@ -331,7 +331,7 @@ const DisclaimerPopup: React.FC<{ onAccept: () => void }> = ({ onAccept }) => (
       {/* Content */}
       <div className="px-6 pb-4 max-h-[55vh] overflow-y-auto no-scrollbar space-y-3">
         <p className="text-[13px] text-slate-600 leading-relaxed">
-          本项目「SullyOS·蟑蟑机」是一个<strong className="text-slate-800">源码可见、免费使用</strong>的项目。欢迎二改，源码许可不包含官方服务的访问权限。
+          本项目「蟑蟑机」是一个<strong className="text-slate-800">源码可见、免费使用</strong>的项目。欢迎二改，源码许可不包含官方服务的访问权限。
         </p>
         <p className="text-[13px] text-slate-600 leading-relaxed">二改权限通过官方 DC 社区授予，社区不定期开放。社区成员的二改可以自用，也可以分享给别人用：请署名原作（SullyOS）、不作商业用途、换成自己部署的后端，不冒充官方。未经另行许可，不得分发官方原版或以原版打包的整合包。</p>
         <p className="text-[13px] text-slate-600 leading-relaxed">官方服务受后端容量限制，请勿向社区外转发访问入口、邀请信息或下载资源，也请勿自行组织对外推广。二改不包含共享官方后端资源。</p>
@@ -1106,7 +1106,7 @@ const PhoneShell: React.FC = () => {
                    <span>🍃</span><span>无人岛生活</span><span>🍃</span>
                </div>
            ) : (
-               <div className="text-lg tracking-widest opacity-90 mt-2 uppercase text-xs font-bold">SullyOS·蟑蟑机 Simulation</div>
+               <div className="text-lg tracking-widest opacity-90 mt-2 uppercase text-xs font-bold">蟑蟑机 Simulation</div>
            )}
         </div>}
 

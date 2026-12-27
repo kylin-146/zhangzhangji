@@ -981,7 +981,7 @@ export function formatApiRequestCaptureTxt(capture: ApiRequestCapture): string {
     });
 
     return [
-        'SullyOS·蟑蟑机 · LLM 本次发送统计',
+        '蟑蟑机 · LLM 本次发送统计',
         '================================',
         `抓取时间：${time}`,
         `App：${capture.meta.appName || '—'}`,

@@ -378,7 +378,7 @@ const McpConnectionConsole: React.FC<{
                                                             <ApiSecretInput className={`${inputClass} font-mono`} value={server.proxyKey || ''} onApply={next => update(server.id, { proxyKey: next.trim() })} placeholder="PROXY_KEY" />
                                                         </div>
                                                     )}
-                                                    <p className="text-[9px] leading-relaxed text-slate-400">用于解决浏览器 CORS 限制。代理由你自行部署，SullyOS·蟑蟑机 不强制经过中央服务器。</p>
+                                                    <p className="text-[9px] leading-relaxed text-slate-400">用于解决浏览器 CORS 限制。代理由你自行部署，蟑蟑机 不强制经过中央服务器。</p>
                                                 </div>
                                             </details>
                                         </div>

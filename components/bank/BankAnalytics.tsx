@@ -78,7 +78,7 @@ const BankAnalytics: React.FC<Props> = ({ transactions, goals, currency, onDelet
             content: formatLedgerCsv(rows, tx => CATEGORIES[categorizedTx[tx.id] || guessCategory(tx.note)]?.label || '其他'),
             fileName: `记账记录_${scope === 'all' ? '全部' : viewMode === 'month' ? selectedMonth : viewMode}_${today}.csv`,
             mimeType: 'text/csv;charset=utf-8',
-            shareTitle: 'SullyOS·蟑蟑机 记账记录',
+            shareTitle: '蟑蟑机 记账记录',
         });
         } catch { setExportError('导出失败，请重试'); }
         finally { setExportBusy(false); }

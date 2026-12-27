@@ -37,8 +37,8 @@ describe('安装邀请码门禁客户端', () => {
             return new Response(JSON.stringify({ ok: true, deviceToken: 'b'.repeat(43), licenseLabel: '朋友 A', expiresAt: null }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         });
         vi.stubGlobal('fetch', fetchMock);
-        const activated = await activateLicense('https://license.example', { code: ' SULLY-AAAA-BBBB-CCCC ', deviceId, deviceName: 'Android' });
-        expect(calls[0]).toMatchObject({ url: 'https://license.example/v1/activate', body: { code: 'SULLY-AAAA-BBBB-CCCC', deviceId, deviceName: 'Android' } });
+        const activated = await activateLicense('https://license.example', { code: ' azhang-AAAA-BBBB-CCCC ', deviceId, deviceName: 'Android' });
+        expect(calls[0]).toMatchObject({ url: 'https://license.example/v1/activate', body: { code: 'azhang-AAAA-BBBB-CCCC', deviceId, deviceName: 'Android' } });
         expect(activated.deviceToken).toBe('b'.repeat(43));
         expect(activated.licenseLabel).toBe('朋友 A');
         const checked = await checkLicense('https://license.example', activated);

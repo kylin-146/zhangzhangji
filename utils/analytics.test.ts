@@ -142,7 +142,7 @@ function installFakeDom(
             return createScript();
         },
         head: { appendChild: (el: FakeScript) => { appended.push(el); } },
-        title: 'SullyOS·蟑蟑机',
+        title: '蟑蟑机',
     });
 
     // Node 里 navigator 是只读 getter，直接赋值会抛，得用 defineProperty 盖掉。
@@ -1023,7 +1023,7 @@ describe('原生安装包直发', () => {
                 website: WEBSITE_ID,
                 screen: '390x844',
                 language: 'zh-CN',
-                title: 'SullyOS·蟑蟑机',
+                title: '蟑蟑机',
                 hostname: 'sullyos-ios',
                 url: '/',
                 referrer: '',

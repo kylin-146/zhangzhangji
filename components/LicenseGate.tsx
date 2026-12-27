@@ -121,7 +121,7 @@ export default function LicenseGate({ children }: { children: React.ReactNode })
         <div className="license-gate-glow license-gate-glow-b" aria-hidden="true" />
         <div className="license-gate-card">
             <div className="license-gate-mark"><ShieldCheck size={34} weight="fill" /></div>
-            <p className="license-gate-kicker">SULLYOS · ACCESS</p>
+            <p className="license-gate-kicker">蟑蟑机 · 使用授权</p>
             {phase === 'checking' && <>
                 <h1>正在验证使用授权</h1>
                 <p className="license-gate-copy">正在确认这台设备的使用权限…</p>
@@ -133,7 +133,7 @@ export default function LicenseGate({ children }: { children: React.ReactNode })
                 {error && <p role="alert" className="license-gate-error">{error}</p>}
                 <form onSubmit={submit}>
                     <label htmlFor="license-invite-code">邀请码</label>
-                    <input id="license-invite-code" aria-label="邀请码" value={code} onChange={event => setCode(event.target.value)} placeholder="SULLY-XXXX-XXXX-XXXX" autoFocus autoComplete="off" autoCapitalize="characters" spellCheck={false} disabled={busy} />
+                    <input id="license-invite-code" aria-label="邀请码" value={code} onChange={event => setCode(event.target.value)} placeholder="azhang-XXXX-XXXX-XXXX" autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={busy} />
                     <button type="submit" disabled={busy}>{busy ? '正在激活…' : '激活并进入'}</button>
                 </form>
                 <p className="license-gate-footnote">邀请码由管理员发放并绑定本机设备；停用后将无法继续使用。</p>
@@ -146,6 +146,6 @@ export default function LicenseGate({ children }: { children: React.ReactNode })
                 {errorCode === 'misconfigured' && <p className="license-gate-footnote">请联系管理员检查授权 Worker 的数据库绑定。</p>}
             </>}
         </div>
-        <p className="license-gate-brand">蟑蟑机 · SullyOS</p>
+        <p className="license-gate-brand">蟑蟑机</p>
     </div>;
 }
