@@ -1,10 +1,10 @@
 # 默认桌面布局
 
-初装默认的 iOS 晴空皮肤、纸感皮肤和动森皮肤的主屏（`apps/Launcher.tsx`）是一张按页排列的坐标网格。App 图标和桌面组件各占一块格子，用户长按进入整理模式后可以把它们拖到任意页的任意空位。布局模型全部是纯函数，放在 `utils/launcherLayout.ts`，测试在 `utils/launcherLayout.test.ts`。
+初装默认的毛绒花园皮肤，以及可选的 iOS 晴空、纸感皮肤和动森皮肤的主屏（`apps/Launcher.tsx`）是一张按页排列的坐标网格。App 图标和桌面组件各占一块格子，用户长按进入整理模式后可以把它们拖到任意页的任意空位。布局模型全部是纯函数，放在 `utils/launcherLayout.ts`，测试在 `utils/launcherLayout.test.ts`。
 
-初始外观由 `utils/iosTheme.ts` 的 `IOS_APPEARANCE` 定义：蓝紫粉渐变壁纸、白色文字、系统蓝强调色、iOS 聊天气泡/输入栏，以及 iOS 经典网格主屏（带小组件与 Dock）。以前没有显式选过皮肤、且壁纸和配色仍是旧纸感出厂值的存档，会在启动时迁到 iOS；改过壁纸/配色的旧存档保留原皮肤，纸感可在外观里重新选择。
+初始外观由 `utils/plushTheme.ts` 的 `PLUSH_APPEARANCE` 定义：用户提供的花海图 `public/wallpapers/plush-garden.webp`、深绿文字、柔和绿色强调色、iOS 风格圆角网格主屏与毛绒图标。以前没有显式选过皮肤、且壁纸和配色仍是旧纸感出厂值的存档，以及上一版未改动的 iOS 晴空出厂主题，会在启动时迁到毛绒花园；改过壁纸、配色或图标混搭的旧存档保留原样。纸感、iOS 晴空（`utils/iosTheme.ts` 的 `IOS_APPEARANCE`）等仍可在外观里选择。
 
-应用图标默认跟随皮肤：`skin='ios'` 用彩色渐变圆角图标，其他皮肤用原来图标。`OSTheme.launcherIconStyles` 可逐 App 存 `ios` / `original` 覆盖（与对应皮肤默认相同的项会删掉），因此一套桌面可以任意混搭；`customIcons` 的上传图片仍拥有最高优先级。内存里用 `utils/launcherIconStyles.ts` 的 `launcherIconStyleFor` / `setLauncherIconStyle`，界面在外观 → 应用图标。
+应用图标默认跟随皮肤：`skin='plush'` 用毛绒图标，`skin='ios'` 用彩色渐变圆角图标，其他皮肤用原来图标。`utils/plushIconPack.ts` 内置用户提供的全部 105 张压缩包图标（`public/plush-icons/*.webp`），并给每款 App 一套默认搭配；`OSTheme.launcherPlushIcons` 可按 App 记录用户另选的原编号，`DEFAULT_PLUSH_ICON_BY_APP` 相同则不落存储。`OSTheme.launcherIconStyles` 可逐 App 存 `plush` / `ios` / `original` 覆盖（与对应皮肤默认相同的项会删掉），因此一套桌面可以任意混搭；`customIcons` 的上传图片仍拥有最高优先级。外观 → 应用图标里有 105 张图的可滚动选择面板，点选立即生效并持久化。壁纸页另有「内置壁纸预设」：毛绒花园、iOS 晴空、暖纸；壁纸值 `wallpapers/plush-garden.webp` 是随包相对资源，桌面、锁屏、小组件预览与分享缩略图都按图片铺满处理。`scripts/static-cache-build.ts` 会把 105 张毛绒图标和这张壁纸一起纳入离线壳预缓存，断网时初始桌面仍然完整。
 
 改桌面的排布逻辑、存储字段、DOM 结构之前，先读这份。组件本身（有哪些、实例和设置怎么存、取数、模板组件、组件样式）见 [`launcher-widgets.md`](./launcher-widgets.md)。
 

@@ -176,6 +176,6 @@ export function fitScale(box: { width: number; height: number }, maxWidth: numbe
 /** 壁纸取值转成 background-image：图片地址包一层 url()，渐变等 CSS 值原样用。和 PhoneShell 铺桌面壁纸的写法一致。 */
 export function wallpaperBackgroundImage(wallpaper: string | undefined): string | undefined {
     if (!wallpaper) return undefined;
-    const isUrl = /^(https?:|data:|blob:|\.\/|\/)/.test(wallpaper);
+    const isUrl = /^(https?:|data:|blob:|\.\/|\/|wallpapers\/)/.test(wallpaper);
     return isUrl ? `url(${wallpaper})` : wallpaper;
 }

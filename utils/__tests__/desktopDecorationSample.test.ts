@@ -11,6 +11,7 @@ describe('sampleWallpaperBackground', () => {
 
     it('wraps image addresses in url()', () => {
         expect(sampleWallpaperBackground('https://example.com/a.png')).toBe('url("https://example.com/a.png") center / cover no-repeat');
+        expect(sampleWallpaperBackground('wallpapers/plush-garden.webp')).toBe('url("wallpapers/plush-garden.webp") center / cover no-repeat');
     });
 
     it('falls back to the default wallpaper when none is set', () => {

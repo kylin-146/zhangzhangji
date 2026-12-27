@@ -171,7 +171,7 @@ export function collectAppearance(
     return {
         时光契约主题: resolveTimeContractTheme(theme.scheduleAppTheme),
         // ── 桌面 ──
-        桌面皮肤: presetOrCustom(theme.skin ?? 'default', ['ios','default','animalcrossing','mobilegame','tamagotchi','companion','homely']),
+        桌面皮肤: presetOrCustom(theme.skin ?? 'default', ['plush','ios','default','animalcrossing','mobilegame','tamagotchi','companion','homely']),
         桌面版本: theme.desktopVariant ?? 'paper',
         深色模式: onOff(theme.darkMode),
         隐藏状态栏: onOff(theme.hideStatusBar),

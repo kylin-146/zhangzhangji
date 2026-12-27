@@ -76,6 +76,7 @@ import { migrateSharkpanAssets } from '../utils/sharkpanAssetMigration';
 import { stripCompanionChatStyleResidue } from '../utils/companionThemeIsolation';
 import { SULLY_DEFAULT_AVATAR_URL, migrateSullyArtworkUrl, shouldMigrateSullyAvatar } from '../utils/sullyAvatar';
 import { IOS_APPEARANCE } from '../utils/iosTheme';
+import { PLUSH_APPEARANCE, isUntouchedIosSkyTheme } from '../utils/plushTheme';
 import { AZHANG_CORE_INSTRUCTION, BUILTIN_SULLY_ID, LEGACY_BUILTIN_NAME, migrateLegacyBuiltinNameText, migrateLegacyBuiltinRoomNames, shouldMigrateLegacyBuiltinCorePrompt } from '../utils/sullyIdentity';
 import { exportStoryTheaterAppearanceSetting, restoreStoryTheaterAppearanceSetting } from '../utils/storyTheaterBackup';
 import { writeV2Backup, openLegacyBackup, pendingBackupField, readBackupField, loadAllBackupFields, createDamagedPictureGuard, detectBackupFileKind, isMediaOnlyBackup, isZipFile, type BackupManifest, type ZipFileWriter, type ZipFileReader } from '../utils/backupFormat';
@@ -762,7 +763,7 @@ const resolveWallpaperStoredValue = async (w: string, preserveLegacyDefault = fa
 };
 
 const defaultTheme: OSTheme = {
-  ...IOS_APPEARANCE,
+  ...PLUSH_APPEARANCE,
   preserveCustomIconOutlines: false,
 };
 
@@ -1878,9 +1879,14 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                  const implicitSkin = parsed.skin == null;
                  const legacyImplicitPaper = implicitSkin && isLegacyImplicitPaperTheme(parsed);
                  loadedTheme = { ...loadedTheme, ...parsed };
+                 const untouchedIosSky = !implicitSkin && isUntouchedIosSkyTheme(parsed);
                  if (legacyImplicitPaper) {
-                     // 未改过的旧出厂主题升级为新的 iOS 初始风格；铺排、组件实例、装饰仍保留。
-                     loadedTheme = { ...loadedTheme, ...IOS_APPEARANCE };
+                     // 未改过的旧出厂主题升级到当前默认的毛绒花园；铺排、组件实例、装饰仍保留。
+                     loadedTheme = { ...loadedTheme, ...PLUSH_APPEARANCE };
+                     needsImplicitThemeMigrationSave = true;
+                 } else if (untouchedIosSky) {
+                     // 上一版未被改动的 iOS 晴空出厂主题升级到毛绒花园；自定义过的壁纸、配色与混搭不覆盖。
+                     loadedTheme = { ...loadedTheme, ...PLUSH_APPEARANCE };
                      needsImplicitThemeMigrationSave = true;
                  } else if (implicitSkin) {
                      // 旧存档没有 skin 字段。不能因为默认值改成 ios，就把自定义壁纸的用户一并换成 iOS。

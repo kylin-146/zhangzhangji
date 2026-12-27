@@ -60,7 +60,7 @@ function SourceCaption({ name, onClick }: { name: string; onClick?: () => void }
     const { theme } = useOS();
     const look = useLauncherLook();
     const reducedBlur = useReducedBlur();
-    const appearance = useMemo(() => iconAppearance(theme, reducedBlur), [theme.skin, theme.wallpaper, theme.contentColor, theme.launcherIconStyles, reducedBlur]); // eslint-disable-line react-hooks/exhaustive-deps
+const appearance = useMemo(() => iconAppearance(theme, reducedBlur), [theme.skin, theme.wallpaper, theme.contentColor, theme.launcherIconStyles, theme.launcherPlushIcons, reducedBlur]); // eslint-disable-line react-hooks/exhaustive-deps
     // 特殊皮肤的组件页没有图标，名字跟那一页组件的字色走
     const color = look.board ? look.contentColor : appearance.contentColor;
     const style: React.CSSProperties = { top: `calc(100% + ${APP_ICON_LABEL_GAP_REM}rem)`, width: '100cqw' };

@@ -80,7 +80,9 @@ export function staticCachePlugin(release: Release): Plugin {
         }
       }
       await walk(directory);
-      const manifest = makeStaticManifest(release, files, [...core]);
+      // 默认毛绒图标包与花海壁纸是出厂桌面的一部分，首次解锁就要显示，必须进离线壳而不是等用到再缓存。
+      const builtInThemeAssets = [...files.keys()].filter(path => path.startsWith('plush-icons/') || path === 'wallpapers/plush-garden.webp');
+      const manifest = makeStaticManifest(release, files, [...core, ...builtInThemeAssets]);
       await build({
         ...workerBundleOptions,
         entryPoints: [resolve(config.root, 'worker/sw-keep-alive.ts')], outfile: resolve(directory, 'sw-keep-alive.js'),

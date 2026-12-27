@@ -15,7 +15,8 @@ describe('iOS 初始主题', () => {
 });
 
 describe('应用图标自由混搭', () => {
-    it('iOS 皮肤默认彩色圆角图标，其他皮肤默认原版线框', () => {
+    it('毛绒皮肤默认毛绒图标，iOS 皮肤默认彩色圆角图标，其他皮肤默认原版线框', () => {
+        expect(defaultLauncherIconStyle({ skin: 'plush' })).toBe('plush');
         expect(defaultLauncherIconStyle({ skin: 'ios' })).toBe('ios');
         expect(defaultLauncherIconStyle({ skin: 'default' })).toBe('original');
         expect(defaultLauncherIconStyle({})).toBe('original');

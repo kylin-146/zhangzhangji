@@ -223,7 +223,7 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
   const updateTheme=(patch:Partial<OSTheme>)=>saveTheme(board?homeWidgetPatch(systemTheme,patch):patch);
   const reducedBlur = useReducedBlur();
   const appearance = useMemo(() => iconAppearance(theme, reducedBlur),
-      [theme.skin, theme.wallpaper, theme.contentColor, theme.preserveCustomIconOutlines, theme.launcherIconStyles, reducedBlur]);
+      [theme.skin, theme.wallpaper, theme.contentColor, theme.preserveCustomIconOutlines, theme.launcherIconStyles, theme.launcherPlushIcons, reducedBlur]);
   const orientation = useLauncherOrientation(staticPreview);
 
   const [layoutEditing, setLayoutEditing] = useState(false);
@@ -904,7 +904,7 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
   };
 
   const contentColor = theme.contentColor || '#ffffff';
-  const { isNook: acnh, isPaperDesktop: paper, isIOS: ios } = appearance;
+  const { isNook: acnh, isPaperDesktop: paper, isIOS: ios, isPlush: plush } = appearance;
   // 已迁移 App 外壳已收回到可见 viewport 底边，dock 仅需自留视觉间距，无需再 + safe-bottom
   // （否则会比 home 条上方多让 34px，dock 看起来悬空）。
   const launcherBottomInset = '1.25rem';
@@ -1204,6 +1204,16 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
         .launcher-desktop[data-launcher-skin="ios"] .launcher-drop-target { outline-color: rgba(255,255,255,.7); }
         .launcher-desktop[data-launcher-skin="ios"] .launcher-drop-preview { border-color: rgba(255,255,255,.72); background: rgba(255,255,255,.14); }
         .launcher-desktop[data-launcher-skin="ios"] .launcher-widget-remove > span { background: rgba(255,255,255,.9); color: #1c2844; }
+        .launcher-desktop[data-launcher-skin="plush"] .launcher-edit-button > span {
+          background: rgba(255,255,255,.68); color: #314c43;
+          border: 1px solid rgba(255,255,255,.8);
+          box-shadow: 0 4px 16px rgba(67,92,65,.15);
+          backdrop-filter: blur(24px) saturate(1.2); -webkit-backdrop-filter: blur(24px) saturate(1.2);
+          font-weight: 650;
+        }
+        .launcher-desktop[data-launcher-skin="plush"] .launcher-drop-target { outline-color: rgba(49,76,67,.48); }
+        .launcher-desktop[data-launcher-skin="plush"] .launcher-drop-preview { border-color: rgba(255,255,255,.86); background: rgba(255,255,255,.30); }
+        .launcher-desktop[data-launcher-skin="plush"] .launcher-widget-remove > span { background: rgba(49,76,67,.9); color: #fff; }
       `}</style>
       <LauncherWidgetCssStyle />
 
@@ -1370,7 +1380,14 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
       >
            <div
              className={`rounded-[1.75rem] px-4 py-3 flex gap-3 sm:gap-6 items-center mx-auto max-w-full justify-between overflow-x-auto no-scrollbar transform-gpu ${acnh || paper ? '' : 'bg-white/30 border border-white/25 shadow-[0_8px_40px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.08)]'}`}
-             style={acnh ? { background: 'transparent' } : ios ? {
+             style={acnh ? { background: 'transparent' } : plush ? {
+               background: 'rgba(255,252,248,.44)',
+               border: '1px solid rgba(255,255,255,.62)',
+               boxShadow: '0 16px 38px rgba(71,92,70,.18), inset 0 1px 0 rgba(255,255,255,.58)',
+               backdropFilter: 'blur(30px) saturate(1.3)',
+               WebkitBackdropFilter: 'blur(30px) saturate(1.3)',
+               borderRadius: '2rem',
+             } : ios ? {
                background: 'rgba(244,248,255,.22)',
                border: '1px solid rgba(255,255,255,.34)',
                boxShadow: '0 18px 44px rgba(12,22,72,.24), inset 0 1px 0 rgba(255,255,255,.32)',

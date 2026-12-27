@@ -9,6 +9,8 @@ import { preloadApp, waitForAppClick } from './appPreload';
 import { isReducedBlurActive } from '../../utils/blurPolicy';
 import { customAppIconSrc, customAppInitial } from '../customApps/CustomAppIcon';
 import { APP_ICON_LABEL_GAP_REM, APP_ICON_SIZE_REM } from '../../utils/appIconMetrics';
+import { defaultLauncherIconStyle } from '../../utils/launcherIconStyles';
+import { plushIconForApp, plushIconUrl } from '../../utils/plushIconPack';
 
 interface AppIconProps {
   app: AppConfig;
@@ -43,11 +45,15 @@ const IOS_ICON_GRADIENTS: Record<string, readonly [string, string]> = {
 
 export function iconAppearance(theme: OSTheme, reducedBlur: boolean) {
   const isNook = theme.skin === 'animalcrossing';
+  const isIOS = theme.skin === 'ios' || theme.skin === 'plush';
   return {
     isNook,
-    isIOS: theme.skin === 'ios',
-    isPaperDesktop: !isNook && theme.skin !== 'ios' && theme.skin !== 'mobilegame' && theme.skin !== 'tamagotchi' && isPaperWallpaper(theme.wallpaper),
+    isIOS,
+    isPlush: theme.skin === 'plush',
+    isPaperDesktop: !isNook && !isIOS && theme.skin !== 'mobilegame' && theme.skin !== 'tamagotchi' && isPaperWallpaper(theme.wallpaper),
     iconStyles: theme.launcherIconStyles,
+    defaultIconStyle: defaultLauncherIconStyle(theme),
+    plushIcons: theme.launcherPlushIcons,
     contentColor: isNook ? '#725d42' : (theme.contentColor || '#ffffff'),
     preserveCustomIconOutlines: theme.preserveCustomIconOutlines === true,
     reducedBlur,
@@ -72,7 +78,8 @@ export function AppIconLabel({ name, appearance, size = 'md', contentColor, clas
     : appearance.isIOS
       ? `${size === 'sm' ? 'text-[9px]' : 'text-[11px]'} font-medium tracking-[0.01em]`
       : `${size === 'sm' ? 'text-[8.5px]' : 'text-[10px]'} ${appearance.isPaperDesktop ? 'tracking-[0.08em] font-semibold opacity-75' : 'tracking-widest font-bold uppercase opacity-80 text-shadow-md'} transition-opacity`;
-  return <span className={`${text} max-w-full truncate ${className}`} style={{ color: contentColor, ...(appearance.isIOS ? { textShadow: '0 1px 3px rgba(8,18,50,.55)' } : {}) }}>{name}</span>;
+  const lightLabel = contentColor.trim().toLowerCase() === '#ffffff';
+  return <span className={`${text} max-w-full truncate ${className}`} style={{ color: contentColor, ...(appearance.isIOS && lightLabel ? { textShadow: '0 1px 3px rgba(8,18,50,.55)' } : {}) }}>{name}</span>;
 }
 
 /** 图标方块的边长，和桌面上 App 组件下面名字的位置同一个来源（utils/appIconMetrics.ts）。 */
@@ -94,7 +101,10 @@ export const AppIconView = React.memo(({ app, onClick, size = 'md', hideLabel = 
     ? <span className="w-full h-full flex items-center justify-center text-[1.5rem] font-bold leading-none">{customAppInitial(app.name)}</span>
     : null;
   const preserveCustomOutline = !!customIconUrl && appearance.preserveCustomIconOutlines;
-  const iosIcon = !preserveCustomOutline && (appearance.iconStyles?.[app.id] ?? (appearance.isIOS ? 'ios' : 'original')) === 'ios';
+  const iconStyle = appearance.iconStyles?.[app.id] ?? appearance.defaultIconStyle ?? (appearance.isIOS ? 'ios' : 'original');
+  const iosIcon = !preserveCustomOutline && iconStyle === 'ios';
+  const plushIcon = !preserveCustomOutline && iconStyle === 'plush';
+  const plushIconSrc = plushIcon ? plushIconUrl(plushIconForApp({ launcherPlushIcons: appearance.plushIcons }, app.id)) : undefined;
   const iosGradient = IOS_ICON_GRADIENTS[app.color] || IOS_ICON_GRADIENTS.slate;
   // 动森皮肤下标签用深棕色，其余优先采用宿主皮肤传入的 contentColorOverride，其次沿用主题 contentColor。
   const contentColor = contentColorOverride ?? appearance.contentColor;
@@ -148,7 +158,9 @@ export const AppIconView = React.memo(({ app, onClick, size = 'md', hideLabel = 
     >
       {/* #409 的“保留透明图标原轮廓”改为可选；默认继续使用原来的系统圆角底框。 */}
       <div
-        className={`relative flex items-center justify-center ${preserveCustomOutline ? '' : iosIcon ? `
+        className={`relative flex items-center justify-center ${preserveCustomOutline ? '' : plushIcon ? `
+          overflow-hidden transition-transform duration-200 group-hover:-translate-y-0.5
+        ` : iosIcon ? `
           overflow-hidden transition-transform duration-200 group-hover:-translate-y-0.5
         ` : isPaperDesktop ? `
           rounded-[1.1rem] border
@@ -160,7 +172,12 @@ export const AppIconView = React.memo(({ app, onClick, size = 'md', hideLabel = 
         shadow-[0_4px_12px_rgba(0,0,0,0.16)]
         group-hover:bg-white/50 group-hover:border-white/50
       `}`}
-        style={!preserveCustomOutline && iosIcon ? {
+        style={!preserveCustomOutline && plushIcon ? {
+          ...iconBoxStyle(size),
+          borderRadius: '24%',
+          background: '#f7f1eb',
+          boxShadow: '0 7px 16px rgba(55,77,59,.20), inset 0 1px 0 rgba(255,255,255,.32)',
+        } : !preserveCustomOutline && iosIcon ? {
           ...iconBoxStyle(size),
           background: `linear-gradient(145deg, ${iosGradient[0]} 0%, ${iosGradient[1]} 100%)`,
           borderRadius: '22.5%',
@@ -181,6 +198,14 @@ export const AppIconView = React.memo(({ app, onClick, size = 'md', hideLabel = 
               src={customIconUrl}
               className={`pointer-events-none w-full h-full ${preserveCustomOutline ? 'object-contain' : 'object-cover rounded-[1.2rem]'}`}
               alt={app.name}
+              loading="lazy"
+            />
+        ) : plushIconSrc ? (
+            <img
+              src={plushIconSrc}
+              className="w-full h-full object-cover pointer-events-none select-none"
+              alt={app.name}
+              draggable={false}
               loading="lazy"
             />
         ) : (

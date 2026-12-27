@@ -15,7 +15,7 @@ const noop = () => {};
 /** 缩略图的壁纸底：图片地址包成 url()，渐变（默认壁纸就是渐变）原样用，没设壁纸按默认壁纸画。 */
 export function sampleWallpaperBackground(wallpaper: unknown): string {
     if (typeof wallpaper !== 'string' || !wallpaper.trim()) return IOS_WALLPAPER;
-    if (/^(https?:\/\/|data:image\/|blob:|\/(?!\/))/.test(wallpaper)) return `url(${JSON.stringify(wallpaper)}) center / cover no-repeat`;
+    if (/^(https?:\/\/|data:image\/|blob:|\/(?!\/)|wallpapers\/)/.test(wallpaper)) return `url(${JSON.stringify(wallpaper)}) center / cover no-repeat`;
     // 只认 CSS 渐变函数开头，免得把任意字符串塞进 style
     if (/^(repeating-)?(linear|radial|conic)-gradient\(/.test(wallpaper.trim())) return wallpaper;
     return '#e5e5e5';
@@ -26,7 +26,7 @@ export async function renderDesktopDecorationSample(value: unknown, page: number
     const result = validateBeautyPackage(value);
     if (result.kind !== 'appearance') return null;
     const data = structuredClone(result.data);
-    if (data.theme.skin && !['default', 'ios', 'animalcrossing'].includes(data.theme.skin)) return null;
+    if (data.theme.skin && !['default', 'ios', 'plush', 'animalcrossing'].includes(data.theme.skin)) return null;
     await resolveBlobRefsDeep(data);
     const character = { id: 'preview-character', name: '示例角色', avatar: BEAUTY_PREVIEW_AVATAR } as CharacterProfile;
     const os = {

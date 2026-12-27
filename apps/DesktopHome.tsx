@@ -83,7 +83,7 @@ const DesktopHome: React.FC<{ onSwitchClassic?: () => void }> = ({ onSwitchClass
     const reducedBlur = useReducedBlur();
     const appearance = useMemo(
         () => iconAppearance(theme, reducedBlur),
-        [theme.skin, theme.wallpaper, theme.contentColor, theme.preserveCustomIconOutlines, theme.launcherIconStyles, reducedBlur],
+        [theme.skin, theme.wallpaper, theme.contentColor, theme.preserveCustomIconOutlines, theme.launcherIconStyles, theme.launcherPlushIcons, reducedBlur],
     );
 
     const [config, setConfig] = useState<DesktopHomeConfig | null>(null);

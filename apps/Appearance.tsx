@@ -3,6 +3,9 @@ import { resolveTimeContractTheme, TIME_CONTRACT_THEMES } from '../utils/timeCon
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useOS, DEFAULT_WALLPAPER, DEFAULT_PAPER_APPEARANCE, NOSTALGIA_APPEARANCE } from '../context/OSContext';
 import { IOS_APPEARANCE, IOS_WALLPAPER } from '../utils/iosTheme';
+import { PLUSH_APPEARANCE, PLUSH_GARDEN_WALLPAPER } from '../utils/plushTheme';
+import { plushIconForApp, setPlushIconForApp } from '../utils/plushIconPack';
+import PlushIconPicker from '../components/appearance/PlushIconPicker';
 import { defaultLauncherIconStyle, launcherIconStyleFor, setLauncherIconStyle, type LauncherIconStyle } from '../utils/launcherIconStyles';
 import { AppIconView, iconAppearance } from '../components/os/AppIcon';
 import { AppID, OSTheme, DesktopDecoration, AppearancePreset, Toast } from '../types';
@@ -146,11 +149,31 @@ const COMPANION_WALLPAPER = 'radial-gradient(90% 65% at 50% 5%, #6c5a91 0%, tran
 
 type DesktopSkinOption = { id: string; name: string; desc: string; swatch: string; config: Partial<OSTheme> };
 
+const wallpaperPreviewBackground = (value: string | undefined, fallback: string): string => {
+    if (!value) return fallback;
+    return value.startsWith('linear-gradient') || value.startsWith('radial-gradient') || value.startsWith('conic-gradient') || value.includes('url(')
+        ? value
+        : `url("${value}") center/cover`;
+};
+
+const BUILTIN_WALLPAPERS = [
+  { id: 'plush-garden', name: '毛绒花园', value: PLUSH_GARDEN_WALLPAPER },
+  { id: 'ios-sky', name: 'iOS 晴空', value: IOS_WALLPAPER },
+  { id: 'warm-paper', name: '暖纸', value: DEFAULT_WALLPAPER },
+] as const;
+
 const DESKTOP_SKINS: DesktopSkinOption[] = [
+  {
+    id: 'plush',
+    name: '毛绒花园',
+    desc: '初始风格 · 手绘花海壁纸 · 105 张毛绒图标自由搭配',
+    swatch: PLUSH_GARDEN_WALLPAPER,
+    config: { ...PLUSH_APPEARANCE },
+  },
   {
     id: 'ios',
     name: 'iOS 晴空',
-    desc: '初始风格 · 彩色圆角图标 · 磨砂小组件与 Dock',
+    desc: '蓝紫粉晴空 · 彩色圆角图标 · 磨砂小组件与 Dock',
     swatch: IOS_WALLPAPER,
     config: { ...IOS_APPEARANCE },
   },
@@ -541,6 +564,7 @@ const Appearance: React.FC = () => {
   const fontInputRef = useRef<HTMLInputElement>(null);
   const companionPortraitInputRef = useRef<HTMLInputElement>(null);
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
+  const [plushPickerAppId, setPlushPickerAppId] = useState<string | null>(null);
   
   // Font State
   const [fontMode, setFontMode] = useState<'local' | 'web'>('local');
@@ -930,6 +954,14 @@ const Appearance: React.FC = () => {
           else next[app.id] = style;
       }
       void updateTheme({ launcherIconStyles: Object.keys(next).length ? next : undefined });
+  };
+
+  const choosePlushIcon = (iconId: number) => {
+      if (!plushPickerAppId) return;
+      void updateTheme({
+          launcherPlushIcons: setPlushIconForApp(theme.launcherPlushIcons, plushPickerAppId, iconId),
+          launcherIconStyles: setLauncherIconStyle(theme, plushPickerAppId, 'plush'),
+      });
   };
 
   return (
@@ -1362,7 +1394,7 @@ const Appearance: React.FC = () => {
                         className="aspect-[9/16] w-1/2 mx-auto bg-slate-100 rounded-2xl overflow-hidden relative shadow-inner mb-4 group cursor-pointer"
                         onClick={() => wallpaperInputRef.current?.click()}
                         onLongPress={async () => {
-                            const skinDefaultWallpaper = theme.skin === 'ios' ? IOS_WALLPAPER : DEFAULT_WALLPAPER;
+                            const skinDefaultWallpaper = theme.skin === 'plush' ? PLUSH_GARDEN_WALLPAPER : theme.skin === 'ios' ? IOS_WALLPAPER : DEFAULT_WALLPAPER;
                             if (theme.wallpaper === skinDefaultWallpaper) {
                                 addToast('当前已是默认壁纸', 'info');
                                 return;
@@ -1381,11 +1413,7 @@ const Appearance: React.FC = () => {
                          <div
                             className="w-full h-full"
                             style={{
-                                background: !theme.wallpaper
-                                    ? '#e2e8f0'
-                                    : (theme.wallpaper.startsWith('linear-gradient') || theme.wallpaper.startsWith('radial-gradient') || theme.wallpaper.startsWith('conic-gradient'))
-                                        ? theme.wallpaper
-                                        : `url("${theme.wallpaper}") center/cover`,
+                                background: wallpaperPreviewBackground(theme.wallpaper, '#e2e8f0'),
                             }}
                          />
                          <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
@@ -1394,6 +1422,21 @@ const Appearance: React.FC = () => {
                     </LongPressArea>
                     <input type="file" ref={wallpaperInputRef} className="hidden" accept="image/*" onChange={(e) => e.target.files?.[0] && handleWallpaperUpload(e.target.files[0])} />
                     <p className="text-center text-[10px] text-slate-400 mb-4">点击上传 / 长按恢复默认壁纸 (支持原画质)</p>
+
+                    <div className="border-t border-slate-100 pt-4 mb-4">
+                        <p className="text-[11px] font-bold text-slate-500 mb-2">内置壁纸预设</p>
+                        <div className="grid grid-cols-3 gap-2" aria-label="内置壁纸预设">
+                            {BUILTIN_WALLPAPERS.map(item => (
+                                <button key={item.id} type="button" aria-pressed={theme.wallpaper === item.value}
+                                    onClick={() => { void updateTheme({ wallpaper: item.value }); addToast(`已应用壁纸「${item.name}」`, 'success'); }}
+                                    className={`group rounded-2xl p-1.5 text-center transition active:scale-95 ${theme.wallpaper === item.value ? 'bg-primary/10 ring-2 ring-primary/45' : 'bg-slate-50 hover:bg-slate-100'}`}>
+                                    <div className="aspect-[9/16] w-full rounded-xl border border-white/70 bg-cover bg-center shadow-inner"
+                                        style={{ background: wallpaperPreviewBackground(item.value, '#e2e8f0') }} />
+                                    <span className={`mt-1.5 block text-[10px] font-medium ${theme.wallpaper === item.value ? 'text-primary' : 'text-slate-500'}`}>{item.name}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
 
                     <div className="border-t border-slate-100 pt-4 space-y-2">
                         <p className="text-[11px] font-bold text-slate-500">从 URL 导入</p>
@@ -1442,9 +1485,7 @@ const Appearance: React.FC = () => {
                                 background: (() => {
                                     const value = theme.lockWallpaper || theme.wallpaper;
                                     if (!value) return '#e2e8f0';
-                                    return (value.startsWith('linear-gradient') || value.startsWith('radial-gradient') || value.startsWith('conic-gradient'))
-                                        ? value
-                                        : `url("${value}") center/cover`;
+                                    return wallpaperPreviewBackground(value, '#e2e8f0');
                                 })(),
                             }}
                         />
@@ -1563,7 +1604,7 @@ const Appearance: React.FC = () => {
 
                     {/* Live Preview */}
                     <div className="relative w-full aspect-[9/16] bg-slate-100 rounded-2xl overflow-hidden mb-4 border border-slate-200 shadow-inner"
-                         style={{ background: theme.wallpaper ? `url(${theme.wallpaper}) center/cover` : `linear-gradient(135deg, hsl(${theme.hue}, ${theme.saturation}%, ${theme.lightness}%), hsl(${theme.hue + 30}, ${theme.saturation}%, ${Math.max(theme.lightness - 15, 10)}%))` }}>
+                         style={{ background: wallpaperPreviewBackground(theme.wallpaper, `linear-gradient(135deg, hsl(${theme.hue}, ${theme.saturation}%, ${theme.lightness}%), hsl(${theme.hue + 30}, ${theme.saturation}%, ${Math.max(theme.lightness - 15, 10)}%))`) }}>
                         <div className="absolute inset-0 bg-black/10"></div>
                         {/* Render widget previews */}
                         <div className="absolute top-[12%] left-4 right-4 space-y-1.5 pointer-events-none">
@@ -1777,8 +1818,9 @@ const Appearance: React.FC = () => {
               <AppIconEditor />
               <section className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
                 <h2 className="text-sm font-medium text-slate-700">图标混搭</h2>
-                <p className="mt-1 text-[10px] leading-relaxed text-slate-400">每款 App 单独选择：iOS 彩色圆角、原版线框，或点图标上传自己的图片。不同风格可以自由混用，自定义图片优先。</p>
-                <div className="mt-3 grid grid-cols-2 gap-2">
+                <p className="mt-1 text-[10px] leading-relaxed text-slate-400">每款 App 单独选择：毛绒绒手作图标、iOS 彩色圆角或原版线框，也可点图标上传自己的图片。毛绒风格还能从内置 105 张里换任意一张，不同风格自由混用，自定义图片优先。</p>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  <button type="button" onClick={() => applyAllIconStyles('plush')} className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs font-medium text-slate-600 active:scale-95">全部毛绒图标</button>
                   <button type="button" onClick={() => applyAllIconStyles('ios')} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600 active:scale-95">全部 iOS 图标</button>
                   <button type="button" onClick={() => applyAllIconStyles('original')} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600 active:scale-95">全部原版图标</button>
                 </div>
@@ -1812,8 +1854,9 @@ const Appearance: React.FC = () => {
                             if (ok) await setCustomIcon(app.id, undefined);
                           }} className="text-[10px] text-red-400">自定义 · 重置</button>
                         ) : (
-                          <div role="group" aria-label={`${app.name}的图标风格`} className="grid grid-cols-2 gap-0.5 rounded-lg bg-slate-100 p-0.5 text-[9px]">
-                            {([['ios', 'iOS'], ['original', '原版']] as const).map(([style, label]) => (
+                          <>
+                          <div role="group" aria-label={`${app.name}的图标风格`} className="grid grid-cols-3 gap-0.5 rounded-lg bg-slate-100 p-0.5 text-[9px]">
+                            {([['plush', '毛绒'], ['ios', 'iOS'], ['original', '原版']] as const).map(([style, label]) => (
                               <button key={style} type="button" aria-pressed={selectedStyle === style}
                                 onClick={() => updateTheme({ launcherIconStyles: setLauncherIconStyle(theme, app.id, style) })}
                                 className={`rounded-md px-1.5 py-1 transition-colors ${selectedStyle === style ? 'bg-white font-bold text-primary shadow-sm' : 'text-slate-400'}`}>
@@ -1821,6 +1864,13 @@ const Appearance: React.FC = () => {
                               </button>
                             ))}
                           </div>
+                          {selectedStyle === 'plush' && (
+                            <button type="button" onClick={() => setPlushPickerAppId(app.id)} aria-label={`更换「${app.name}」的毛绒图标`}
+                              className="rounded-full bg-[#eef5ee] px-2 py-0.5 text-[9px] font-medium text-[#5b8068] active:scale-95">
+                              换一张 · 当前 #{plushIconForApp(theme, app.id)}
+                            </button>
+                          )}
+                          </>
                         )}
                       </div>
                     );
@@ -1859,6 +1909,11 @@ const Appearance: React.FC = () => {
             <BeautyShareChannel presets={appearancePresets} onExport={exportAppearancePreset} onImport={importAppearancePreset} onBusyChange={setShareBusy} onBack={() => setActiveTab('theme')}/>
         ) : null}
       </div>
+      {plushPickerAppId && (() => {
+        const app = INSTALLED_APPS.find(item => item.id === plushPickerAppId);
+        if (!app) return null;
+        return <PlushIconPicker appName={app.name} selectedId={plushIconForApp(theme, app.id)} onSelect={choosePlushIcon} onClose={() => setPlushPickerAppId(null)} />;
+      })()}
       {confirmDialog}
     </div>
   );

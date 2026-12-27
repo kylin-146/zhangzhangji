@@ -1,10 +1,10 @@
 import type { OSTheme } from '../types';
 
-export type LauncherIconStyle = 'ios' | 'original';
+export type LauncherIconStyle = 'ios' | 'plush' | 'original';
 
 /** 没单独设置时：iOS 皮肤用彩色圆角图标，其他皮肤保留原来的线框图标。 */
 export const defaultLauncherIconStyle = (theme: Pick<OSTheme, 'skin'>): LauncherIconStyle =>
-  theme.skin === 'ios' ? 'ios' : 'original';
+  theme.skin === 'plush' ? 'plush' : theme.skin === 'ios' ? 'ios' : 'original';
 
 export const launcherIconStyleFor = (
   theme: Pick<OSTheme, 'skin' | 'launcherIconStyles'>,
@@ -22,4 +22,3 @@ export const setLauncherIconStyle = (
   else next[appId] = style;
   return Object.keys(next).length ? next : undefined;
 };
-
