@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-    AddressBook, CaretLeft, ChatCircleDots, Compass, MagnifyingGlass, PictureInPicture, Plus, Star, UserCircle, UserPlus, UsersThree, X,
+    AddressBook, CaretDown, CaretLeft, ChatCircleDots, Compass, MagnifyingGlass, PictureInPicture, Plus, Star, UserCircle, UserPlus, UsersThree, X,
 } from '@phosphor-icons/react';
 import { closeFloatingWeChat, collapseFloatingWeChat, minimizeFloatingWeChat, openFloatingWeChat } from '../utils/floatingWeChatWindow';
 import { useOS } from '../context/OSContext';
@@ -19,7 +19,7 @@ import { CHAT_CLEANUP_CONFIRMATION, deleteChatHistoryCleanup, prepareChatHistory
 import { markAmsgStateDirty } from '../utils/amsgStateSync';
 import {
   type WeChatConversationPrefs, conversationPrefKey, hideWeChatConversation, isWeChatConversationHidden,
-  loadWeChatConversationPrefs, saveWeChatConversationPrefs, toggleWeChatConversationPin,
+  loadWeChatConversationPrefs, saveWeChatConversationPrefs, toggleWeChatConversationPin, toggleWeChatPinnedCollapsed,
 } from '../utils/wechatConversationPrefs';
 import { maybeTriggerRelationshipRoleChats } from '../features/roleChat/auto';
 import { acceptWeChatFriend, blockWeChatFriend, getWeChatChatGate, migrateLegacyWeChatFriends, readWeChatRelation, removeWeChatFriend, requestWeChatFriend, setWeChatRelation, type WeChatRelation } from '../utils/wechatRelations';
@@ -93,11 +93,11 @@ const SwipeConversationRow: React.FC<{
   </>;
 
   const time = formatConversationTime(item.timestamp);
-  return <div className="relative overflow-hidden bg-[#fa5151]">
-    <div className="absolute inset-y-0 left-0 flex" style={{ width: SWIPE_ACTION_WIDTH }} aria-hidden={!open}>
+  return <div className={`relative overflow-hidden ${pinned ? 'bg-[#dadada]' : 'bg-[#fa5151]'}`} data-wechat-conversation-pinned={pinned ? 'true' : 'false'}>
+    <div className="absolute inset-y-0 left-0 flex bg-[#fa5151]" style={{ width: SWIPE_ACTION_WIDTH }} aria-hidden={!open}>
       {actions('left')}
     </div>
-    <div className="absolute inset-y-0 right-0 flex" style={{ width: SWIPE_ACTION_WIDTH }} aria-hidden={!open}>
+    <div className="absolute inset-y-0 right-0 flex bg-[#fa5151]" style={{ width: SWIPE_ACTION_WIDTH }} aria-hidden={!open}>
       {actions('right')}
     </div>
     <button
@@ -125,7 +125,7 @@ const SwipeConversationRow: React.FC<{
         if (open) { onOpenChange(false); return; }
         onOpen();
       }}
-      className="relative flex w-full touch-pan-y items-center gap-3 bg-white px-4 py-3 text-left transition-transform duration-150 active:bg-slate-100"
+      className={`relative flex w-full touch-pan-y items-center gap-3 px-4 py-3 text-left transition-transform duration-150 ${pinned ? 'bg-gradient-to-b from-[#f7f7f7] via-[#ececec] to-[#dadada] active:from-[#eeeeee] active:via-[#e4e4e4] active:to-[#d0d0d0]' : 'bg-white active:bg-slate-100'}`}
       style={{ transform: `translateX(${offset}px)` }}
     >
       <span className="relative shrink-0">
@@ -135,13 +135,13 @@ const SwipeConversationRow: React.FC<{
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <span className="truncate text-[15px] font-medium text-slate-900">{item.name}</span>
-          {pinned && <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">置顶</span>}
+          {pinned && <span className="shrink-0 rounded bg-white/75 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">置顶</span>}
           {item.kind === 'group' && <span className="shrink-0 rounded bg-[#e9f5ec] px-1.5 py-0.5 text-[10px] text-[#3c8b51]">群聊</span>}
           {item.kind === 'roleChat' && <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">角色私聊</span>}
         </span>
-        <span className="mt-0.5 block truncate text-xs text-slate-400">{item.preview || '暂无消息'}</span>
+        <span className={`mt-0.5 block truncate text-xs ${pinned ? 'text-slate-500' : 'text-slate-400'}`}>{item.preview || '暂无消息'}</span>
       </span>
-      <span className="shrink-0 self-start pt-1 text-[10px] text-slate-300">{time}</span>
+      <span className={`shrink-0 self-start pt-1 text-[10px] ${pinned ? 'text-slate-400' : 'text-slate-300'}`}>{time}</span>
     </button>
   </div>;
 };
@@ -165,7 +165,7 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
   const [conversationVersion, setConversationVersion] = useState(0);
   const [statusTone, setStatusTone] = useState<'light' | 'dark'>(() => tab === 'discover' ? 'light' : 'dark');
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const [prefs, setPrefs] = useState<WeChatConversationPrefs>({ pinned: [], hidden: {} });
+  const [prefs, setPrefs] = useState<WeChatConversationPrefs>({ pinned: [], hidden: {}, pinnedCollapsed: false });
   const [openConversationKey, setOpenConversationKey] = useState<string | null>(null);
   const [roleChatAutoVersion, setRoleChatAutoVersion] = useState(0);
   const [relations, setRelations] = useState<Record<string, WeChatRelation>>({});
@@ -412,8 +412,11 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
     if (error) return <div className="py-16 text-center text-sm text-rose-500">{error}</div>;
     if (!conversations.length) return <div className="py-16 text-center text-sm text-slate-400">还没有角色或群聊。</div>;
     if (!visibleConversations.length) return <div className="py-16 text-center text-sm text-slate-400">没有找到相关聊天。</div>;
-    return <div className="divide-y divide-slate-100 bg-white">
-      {visibleConversations.map(item => {
+    const pinnedKeys = new Set(prefs.pinned);
+    const pinnedItems = visibleConversations.filter(item => pinnedKeys.has(conversationPrefKey(item)));
+    const regularItems = visibleConversations.filter(item => !pinnedKeys.has(conversationPrefKey(item)));
+    const pinnedCollapsed = prefs.pinnedCollapsed && !normalizedSearch;
+    const renderRow = (item: WeChatConversation) => {
         const key = conversationPrefKey(item);
         const unread = item.kind === 'char' ? (unreadMessages[item.id] || 0) : 0;
         return <SwipeConversationRow
@@ -427,7 +430,41 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
           onPin={() => togglePinConversation(item)}
           onDelete={() => { setOpenConversationKey(null); void deleteConversation(item); }}
         />;
-      })}
+    };
+    const togglePinned = () => {
+      if (normalizedSearch) return;
+      setOpenConversationKey(null);
+      savePrefs(toggleWeChatPinnedCollapsed(prefs));
+    };
+    const pinnedCount = <span className="rounded-full bg-black/[0.06] px-1.5 py-px text-[10px] tabular-nums">{pinnedItems.length}</span>;
+    return <div className="bg-[#ededed]">
+      {pinnedItems.length > 0 && (
+        <section aria-label="置顶聊天" data-wechat-pinned-section className="bg-[#ededed] pb-1.5">
+          {normalizedSearch ? (
+            <div className="flex items-center gap-1.5 px-4 pb-1.5 pt-2.5 text-xs font-medium text-slate-500">
+              <Star size={13} weight="fill" className="text-[#07c160]" />置顶聊天{pinnedCount}
+            </div>
+          ) : (
+            <button type="button" data-wechat-pinned-toggle aria-expanded={!pinnedCollapsed} aria-controls="wechat-pinned-conversations" onClick={togglePinned} className="flex w-full items-center justify-between px-4 pb-1.5 pt-2.5 text-left text-xs text-slate-500 active:bg-black/5">
+              <span className="flex items-center gap-1.5 font-medium">
+                <Star size={13} weight="fill" className="text-[#07c160]" />置顶聊天{pinnedCount}
+              </span>
+              <span className="flex items-center gap-0.5">
+                {pinnedCollapsed ? '展开' : '收起'}
+                <CaretDown size={13} weight="bold" className={`transition-transform ${pinnedCollapsed ? '-rotate-90' : ''}`} />
+              </span>
+            </button>
+          )}
+          <div id="wechat-pinned-conversations" data-wechat-pinned-content hidden={pinnedCollapsed} className="divide-y divide-black/5">
+            {pinnedItems.map(renderRow)}
+          </div>
+        </section>
+      )}
+      {regularItems.length > 0 && (
+        <div data-wechat-conversation-list="regular" className="divide-y divide-slate-100 bg-white">
+          {regularItems.map(renderRow)}
+        </div>
+      )}
     </div>;
   };
 

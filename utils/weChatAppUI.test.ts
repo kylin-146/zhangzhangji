@@ -23,6 +23,18 @@ describe('微信主界面', () => {
         expect(source).toContain("id: 'discover', label: '发现'");
     });
 
+    it('置顶聊天单独成组，支持折叠，底部底色比普通会话更深', () => {
+        expect(source).toContain('aria-label="置顶聊天"');
+        expect(source).toContain('data-wechat-pinned-toggle');
+        expect(source).toContain('aria-expanded={!pinnedCollapsed}');
+        expect(source).toContain('aria-controls="wechat-pinned-conversations"');
+        expect(source).toContain('hidden={pinnedCollapsed}');
+        expect(source).toContain('const pinnedCollapsed = prefs.pinnedCollapsed && !normalizedSearch;');
+        expect(source).toContain('savePrefs(toggleWeChatPinnedCollapsed(prefs));');
+        expect(source).toContain('bg-gradient-to-b from-[#f7f7f7] via-[#ececec] to-[#dadada]');
+        expect(source).toContain("data-wechat-conversation-pinned={pinned ? 'true' : 'false'}");
+    });
+
     it('发现页使用微信原生朋友圈页，不再嵌入旧微博布局', () => {
         expect(source).toContain("import WeChatMoments from './WeChatMoments'");
         expect(source).toContain('<WeChatMoments');
