@@ -42,3 +42,23 @@ describe('chat header online appearance', () => {
         expect(container.querySelector('.sully-chat-token')?.textContent).toBe('1200 tok');
     });
 });
+
+describe('private chat character settings entry', () => {
+    it.each(aligns)('puts the settings gear last in the top-right action group (%s alignment)', headerAlign => {
+        let opened = 0;
+        render({ headerAlign, onOpenCharacterSettings: () => { opened++; } });
+        const gear = container.querySelector<HTMLButtonElement>('[data-chat-character-settings]')!;
+        expect(gear).not.toBeNull();
+        expect(gear.getAttribute('aria-label')).toBe('角色设置');
+        expect(gear.title).toBe('角色设置');
+        expect(gear.parentElement?.lastElementChild).toBe(gear);
+        expect(gear.parentElement?.classList.contains(headerAlign === 'center' ? 'sully-chat-right-actions' : 'sully-chat-header-row')).toBe(true);
+        act(() => gear.click());
+        expect(opened).toBe(1);
+    });
+
+    it('does not add the private gear to group chats or previews without a callback', () => {
+        render({ extraAction: { label: '记忆规则', icon: React.createElement('span', null, '?'), onClick() {} } });
+        expect(container.querySelector('[data-chat-character-settings]')).toBeNull();
+    });
+});

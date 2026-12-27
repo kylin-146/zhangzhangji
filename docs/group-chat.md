@@ -290,7 +290,7 @@
 
 ### 成员名片
 
-点成员消息旁的头像，打开这位成员的角色名片（[`ChatCharacterProfile`](../components/chat/ChatCharacterProfile.tsx)）。每位成员有一个固定的回调，`MessageItem` 按引用判等不会白白重画。
+点成员消息旁的头像，打开这位成员的角色名片（[`ChatCharacterProfile`](../components/chat/ChatCharacterProfile.tsx)）。每位成员有一个固定的回调，`MessageItem` 按引用判等不会白白重画。群聊名片保留「当前」「设定」「日程」三栏；私聊通过 `hideSettingsTab` 隐藏「设定」，改由聊天窗口右上角的齿轮打开独立角色设置弹窗，群聊不会传入这个按钮回调。
 
 - 显示：当前、设定、日程三栏都在。日程按该成员自己的时区读本机当天那份（`getDailyScheduleForChar`），不生成。
 - 不显示：「日程与情绪设置」、日程里的小剧场按钮、「对话校准」。三者都挂在私聊里（日程弹窗在 `ChatModals`，小剧场和对话校准要私聊的请求管线），群聊不传 `onSchedule` / `onPlayTheater` / `onMemory`，名片就不画这些按钮。

@@ -19,8 +19,8 @@ import ScheduleTheaterButton from '../schedule/ScheduleTheaterButton';
 import './ChatCharacterProfile.css';
 
 const CharacterEditor = lazy(() => import('../../apps/Character'));
-const tabs = ['当前', '设定', '日程'] as const;
-type ProfileTab = typeof tabs[number];
+const ALL_TABS = ['当前', '设定', '日程'] as const;
+type ProfileTab = typeof ALL_TABS[number];
 
 function ProfileBackHandler({back}: {back: () => void}) {
     useLocalBackHandler(() => { back(); return true; },30);
@@ -67,6 +67,8 @@ type Props = {
     character: CharacterProfile;
     schedule: DailySchedule | null;
     initialTab?: ProfileTab;
+    /** 私聊把「设定」移到聊天窗口右上角的独立角色设置，名片里不再重复保留该栏。 */
+    hideSettingsTab?: boolean;
     preview?: boolean;
     customCss?: string;
     onClose: () => void;
@@ -76,11 +78,12 @@ type Props = {
     onMemory?: () => void;
 };
 
-export default function ChatCharacterProfile({ character, schedule, initialTab = '当前', preview = false, customCss = character.chatProfileAppearance?.customCss, onClose, onSchedule, onPlayTheater, onMemory }: Props) {
+export default function ChatCharacterProfile({ character, schedule, initialTab = '当前', preview = false, hideSettingsTab = false, customCss = character.chatProfileAppearance?.customCss, onClose, onSchedule, onPlayTheater, onMemory }: Props) {
     const dialog = useRef<HTMLDialogElement>(null);
     const scroll = useRef<HTMLDivElement>(null);
     const tablist = useRef<HTMLDivElement>(null);
     const id = useId();
+    const tabs: readonly ProfileTab[] = hideSettingsTab ? ALL_TABS.filter(label => label !== '设定') : ALL_TABS;
     const [tab, setTab] = useState<ProfileTab>(initialTab);
     const scheduleOn = isScheduleFeatureOn(character);
     const slots = scheduleOn && schedule?.charId === character.id ? schedule.slots : [];

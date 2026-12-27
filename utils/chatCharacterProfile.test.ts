@@ -116,6 +116,18 @@ it('ends the current page at emotion and mounts settings and the full schedule o
     expect(panel.textContent).not.toContain('日程');
 });
 
+it('removes the settings tab from the private-chat profile once settings moves to the header', () => {
+    act(() => root.render(React.createElement(ChatCharacterProfile, {
+        key: character.id, character, schedule, onClose: noop, hideSettingsTab: true,
+    })));
+    expect(host.querySelector('[data-tab="设定"]')).toBeNull();
+    expect(Array.from(host.querySelectorAll<HTMLButtonElement>('[role="tab"]')).map(button => button.textContent)).toEqual(['当前', '日程']);
+    expect(host.textContent).not.toContain('角色设定');
+    // Group chat keeps the shared component's default settings tab.
+    render();
+    expect(host.querySelector('[data-tab="设定"]')).not.toBeNull();
+});
+
 it('plays started slots, reopens cached performances and locks future slots in character time', () => {
     vi.useFakeTimers();
     try {

@@ -72,6 +72,7 @@ import { resolveChatTheme } from '../utils/groupChat/theme';
 import ChatHeader from '../components/chat/ChatHeaderShell';
 import {useChatTailProfileGesture} from '../hooks/useChatTailProfileGesture';
 import ChatCharacterProfile from '../components/chat/ChatCharacterProfile';
+import ChatCharacterSettingsDialog from '../components/chat/ChatCharacterSettingsDialog';
 import {resolveDecorationTheme} from '../utils/chatDecoration';
 import {DecorationTab} from '../components/chat/ChatDecorationPanel';
 import {ChatTrialControls, type ChatDecorationTrial} from '../components/chat/ChatDecorationTrial';
@@ -245,6 +246,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
     const [memoryRepairOpen, setMemoryRepairOpen] = useState(false);
     const [profileCharacterId, setProfileCharacterId] = useState<string | null>(null);
     const [profileTabOnOpen, setProfileTabOnOpen] = useState<'当前' | '日程'>('当前');
+    const [characterSettingsOpen, setCharacterSettingsOpen] = useState(false);
     const [favoritesOpen, setFavoritesOpen] = useState(false);
     
     // Emoji State
@@ -421,7 +423,14 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
         setProfileTabOnOpen('当前');
         setProfileCharacterId(char.id);
     }, [char?.id]);
-    useEffect(() => { setProfileCharacterId(null); }, [char?.id, activeApp]);
+    const openCharacterSettings = useCallback(() => {
+        if (!char?.id) return;
+        trackEvent('查看角色名片栏目', { 栏目: '设定' });
+        setShowPanel('none');
+        setProfileCharacterId(null);
+        setCharacterSettingsOpen(true);
+    }, [char?.id]);
+    useEffect(() => { setProfileCharacterId(null); setCharacterSettingsOpen(false); }, [char?.id, activeApp]);
     // 自定义 App 以角色名义写的消息不是模型的回复：记忆诊断和本轮校准的气泡都只看模型那一轮。
     const memoryRepairRound = useMemo(() => {
         let assistantIndex = -1;
@@ -4263,7 +4272,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
                 onTriggerAI={handleManualTrigger}
                 triggerIcon={isTyping || instantChatPending ? 'stop' : 'lightning'}
                 hideTrigger={inputPreferences.sendButtonGenerates}
-                onShowCharsPanel={() => setShowPanel('chars')}
+                 onShowCharsPanel={() => setShowPanel('chars')}
+                 onOpenCharacterSettings={char ? openCharacterSettings : undefined}
                 onDeleteBuff={(buffId) => {
                     const currentBuffs = char.activeBuffs || [];
                     const newBuffs = currentBuffs.filter(b => b.id !== buffId);
@@ -5162,11 +5172,15 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
 
             {profileOpen && theaterSlotIdx === null && <ChatCharacterProfile key={`profile:${char.id}`} character={char} customCss={(char.chatProfileAppearance ?? osTheme.chatProfileAppearance)?.customCss}
                 initialTab={profileTabOnOpen}
+                hideSettingsTab
                 schedule={scheduleData?.charId === char.id && scheduleData.date === charDateKey ? scheduleData : null}
                 onClose={() => setProfileCharacterId(null)}
                 onSchedule={() => { setProfileCharacterId(null); setModalType('schedule'); }}
                 onPlayTheater={index => { setProfileTabOnOpen('日程'); handlePlayTheater(index); }}
-                onMemory={() => { setProfileCharacterId(null); openCalibration(); }} />}
+             />}
+            {characterSettingsOpen && char && theaterSlotIdx === null && <ChatCharacterSettingsDialog character={char}
+                onClose={() => setCharacterSettingsOpen(false)}
+                onMemory={() => { setCharacterSettingsOpen(false); openCalibration(); }} />}
             {liveTrial && <ChatTrialControls onReturn={()=>setTrial(null)} onScroll={pixels=>scrollRef.current?.scrollBy(0,pixels)} onUse={async()=>{
                 await liveTrial.commit();
                 if(liveTrial.characterId!==osActiveCharacterId)setActiveCharacterId(liveTrial.characterId);

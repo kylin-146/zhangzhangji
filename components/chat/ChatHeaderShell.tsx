@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowsOutSimple, CaretLeft, Lightning, Stop } from '@phosphor-icons/react';
+import { ArrowsOutSimple, CaretLeft, GearSix, Lightning, Stop } from '@phosphor-icons/react';
 import { CharacterBuff, CharacterProfile } from '../../types';
 import TokenImg from '../os/TokenImg';
 import { chatCharacterDisplayName } from '../../utils/characterRemark';
@@ -46,6 +46,8 @@ interface ChatHeaderShellProps {
     onFloat?: () => void;
     onTriggerAI: () => void;
     onShowCharsPanel: () => void;
+    /** 私聊右上角的角色设置：打开当前角色的角色设置并收起浮层。 */
+    onOpenCharacterSettings?: () => void;
     onDeleteBuff?: (buffId: string) => void;
     /** 隐藏顶栏情绪 buff 栏（Appearance 里的「显示情绪栏」开关）。 */
     hideBuffs?: boolean;
@@ -91,6 +93,7 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
     onFloat,
     onTriggerAI,
     onShowCharsPanel,
+    onOpenCharacterSettings,
     onDeleteBuff,
     statusText,
     interactionBadges,
@@ -354,8 +357,12 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
         );
     };
 
+    const rightActionCount = Number(!!onOpenCharacterSettings) + Number(!hideTrigger) + Number(!!onFloat) + Number(!!extraAction);
+    const centeredInfoWidth = onOpenCharacterSettings
+        ? { width: `calc(100% - ${rightActionCount * 2.25 + Math.max(0, rightActionCount - 1) * 0.25 + 3.25}rem)` }
+        : undefined;
     const floatingStatusNodes = (lastTokenUsage || isEmotionEvaluating || isMemoryPalaceProcessing) ? (
-        <div className={`absolute ${extraAction ? 'right-20' : 'right-12'} top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none`}>
+        <div className="absolute top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none" style={{ right: `${rightActionCount > 0 ? rightActionCount * 2.5 : 0.75}rem` }}>
             {lastTokenUsage && (
                 <div className={`sully-chat-token text-[9px] px-1.5 py-0.5 rounded-md font-mono border ${isDarkHeader ? 'bg-slate-800 text-slate-300 border-white/10' : isPixelHeader ? 'bg-[#fff7ed] text-[#8f674a] border-[#8f674a]/20' : 'bg-slate-100/95 text-slate-400 border-slate-200'}`}>
                     {lastTokenUsage} tok
@@ -453,23 +460,31 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
                     <div
                         onClick={onShowCharsPanel}
                         className={`flex ${extraAction ? 'w-[calc(100%-11rem)]' : 'w-[calc(100%-7rem)]'} max-w-[420px] cursor-pointer items-end justify-center`}
+                        style={centeredInfoWidth}
                     >
                         {renderCenteredInfo()}
                     </div>
 
-                    {!hideTrigger && <button data-guide="generate" data-icon={triggerIcon} onClick={onTriggerAI} className={`sully-chat-trigger absolute right-0 bottom-2 p-2 ${actionButtonClass}`} title={triggerIcon === 'stop' ? '停止生成' : '触发 AI'}>
-                        {triggerIconNode}
-                    </button>}
-                    {onFloat && (
-                        <button onClick={onFloat} className={`sully-chat-float absolute ${extraAction ? 'right-20' : 'right-10'} bottom-2 p-2 ${iconButtonClass}`} title="微信悬浮窗" aria-label="微信悬浮窗">
-                            <ArrowsOutSimple className="w-5 h-5" weight="bold" />
-                        </button>
-                    )}
-                    {extraAction && (
-                        <button onClick={extraAction.onClick} className={`sully-chat-extra-action absolute right-10 bottom-2 p-2 ${iconButtonClass}`} title={extraAction.label} aria-label={extraAction.label}>
-                            {extraAction.icon}
-                        </button>
-                    )}
+                    <div className="sully-chat-right-actions absolute right-0 bottom-2 flex items-center gap-1">
+                        {extraAction && (
+                            <button onClick={extraAction.onClick} className={`sully-chat-extra-action p-2 ${iconButtonClass}`} title={extraAction.label} aria-label={extraAction.label}>
+                                {extraAction.icon}
+                            </button>
+                        )}
+                        {onFloat && (
+                            <button onClick={onFloat} className={`sully-chat-float p-2 ${iconButtonClass}`} title="微信悬浮窗" aria-label="微信悬浮窗">
+                                <ArrowsOutSimple className="w-5 h-5" weight="bold" />
+                            </button>
+                        )}
+                        {!hideTrigger && <button data-guide="generate" data-icon={triggerIcon} onClick={onTriggerAI} className={`sully-chat-trigger p-2 ${actionButtonClass}`} title={triggerIcon === 'stop' ? '停止生成' : '触发 AI'}>
+                            {triggerIconNode}
+                        </button>}
+                        {onOpenCharacterSettings && (
+                            <button type="button" onClick={onOpenCharacterSettings} className={`sully-chat-character-settings p-2 ${iconButtonClass}`} title="角色设置" aria-label="角色设置" data-chat-character-settings>
+                                <GearSix className="w-5 h-5" weight="bold" aria-hidden="true" />
+                            </button>
+                        )}
+                    </div>
 
                 </div>
             ) : (
@@ -495,6 +510,11 @@ const ChatHeaderShell: React.FC<ChatHeaderShellProps> = ({
                     {!hideTrigger && <button data-guide="generate" data-icon={triggerIcon} onClick={onTriggerAI} className={`sully-chat-trigger p-2 ${extraAction ? '' : 'ml-auto'} ${actionButtonClass}`} title={triggerIcon === 'stop' ? '停止生成' : '触发 AI'}>
                         {triggerIconNode}
                     </button>}
+                    {onOpenCharacterSettings && (
+                        <button type="button" onClick={onOpenCharacterSettings} className={`sully-chat-character-settings p-2 ${!extraAction && !onFloat && hideTrigger ? 'ml-auto' : ''} ${iconButtonClass}`} title="角色设置" aria-label="角色设置" data-chat-character-settings>
+                            <GearSix className="w-5 h-5" weight="bold" aria-hidden="true" />
+                        </button>
+                    )}
                 </div>
             )}
 
