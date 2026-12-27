@@ -12,7 +12,7 @@ import NavigationBallFace from '../os/NavigationBallFace';
 
 const DEFAULT_COLOR = '#23262b';
 export const COLOR_COMMIT_DELAY_MS = 800;
-const control = 'flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-3 text-xs font-medium text-slate-700 hover:bg-slate-200';
+const control = 'settings-ios-nav-style-control flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-3 text-xs font-medium text-slate-700 hover:bg-slate-200';
 
 export default function NavigationBallAppearanceSettings() {
   const appearance = useNavigationBallAppearance();
@@ -98,7 +98,7 @@ export default function NavigationBallAppearanceSettings() {
     } finally { setBusy(false); }
   }
 
-  return <div className="mt-4 border-t border-slate-100 pt-3">
+  return <div className="settings-ios-navigation-style mt-4 border-t border-slate-100 pt-3">
     <div className="flex min-h-8 items-center justify-between gap-2">
       <h3 className="text-xs font-medium text-slate-600">悬浮球样式</h3>
       {(color || image) && <button type="button" disabled={busy} onClick={() => changeImage('恢复默认')}

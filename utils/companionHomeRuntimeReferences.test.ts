@@ -375,9 +375,11 @@ describe('CompanionHome touch request boundaries', () => {
 
   it('keeps system settings on opaque neutral surfaces', () => {
     const source = readFileSync(path.resolve(__dirname, '../apps/Settings.tsx'), 'utf8');
+    const settingsCss = readFileSync(path.resolve(__dirname, '../components/settings/iosSettings.css'), 'utf8');
 
-    expect(source).toContain('bg-[#f3f4f8]');
-    expect(source).toContain('bg-[#fffefe]');
+    expect(source).toContain('settings-ios');
+    expect(settingsCss).toContain('--ios-bg: #f2f2f7');
+    expect(settingsCss).toContain('--ios-card: #ffffff');
     expect(source).not.toContain('bg-slate-50/50 flex flex-col');
   });
 

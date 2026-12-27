@@ -44,6 +44,8 @@ import { isAnalyticsConfigured, isAnalyticsEnabled, setAnalyticsEnabled, trackEv
 import { isUsageReminderEnabled, setUsageReminderEnabled } from '../utils/usageReminder';
 import '../components/settings/realtimeSettings.css';
 import SettingsDetailPage from '../components/settings/SettingsDetailPage';
+import { IosSettingsNavContext, settingsIosTone } from '../components/settings/iosSettingsNav';
+import '../components/settings/iosSettings.css';
 import Modal from '../components/os/Modal';
 import BackButton from '../components/os/BackButton';
 import Switch from '../components/os/Switch';
@@ -197,17 +199,19 @@ const SettingsSection: React.FC<{
     children: React.ReactNode;
 }> = ({ icon, title, badge, actions, sectionProps, onFocusRequest, onServiceFocus, children }) => {
     const floating = React.useContext(FloatingSettingsContext);
+    const iosNav = React.useContext(IosSettingsNavContext);
+    const iosMode = !!iosNav && !floating;
     const guideStep = useFirstUseGuideStep();
     const [open, setOpen] = useState(() => title === 'API 配置' && guideStep === 0);
     const sectionRef = useRef<HTMLElement>(null);
     const [focusRequest, setFocusRequest] = useState(0);
     useSettingsFocus(title === 'API 配置' ? 'api' : title === '备份与恢复' ? 'backup' : undefined, detail => {
-        onFocusRequest?.(detail); setOpen(true); setFocusRequest(value => value + 1);
+        onFocusRequest?.(detail); setOpen(true); iosNav?.open(title); setFocusRequest(value => value + 1);
     });
     const detailSelector = useRef('');
     const focusDetail = (selector: string) => {
         detailSelector.current = selector;
-        setOpen(true); setFocusRequest(value => value + 1);
+        setOpen(true); iosNav?.open(title); setFocusRequest(value => value + 1);
     };
     useSettingsFocus(title === 'API 配置' ? 'video' : undefined, provider => { onServiceFocus?.('video', provider); focusDetail('[data-companion-video]'); });
     useSettingsFocus(title === 'API 配置' ? 'vision' : undefined, () => { onServiceFocus?.('vision'); focusDetail('[data-vision-settings]'); });
@@ -232,7 +236,7 @@ const SettingsSection: React.FC<{
         else sectionRef.current?.scrollIntoView({ block: 'start' });
     }, [focusRequest]);
     useEffect(() => {
-        const reveal = () => { if (title === 'API 配置' && guideStep === 0) setOpen(true); };
+        const reveal = () => { if (title === 'API 配置' && guideStep === 0) { setOpen(true); iosNav?.open(title); } };
         reveal();
         window.addEventListener('sully:guide-navigate', reveal);
         return () => window.removeEventListener('sully:guide-navigate', reveal);
@@ -244,6 +248,29 @@ const SettingsSection: React.FC<{
         {(badge || actions) && <div className="mb-3 flex items-center justify-end gap-2">{badge}{actions}</div>}
         {children}
     </section>;
+    if (iosMode && iosNav.activeTitle !== null) {
+        if (iosNav.activeTitle !== title) return null;
+        return (
+            <section {...sectionProps} ref={sectionRef} className="settings-ios-detail-section" data-settings-ios-detail={title}>
+                <div className="settings-ios-detail-body">{children}</div>
+            </section>
+        );
+    }
+    if (iosMode) {
+        return (
+            <section {...sectionProps} ref={sectionRef} className="settings-ios-section" data-settings-ios-row={title}>
+                <button type="button" onClick={() => iosNav.open(title)} className="settings-ios-row" aria-label={`打开${title}`}>
+                    <span className="settings-ios-icon" data-tone={settingsIosTone(title)} aria-hidden="true">{icon}</span>
+                    <span className="settings-ios-row-label">{title}</span>
+                    {badge && <span className="settings-ios-badge-slot">{badge}</span>}
+                    {actions && <span className="settings-ios-row-actions">{actions}</span>}
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} className="settings-ios-chevron">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="m9 5.5 6.5 6.5L9 18.5" />
+                    </svg>
+                </button>
+            </section>
+        );
+    }
     return (
         <section {...sectionProps} ref={sectionRef} className="bg-[#fffefe] rounded-3xl p-5 shadow-[0_8px_24px_rgba(15,23,42,0.05)] border border-slate-200/80">
             <div className={`flex items-center justify-between gap-2 ${open ? 'mb-4' : ''}`}>
@@ -620,6 +647,24 @@ const Settings: React.FC = () => {
   const floating = React.useContext(FloatingSettingsContext);
   const entry = floating?.entry;
   const section = entry && settingsShortcutSection(entry);
+  const settingsGuideStep = useFirstUseGuideStep();
+  const [iosDetailTitle, setIosDetailTitle] = useState<string | null>(() => !floating && settingsGuideStep === 0 ? 'API 配置' : null);
+  const [iosSettingsScrolled, setIosSettingsScrolled] = useState(false);
+  const iosSettingsScrollRef = useRef<HTMLDivElement>(null);
+  const iosSettingsNav = useMemo(() => ({
+      activeTitle: iosDetailTitle,
+      open: (title: string) => {
+          setIosDetailTitle(title);
+          setIosSettingsScrolled(false);
+          requestAnimationFrame(() => iosSettingsScrollRef.current?.scrollTo({ top: 0 }));
+      },
+      close: () => {
+          setIosDetailTitle(null);
+          setIosSettingsScrolled(false);
+          requestAnimationFrame(() => iosSettingsScrollRef.current?.scrollTo({ top: 0 }));
+      },
+  }), [iosDetailTitle]);
+  useLocalBackHandler(() => { iosSettingsNav.close(); return true; }, 32, !floating && iosDetailTitle !== null);
   const {
       apiConfig, updateApiConfig, closeApp, availableModels, setAvailableModels,
       theme, updateTheme, resetAppearance,
@@ -2451,7 +2496,8 @@ const Settings: React.FC = () => {
   };
 
   return (
-    <div className="sully-system-ui h-full w-full bg-[#f3f4f8] flex flex-col font-light relative isolate">
+    <IosSettingsNavContext.Provider value={iosSettingsNav}>
+    <div className={`sully-system-ui settings-ios h-full w-full flex flex-col font-light relative isolate ${iosDetailTitle ? 'settings-ios--detail' : 'settings-ios--root'}`} data-ios-detail={iosDetailTitle ? 'true' : undefined}>
 
       {/* GLOBAL PROGRESS OVERLAY */}
       {sysOperation.status === 'processing' && (
@@ -2478,17 +2524,27 @@ const Settings: React.FC = () => {
           </div>
       )}
 
-      {/* Header */}
-      {!floating && <div className="bg-[#fffefe] border-b border-slate-200 shrink-0 z-10 sticky top-0" style={{ paddingTop: 'var(--chrome-top)' }} {...(amsgPage || showRealtimeModal || showUsage ? { inert: '' } : {})} aria-hidden={Boolean(amsgPage || showRealtimeModal || showUsage) || undefined}>
-        <div className="flex items-center px-4 py-3">
-        <div className="flex items-center gap-2 w-full">
-            <BackButton onClick={closeApp} className="text-slate-600" />
-            <h1 className="text-xl font-medium text-slate-700 tracking-wide">系统设置</h1>
+      {/* iOS 导航栏：根页显示返回箭头，滚动后标题淡入；二级页显示蓝色「设置」返回和居中标题。 */}
+      {!floating && <header className="settings-ios-nav shrink-0 z-20 sticky top-0" style={{ paddingTop: 'var(--chrome-top)' }} {...(amsgPage || showRealtimeModal || showUsage ? { inert: '' } : {})} aria-hidden={Boolean(amsgPage || showRealtimeModal || showUsage) || undefined}>
+        <div className="settings-ios-nav-row">
+            {iosDetailTitle ? (
+                <button type="button" onClick={iosSettingsNav.close} className="settings-ios-back-text" aria-label="返回设置">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+                    <span>设置</span>
+                </button>
+            ) : <BackButton onClick={closeApp} className="settings-ios-back text-[#007aff]" />}
+            <span className={`settings-ios-nav-title ${iosDetailTitle !== null || iosSettingsScrolled ? 'is-visible' : ''}`} aria-hidden="true">
+                {iosDetailTitle ?? '设置'}
+            </span>
         </div>
-        </div>
-      </div>}
+      </header>}
 
-      <div className={floating ? 'flex-1 overflow-y-auto overscroll-contain p-2' : 'flex-1 overflow-y-auto p-5 space-y-6 no-scrollbar pb-20'} {...(amsgPage || showRealtimeModal || showUsage ? { inert: '' } : {})} aria-hidden={Boolean(amsgPage || showRealtimeModal || showUsage) || undefined}>
+      <div ref={iosSettingsScrollRef} onScroll={floating ? undefined : event => {
+          const next = event.currentTarget.scrollTop > 28;
+          setIosSettingsScrolled(previous => previous === next ? previous : next);
+      }} className={floating ? 'flex-1 overflow-y-auto overscroll-contain p-2' : 'settings-ios-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar'} {...(amsgPage || showRealtimeModal || showUsage ? { inert: '' } : {})} aria-hidden={Boolean(amsgPage || showRealtimeModal || showUsage) || undefined}>
+
+        {!floating && <h1 className="settings-ios-large-title">{iosDetailTitle ?? '设置'}</h1>}
 
         {!floating && <NavigationBallSettings characters={characters} loadWorlds={() => DB.getWorlds()} />}
         {/* 外观救急入口统一放在设置顶部，无需进入已被错误 CSS 遮住的聊天或日记。 */}
@@ -2503,31 +2559,23 @@ const Settings: React.FC = () => {
                 </div>
             }
         >
-            <p className="text-xs text-slate-500 leading-relaxed">
-                如果交换日记的自定义 CSS 把返回键、设置键遮住或变得无法点击，可以从这里直接清除日记主题与 CSS，不影响日记内容。
-            </p>
-            <button
-                type="button"
-                disabled={!hasJournalAppearanceOverride}
-                onClick={handleJournalAppearanceEmergencyReset}
-                className="mt-3 w-full rounded-xl bg-amber-600 px-4 py-3 text-xs font-bold text-white shadow-sm transition active:scale-[.98] disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none"
-            >
-                {hasJournalAppearanceOverride ? '重置交换日记美化' : '交换日记当前为原版'}
-            </button>
-            <div className="mt-4 border-t border-slate-100 pt-4">
-                <p className="text-xs text-slate-500 leading-relaxed">聊天白框 CSS 导致界面异常、无法进入角色设置时，还原全局及全部角色的白框美化，其他聊天外观设置不受影响。</p>
-                <button type="button"
-                    onClick={() => void resetAllChromeCss()}
-                    className="mt-3 w-full rounded-xl bg-amber-600 px-4 py-3 text-xs font-bold text-white shadow-sm transition active:scale-[.98]">
-                    一键还原全部聊天白框美化（救援）
-                </button>
-            </div>
-            <div className="mt-4 border-t border-slate-100 pt-4">
-                <p className="text-xs text-slate-500 leading-relaxed">在不同版本之间反复导入预设导致图标错乱时，把主题色、壁纸、字体、应用图标、桌面小组件、装饰贴纸全部还原成最初始状态。已保存的外观预设不会被删除。</p>
-                <button type="button" onClick={() => void handleAppearanceEmergencyReset()} disabled={resettingAppearance}
-                    className="mt-3 w-full rounded-xl bg-amber-600 px-4 py-3 text-xs font-bold text-white shadow-sm transition active:scale-[.98] disabled:opacity-50">
-                    {resettingAppearance ? '正在还原…' : '还原为初始外观'}
-                </button>
+            <div className="settings-ios-action-list">
+                <div className="settings-ios-action-card">
+                    <button type="button" disabled={!hasJournalAppearanceOverride} onClick={handleJournalAppearanceEmergencyReset} className="settings-ios-action-button is-warning">
+                        {hasJournalAppearanceOverride ? '重置交换日记美化' : '交换日记当前为原版'}
+                    </button>
+                </div>
+                <p className="settings-ios-footnote">如果交换日记的自定义 CSS 把返回键、设置键遮住或变得无法点击，可以从这里直接清除日记主题与 CSS，不影响日记内容。</p>
+                <div className="settings-ios-action-card">
+                    <button type="button" onClick={() => void resetAllChromeCss()} className="settings-ios-action-button is-warning">一键还原全部聊天白框美化（救援）</button>
+                </div>
+                <p className="settings-ios-footnote">聊天白框 CSS 导致界面异常、无法进入角色设置时，还原全局及全部角色的白框美化，其他聊天外观设置不受影响。</p>
+                <div className="settings-ios-action-card">
+                    <button type="button" onClick={() => void handleAppearanceEmergencyReset()} disabled={resettingAppearance} className="settings-ios-action-button is-destructive">
+                        {resettingAppearance ? '正在还原…' : '还原为初始外观'}
+                    </button>
+                </div>
+                <p className="settings-ios-footnote">在不同版本之间反复导入预设导致图标错乱时，把主题色、壁纸、字体、应用图标、桌面小组件、装饰贴纸全部还原成最初始状态。已保存的外观预设不会被删除。</p>
             </div>
 
         </SettingsSection>}
@@ -3401,17 +3449,17 @@ const Settings: React.FC = () => {
         </SettingsSection>}
 
         {!floating && <>
-        <button type="button" className="amsg-settings-entry" onClick={() => openUsage('设置')}>
+        {iosDetailTitle === null && <button type="button" className="amsg-settings-entry" onClick={() => openUsage('设置')}>
             <span className="amsg-entry-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6a7.5 7.5 0 1 0 7.5 7.5h-7.5V6Z" /><path strokeLinecap="round" strokeLinejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0 0 13.5 3v7.5Z" /></svg></span>
             <span className="min-w-0 flex-1 text-left text-sm font-semibold text-slate-600 tracking-wider">使用情况</span>
             <svg className="amsg-entry-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="m9 6 6 6-6 6" /></svg>
-        </button>
+        </button>}
 
-        <ActiveMsgSettingsEntry onOpen={openAmsgPage} connected={Boolean(amsgGlobalConfig?.initializedAt && amsgGlobalConfig.workerUrl?.trim())} enabled={amsgGlobalConfig?.workerUrl?.trim() ? isAmsg2GloballyEnabled(amsgGlobalConfig) : undefined} cronPaused={amsgCloudCronPaused} toggling={amsgGlobalToggling} onToggle={next => void handleToggleAmsg2Global(next)} />
+        {iosDetailTitle === null && <ActiveMsgSettingsEntry onOpen={openAmsgPage} connected={Boolean(amsgGlobalConfig?.initializedAt && amsgGlobalConfig.workerUrl?.trim())} enabled={amsgGlobalConfig?.workerUrl?.trim() ? isAmsg2GloballyEnabled(amsgGlobalConfig) : undefined} cronPaused={amsgCloudCronPaused} toggling={amsgGlobalToggling} onToggle={next => void handleToggleAmsg2Global(next)} />}
 
         {/* 自定义网络代理 — 刻意低调的高级入口。默认折叠，不主动指引基本发现不了。
             普通用户无需配置：默认走作者部署的公共 Worker，所有功能开箱即用。 */}
-        {!showProxyConfig ? (
+        {iosDetailTitle === null && (!showProxyConfig ? (
             <button
                 onClick={() => setShowProxyConfig(true)}
                 className="w-full text-center text-[10px] text-slate-300 hover:text-slate-400 py-1 transition-colors"
@@ -3463,7 +3511,7 @@ const Settings: React.FC = () => {
                     （音乐播放器里还留了一个独立地址框，单独填了就以那个为准。）
                 </p>
             </section>
-        )}
+        ))}
 
         <SettingsSection
             title="应用锁"
@@ -3538,8 +3586,8 @@ const Settings: React.FC = () => {
         </SettingsSection>
         )}
 
-        <VersionInfo />
-        <p className="pt-1 text-center text-[10px] tracking-wider text-slate-300 select-none">蟑蟑机-原作糯米机</p>
+        {iosDetailTitle === null && <><VersionInfo />
+        <p className="pt-1 text-center text-[10px] tracking-wider text-slate-300 select-none">蟑蟑机-原作糯米机</p></>}
         </>}
 
       </div>
@@ -4441,6 +4489,7 @@ const Settings: React.FC = () => {
 
       {confirmDialog}
     </div>
+    </IosSettingsNavContext.Provider>
   );
 };
 
