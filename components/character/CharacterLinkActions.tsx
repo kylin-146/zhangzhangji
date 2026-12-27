@@ -11,7 +11,7 @@ import { sortCharacterGroups, filterCharactersByGroup, GROUP_FILTER_UNGROUPED } 
 import TokenImg from '../os/TokenImg';
 import { useLocalBackHandler } from '../../hooks/useLocalBackHandler';
 
-export default function CharacterLinkActions({ onCreate, onBatchNpc }: { onCreate: () => void; onBatchNpc?: () => void }) {
+export default function CharacterLinkActions({ onCreate, onBatchNpc, createLabel = '新建链接' }: { onCreate: () => void; onBatchNpc?: () => void; createLabel?: string }) {
     const { requestConfirm, confirmDialog } = useConfirmDialog({ portal: true });
     const [chat, setChat] = useState(false), [memory, setMemory] = useState(false), [remove, setRemove] = useState(false);
     const { addToast } = useOS();
@@ -55,7 +55,7 @@ export default function CharacterLinkActions({ onCreate, onBatchNpc }: { onCreat
         }
     };
     return <>{confirmDialog}<div className="shrink-0"><button onClick={onCreate} className="w-full py-4 rounded-3xl border border-dashed border-primary/35 text-primary/70 text-sm bg-white/50 hover:bg-white transition-colors flex items-center justify-center gap-2">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>新建链接
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>{createLabel}
     </button>
         <div className="mt-1 flex flex-wrap items-center justify-center gap-x-3">
             {onBatchNpc && <button onClick={onBatchNpc} className="px-3 py-2 text-xs text-primary/75 hover:text-primary transition-colors">AI 批量创建 NPC</button>}

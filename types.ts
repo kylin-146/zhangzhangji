@@ -3333,6 +3333,8 @@ export interface CharacterProfile {
   appLockEnabled?: boolean;
   appLockProactive?: boolean;
   id: string;
+  /** 神经链接主界面的归类：true = NPC，缺省/false = 角色。只影响列表归类，不改变角色能力、关系或聊天。 */
+  isNpc?: boolean;
   name: string;
   avatar: string;
   /**

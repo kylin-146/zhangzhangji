@@ -35,6 +35,7 @@ import TokenImg from '../components/os/TokenImg';
 import OverflowRow from '../components/os/OverflowRow';
 import { resolveBlobRefsDeep, migrateDataUrlToRef } from '../utils/blobRef';
 import { characterLaunch } from '../utils/characterLaunch';
+import { CHARACTER_LIST_TABS, charactersForListTab, type CharacterListTab } from '../utils/characterClassification';
 import { safeFetchJson, extractContent } from '../utils/safeApi';
 import { isOutputLimitError, isTruncatedCompletionAtOutputLimit, outputLimitIncompleteMessage, outputLimitShortMessage } from '../utils/outputLimit';
 import { fetchMiniMaxVoices, MiniMaxVoiceItem } from '../utils/minimaxVoice';
@@ -124,6 +125,12 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
   const { requestConfirm, confirmDialog } = useConfirmDialog();
   const launchIntent = profileCharacterId ? null : characterLaunch.peek();
   const [view, setView] = useState<'list' | 'detail'>(() => profileCharacterId || launchIntent ? 'detail' : 'list');
+  // 主界面栏目：进入神经链接先看「角色」，从详情返回时保留当前栏目。
+  const [listTab, setListTab] = useState<CharacterListTab>('characters');
+  const listScrollRef = useRef<HTMLDivElement>(null);
+  const roleCharacters = useMemo(() => charactersForListTab(characters, 'characters'), [characters]);
+  const npcCharacters = useMemo(() => charactersForListTab(characters, 'npc'), [characters]);
+  const listCharacters = listTab === 'npc' ? npcCharacters : roleCharacters;
   const [charPage, setCharPage] = useState(0); // 角色列表分页（每页 6 个，仅未建分组时）
   // 分组展开状态：存"已展开"的分组 id（未记录 = 收起）。跨会话记住，key 见下
   const [expandedGroups, setExpandedGroups] = useState<string[]>(() => {
@@ -365,6 +372,22 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
       setEditingId(created.id);
       setDetailTab('identity');
       setView('detail');
+  };
+
+  // NPC 栏目里手动新建的也直接标为 NPC；普通栏目的「新建链接」仍创建角色。
+  const handleAddNpc = async () => {
+      const created = await addCharacter();
+      await updateCharacter(created.id, { isNpc: true });
+      setEditingId(created.id);
+      setDetailTab('identity');
+      setView('detail');
+  };
+
+  const switchListTab = (tab: CharacterListTab) => {
+      if (tab === listTab) return;
+      setListTab(tab);
+      setCharPage(0);
+      if (listScrollRef.current) listScrollRef.current.scrollTop = 0;
   };
 
   const handleChange = (field: keyof CharacterProfile, value: any) => {
@@ -1274,7 +1297,7 @@ ${isInitialGeneration ? `
                        <span className="absolute -top-3 -left-2 text-primary/50 text-xs select-none">✦</span>
                        <span className="absolute -top-1 left-9 text-primary/30 text-[10px] select-none">✦</span>
                        <h1 className="text-[30px] font-serif font-bold tracking-wide leading-tight text-slate-800">神经链接</h1>
-                       <p className="text-xs text-primary/65 mt-2">已建立 <span className="font-bold text-primary">{characters.length}</span> 个角色连接</p>
+                       <p className="text-xs text-primary/65 mt-2">已建立 <span className="font-bold text-primary">{characters.length}</span> 条连接</p>
                    </div>
                    <div className="flex gap-1.5 pt-1">
                         <ToolButton label="人物关系" title="人物关系" onClick={() => openApp(AppID.Relationships)}>
@@ -1298,23 +1321,40 @@ ${isInitialGeneration ? `
                         <input type="file" ref={cardImportRef} className="hidden" accept=".json,.png,application/json,image/png" onChange={handleImportCard} />
                    </div>
                </div>
-               <div className="flex-1 overflow-y-auto px-5 pb-20 no-scrollbar flex flex-col gap-3">
+               <div role="tablist" aria-label="神经链接栏目" className="mx-5 mb-3 grid shrink-0 grid-cols-2 gap-1 rounded-2xl border border-primary/10 bg-primary/[0.06] p-1">
+                   {CHARACTER_LIST_TABS.map(tab => {
+                       const active = listTab === tab.id;
+                       const count = tab.id === 'npc' ? npcCharacters.length : roleCharacters.length;
+                       return (
+                           <button key={tab.id} type="button" role="tab" aria-selected={active} onClick={() => switchListTab(tab.id)}
+                               className={`flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold tracking-wide transition-colors ${active ? 'bg-white text-primary shadow-[0_2px_8px_rgba(15,23,42,0.08)]' : 'text-primary/70 hover:text-primary'}`}>
+                               <span>{tab.label}</span>
+                               <span className={`min-w-[22px] rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums ${active ? 'bg-primary/10 text-primary' : 'bg-white/70 text-primary/65'}`}>{count}</span>
+                           </button>
+                       );
+                   })}
+               </div>
+               <div ref={listScrollRef} className="flex-1 overflow-y-auto px-5 pb-20 no-scrollbar flex flex-col gap-3">
                    {(() => {
                        // 建过分组 → 按组折叠展开（不再分页，分组本身就把列表变短了）；
                        // 没建过分组 → 维持原来的分页列表，零变化。
-                       if (characterGroups.length > 0) {
+                       // NPC 栏目只展示真正含有 NPC 的分组，避免角色分组的空壳挤进 NPC 列表；没建分组的分页逻辑沿用。
+                       const groupsForList = listTab === 'npc'
+                           ? characterGroups.filter(group => listCharacters.some(character => character.groupId === group.id))
+                           : characterGroups;
+                       if (groupsForList.length > 0) {
                            const knownGroupIds = new Set(characterGroups.map(g => g.id));
                            const sections = [
-                               ...sortCharacterGroups(characterGroups).map(g => ({
+                               ...sortCharacterGroups(groupsForList).map(g => ({
                                    id: g.id,
                                    name: g.name,
-                                   chars: characters.filter(c => c.groupId === g.id),
+                                   chars: listCharacters.filter(c => c.groupId === g.id),
                                })),
                                {
                                    id: GROUP_FILTER_UNGROUPED,
                                    name: '未分组',
                                    // groupId 指向已删分组的角色也归到未分组，不会凭空消失
-                                   chars: characters.filter(c => !c.groupId || !knownGroupIds.has(c.groupId)),
+                                   chars: listCharacters.filter(c => !c.groupId || !knownGroupIds.has(c.groupId)),
                                },
                            ].filter(s => s.id !== GROUP_FILTER_UNGROUPED || s.chars.length > 0);
                            return (
@@ -1355,14 +1395,14 @@ ${isInitialGeneration ? `
                                            </div>
                                        );
                                    })}
-                                   <CharacterLinkActions onCreate={handleAddCharacter} onBatchNpc={() => setShowNpcModal(true)} />
-                               </>
-                           );
+                                   <CharacterLinkActions onCreate={listTab === 'npc' ? handleAddNpc : handleAddCharacter} onBatchNpc={() => setShowNpcModal(true)} createLabel={listTab === 'npc' ? '新建 NPC' : '新建链接'} />
+                                </>
+                            );
                        }
                        const PAGE_SIZE = 6;
-                       const totalPages = Math.max(1, Math.ceil(characters.length / PAGE_SIZE));
+                       const totalPages = Math.max(1, Math.ceil(listCharacters.length / PAGE_SIZE));
                        const page = Math.min(charPage, totalPages - 1);
-                       const pageChars = characters.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
+                       const pageChars = listCharacters.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
                        return (
                            <>
                                {pageChars.map(char => (
@@ -1377,7 +1417,7 @@ ${isInitialGeneration ? `
                                        }}
                                    />
                                ))}
-                               <CharacterLinkActions onCreate={handleAddCharacter} onBatchNpc={() => setShowNpcModal(true)} />
+                               <CharacterLinkActions onCreate={listTab === 'npc' ? handleAddNpc : handleAddCharacter} onBatchNpc={() => setShowNpcModal(true)} createLabel={listTab === 'npc' ? '新建 NPC' : '新建链接'} />
                                {totalPages > 1 && (
                                    <div className="flex items-center justify-center gap-3 pt-2 shrink-0">
                                        <button onClick={() => setCharPage(Math.max(0, page - 1))} disabled={page === 0}
@@ -1514,8 +1554,19 @@ ${isInitialGeneration ? `
                                </div>
                            </div>
 
-                           <div>
-                               <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block">核心指令 (System Prompt)</label>
+                            <div>
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block">归类</label>
+                                <div role="group" aria-label="角色归类" className="grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 shadow-sm">
+                                    <button type="button" aria-pressed={!formData.isNpc} onClick={() => { if (formData.isNpc) handleChange('isNpc', false); }}
+                                        className={`min-h-10 rounded-xl px-4 text-sm font-medium transition-colors ${!formData.isNpc ? 'bg-primary text-white shadow-sm' : 'text-slate-500 hover:text-primary/70'}`}>角色</button>
+                                    <button type="button" aria-pressed={!!formData.isNpc} onClick={() => { if (!formData.isNpc) handleChange('isNpc', true); }}
+                                        className={`min-h-10 rounded-xl px-4 text-sm font-medium transition-colors ${formData.isNpc ? 'bg-primary text-white shadow-sm' : 'text-slate-500 hover:text-primary/70'}`}>NPC</button>
+                                </div>
+                                <p className="mt-1.5 text-[10px] text-slate-400">只影响神经链接主界面的栏目归类，聊天、记忆与人物关系保持不变。</p>
+                            </div>
+
+                            <div>
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block">核心指令 (System Prompt)</label>
                                <ProfileTextField label="核心指令" expandable={!!profileCharacterId} value={formData.systemPrompt} onChange={(e) => handleChange('systemPrompt', e.target.value)} className="w-full h-40 bg-white rounded-3xl p-5 text-sm shadow-sm resize-none focus:ring-1 focus:ring-primary/20 transition-all vr-reader-scroll" placeholder="设定..." />
                            </div>
 

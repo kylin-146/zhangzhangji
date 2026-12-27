@@ -44,6 +44,7 @@ const NpcBatchModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 }
                 const created = await addCharacter();
                 updateCharacter(created.id, {
+                    isNpc: true,
                     name,
                     description,
                     systemPrompt: persona,
@@ -84,7 +85,7 @@ const NpcBatchModal: React.FC<Props> = ({ isOpen, onClose }) => {
             <label className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-600">生成数量
                 <select aria-label="NPC 生成数量" value={count} onChange={event => setCount(Number(event.target.value))} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700">{[1, 2, 3, 4, 5, 6].map(value => <option key={value} value={value}>{value} 个</option>)}</select>
             </label>
-            <p className="text-[11px] leading-relaxed text-slate-400">生成的 NPC 会成为新的角色，带有简短人设和与所选角色之间的关系；可稍后在角色详情里继续编辑。</p>
+            <p className="text-[11px] leading-relaxed text-slate-400">生成的 NPC 会归入「NPC」栏目，带有简短人设和与所选角色之间的关系；可稍后在角色详情里继续编辑或改回归类。</p>
         </div>
     </Modal>;
 };

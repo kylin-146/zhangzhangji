@@ -49,6 +49,7 @@ describe('stripSensitiveCardFields', () => {
       medical: { conditions: [{ id: 'm1', diseaseId: 'cold', name: '感冒', severity: 'mild', startedAt: 1, source: 'ai' }] },
       phoneState: { records: [] },
       definedRelationships: { toPlayer: '恋人', characters: { other: '同事' } },
+      isNpc: true,
       savedDateState: { foo: 1 },
       videoCallPerformancePersona: '只在本机使用的表演人格摘要',
       videoCallPerformancePersonaGeneratedAt: 123456,
@@ -66,7 +67,7 @@ describe('stripSensitiveCardFields', () => {
     for (const key of ['bubbleStyle', 'chatFineTune', 'chromeCustomCss', 'embeddedTheme', 'chatBackground',
       'thinkingChainPromptMode', 'thinkingChainPromptScope', 'thinkingChainCustomPrompt',
       'chatVoiceLang', 'dateVoiceLang', 'activeBuffs', 'buffInjection', 'medical', 'phoneState', 'savedDateState',
-      'videoCallPerformancePersona', 'videoCallPerformancePersonaGeneratedAt', 'companionTouchSettings', 'definedRelationships']) {
+      'videoCallPerformancePersona', 'videoCallPerformancePersonaGeneratedAt', 'companionTouchSettings', 'definedRelationships', 'isNpc']) {
       expect(out).not.toHaveProperty(key);
     }
   });
