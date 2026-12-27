@@ -167,7 +167,7 @@ export const INSTALLED_APPS: AppConfig[] = [
   { id: AppID.SpaceManager, name: '空间管家', icon: 'SpaceManager', color: 'violet' },
   { id: AppID.RoleChat, name: '角色私聊', icon: 'GroupChat', color: 'indigo' },
   { id: AppID.Wallet, name: '支付宝', icon: 'Alipay', color: 'blue' },
-  { id: AppID.Relationships, name: '人物关系', icon: 'Relationships', color: 'pink' },
+  // 人物关系不再单独占桌面图标，改从「神经链接」列表页右上角进入（openApp(AppID.Relationships) 仍可渲染）。
   { id: AppID.Secondhand, name: '二手商店', icon: 'Secondhand', color: 'amber' },
   { id: AppID.CityHousing, name: '58同城', icon: 'CityHousing', color: 'orange' },
   { id: AppID.Fanworks, name: '同人创作', icon: 'Fanworks', color: 'rose' },
@@ -209,6 +209,7 @@ export const LAUNCHER_WIDGET_ALLOWED_APPS: readonly string[] = INSTALLED_APPS
 export const HIDDEN_APP_NAMES: Partial<Record<AppID, string>> = {
   [AppID.WorldHome]: '家园',
   [AppID.CustomApp]: '自定义 App',
+  [AppID.Relationships]: '人物关系',
 };
 
 export const DOCK_APPS = [AppID.WeChat, AppID.Social, AppID.Settings];
