@@ -6,6 +6,12 @@
 
 「新对话默认先加好友」写回既有全局设置 `wechat_experience_global_v1.relationship.newChatsRequireFriend`；「角色可以主动来加你」是同对象的 `relationship.allowStrangerRequests`（默认 true）。设置面板更新全局关系时合并字段，不能把另一项覆盖掉。
 
+## 发起群聊 → 只显示创建群聊
+
+微信「＋ → 发起群聊」和新消息页的「创建群聊」都走 `WeChatApp.startGroupCreation()`：关闭微信菜单，用 `appShortcutLaunch.request({ appId: AppID.GroupChat, action: 'createGroup' })` 打开群聊 App。`GroupChat` 的 `useAppShortcut` 收到 `action === 'createGroup'` 后进入 `createOnly`（`data-group-create-only`）分支，只渲染「创建群聊」页（群聊名称、成员分组筛选、群友编辑和底部创建按钮），不会渲染「群聊列表」；从独立群聊入口打开时仍保持原来的列表 + 创建弹窗。
+
+创建页的返回按钮和系统返回都走 `leaveCreateOnlyGroup`：有来源 App（微信）时 `closeApp()` 回微信，否则回群聊列表。满足「群名 + 至少 2 名成员」后 `await createGroup(...)` 返回刚创建的群，直接切到 `view='chat'` 进入新群聊；校验失败或写入失败分别留在创建页并弹原来的错误提示。群聊列表右上角原有的「＋」仍然打开原 Modal，不改变独立群聊 App 的既有行为。
+
 ## 新角色不再直接进入微信聊天
 
 - `WeChatApp` 的 `visibleConversations` 只保留 `kind !== 'char'`（群聊、角色私聊）和 `relations[id].status === 'friend'` 的角色会话；陌生人、pending、blocked 都不显示在微信首页。

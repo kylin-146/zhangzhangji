@@ -317,6 +317,13 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
     if (floating) minimizeFloatingWeChat();
     openApp(appId);
   };
+  // 「新消息 / 创建群聊」和加号菜单的「发起群聊」都直接进入建群页，不先落在群聊列表。
+  const startGroupCreation = () => {
+    setNewMessageOpen(false);
+    setPlusMenuOpen(false);
+    appShortcutLaunch.request({ appId: AppID.GroupChat, action: 'createGroup' });
+    openWeChatDestination(AppID.GroupChat);
+  };
   const openSearch = () => {
     setPlusMenuOpen(false);
     setSearchQuery('');
@@ -601,7 +608,7 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
     allowStrangerRequests={globalExperience.relationship.allowStrangerRequests}
     newChatsRequireFriend={globalExperience.relationship.newChatsRequireFriend}
     onBack={() => setNewMessageOpen(false)}
-    onCreateGroup={() => { setNewMessageOpen(false); setPlusMenuOpen(false); openWeChatDestination(AppID.GroupChat); }}
+    onCreateGroup={startGroupCreation}
     onOpenRoleChat={() => { setNewMessageOpen(false); setPlusMenuOpen(false); setRoleChatRoute({ mode: 'picker' }); }}
     onOpenCharacter={character => { void openCharacter(character); }}
     onToggleAllowStrangerRequests={next => { void updateRelationshipSetting({ allowStrangerRequests: next }); }}
@@ -733,7 +740,7 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
           <button type="button" role="menuitem" onClick={() => { setPlusMenuOpen(false); setNewMessageOpen(true); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm active:bg-white/10">
             <ChatCircleDots size={19} weight="fill" /> 新消息
           </button>
-          <button type="button" role="menuitem" onClick={() => { setPlusMenuOpen(false); openWeChatDestination(AppID.GroupChat); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm active:bg-white/10">
+          <button type="button" role="menuitem" onClick={startGroupCreation} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm active:bg-white/10">
             <UsersThree size={19} weight="fill" /> 发起群聊
           </button>
           <button type="button" role="menuitem" onClick={() => { setPlusMenuOpen(false); setRoleChatRoute({ mode: 'picker' }); }} className="flex w-full items-center gap-3 border-t border-white/10 px-4 py-3 text-left text-sm active:bg-white/10">

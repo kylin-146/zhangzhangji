@@ -214,12 +214,26 @@ const GroupChat: React.FC = () => {
     const reducedBlur = useReducedBlur();
     const [view, setView] = useState<'list' | 'chat'>('list');
     const [activeGroup, setActiveGroup] = useState<GroupProfile | null>(null);
+    /** 从微信「发起群聊 / 创建群聊」来的入口：只渲染创建页，不展示群聊列表。 */
+    const [createOnly, setCreateOnly] = useState(false);
     const currentGroupId = useRef<string | undefined>(undefined);
     currentGroupId.current = view === 'chat' ? activeGroup?.id : undefined;
     // 收藏跳回原消息：进群后按这条消息取窗口并闪一下。
     const pendingFocusRef = useRef<number | null>(null);
     const [flashMsgId, setFlashMsgId] = useState<number | null>(null);
     useAppShortcut(ShortcutAppID.GroupChat, intent => {
+        if (intent.action === 'createGroup') {
+            pendingFocusRef.current = null;
+            setView('list');
+            setActiveGroup(null);
+            setCreateOnly(true);
+            setModalType('create'); setSelectedMembers(new Set()); setTempGroupName(''); setTempNpcs([]); setMemberGroupId(GROUP_FILTER_ALL);
+            setShowPanel('none'); setReplyTarget(null);
+            setMessages([]);
+            trackEvent('打开创建群聊弹窗');
+            return;
+        }
+        setCreateOnly(false);
         const target = groups.find(group => group.id === intent.resourceId);
         pendingFocusRef.current = target && typeof intent.messageId === 'number' ? intent.messageId : null;
         // 要定位时换一份新对象，已经在这个群里也会重新装载窗口
@@ -788,18 +802,31 @@ const GroupChat: React.FC = () => {
     const npcReservedNames = (members: CharacterProfile[]) =>
         reservedGroupNpcNames(members.map(m => ({ name: m.name, displayName: chatCharacterDisplayName(m) })), userProfile.name || '');
 
-    const handleCreateGroup = () => {
+    const handleCreateGroup = async () => {
         if (!tempGroupName.trim() || selectedMembers.size < 2) {
             addToast('请输入群名并至少选择2名成员', 'error');
             return;
         }
         const { npcs, renamed } = finalizeGroupNpcs(tempNpcs, [], npcReservedNames(characters.filter(c => selectedMembers.has(c.id))));
-        createGroup(tempGroupName, Array.from(selectedMembers), npcs);
-        setModalType('none');
-        setTempGroupName('');
-        setSelectedMembers(new Set());
-        setTempNpcs([]);
-        addToast(renamed ? `群聊已创建，${renamed} 位重名的群友已自动改名` : '群聊已创建', 'success');
+        try {
+            const created = await createGroup(tempGroupName, Array.from(selectedMembers), npcs);
+            setModalType('none');
+            setTempGroupName('');
+            setSelectedMembers(new Set());
+            setTempNpcs([]);
+            if (createOnly) {
+                // 从微信发起群聊：建完直接进新群聊，不再把人丢回群聊列表。
+                setCreateOnly(false);
+                setView('chat');
+                setActiveGroup(created);
+                setMessages([]);
+                setReplyTarget(null);
+                setShowPanel('none');
+            }
+            addToast(renamed ? `群聊已创建，${renamed} 位重名的群友已自动改名` : '群聊已创建', 'success');
+        } catch {
+            addToast('群聊创建失败，请重试', 'error');
+        }
     };
 
     const handleUpdateGroupInfo = async () => {
@@ -2188,18 +2215,75 @@ const GroupChat: React.FC = () => {
     }, [osTheme, activeGroup?.chromeCustomCss]);
     const headerToneProbeKey = useMemo(() => ({}), [osTheme, activeGroup?.chromeCustomCss, groupBubbleCustomCss, resolvedChatBackground]);
 
+    const leaveCreateOnlyGroup = () => {
+        setCreateOnly(false);
+        setModalType('none');
+        setSelectedMembers(new Set());
+        setTempGroupName('');
+        setTempNpcs([]);
+        if (hasAppReturn) closeApp();
+        else setView('list');
+    };
+
     // 系统返回：会话页回群列表（同顶栏返回）；弹窗、群装扮或多选开着时先收起它们。群列表不拦，返回即关 App。
     // 从其他 App（例如统一微信）打开时，返回直接回到来源 App，不把用户丢回旧的群列表。
     // 层级沿用 docs/navigation.md：页面级 20，弹窗 40；小游戏（60）和聊天记录管理（70）自己注册。
     useLocalBackHandler(() => { if (hasAppReturn) closeApp(); else setView('list'); return true; }, 20, view === 'chat');
     useLocalBackHandler(() => {
-        if (showForwardModal) setShowForwardModal(false);
+        if (createOnly) leaveCreateOnlyGroup();
+        else if (showForwardModal) setShowForwardModal(false);
         else if (modalType !== 'none') { setModalType('none'); setSelectedMessage(null); setSelectedPacketId(null); }
         else { setSelectionMode(false); setSelectedMsgIds(new Set()); }
         return true;
-    }, 40, showForwardModal || modalType !== 'none' || (view === 'chat' && selectionMode));
+    }, 40, createOnly || showForwardModal || modalType !== 'none' || (view === 'chat' && selectionMode));
+
+    const renderCreateGroupFields = () => (
+        <div className="space-y-4">
+            <input value={tempGroupName} onChange={e => setTempGroupName(e.target.value)} placeholder="群聊名称" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all" />
+            <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 block">选择成员</label>
+                {/* 分组筛选（没建分组时不渲染）：只影响可选项的显示，不影响已勾选成员 */}
+                <CharacterGroupFilterBar characters={characters} groups={characterGroups} value={memberGroupId} onChange={setMemberGroupId} className="mb-2" />
+                <div className="grid grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1">
+                    {filterCharactersByGroup(characters, characterGroups, memberGroupId).map(c => (
+                        <div key={c.id} onClick={() => toggleMemberSelection(c.id)} className={`flex flex-col items-center gap-1 p-2 rounded-xl border transition-all cursor-pointer ${selectedMembers.has(c.id) ? 'border-primary bg-primary/10 ring-1 ring-primary' : 'border-slate-100 bg-white hover:border-slate-300'}`}>
+                            <TokenImg value={c.avatar} className="w-10 h-10 rounded-full object-cover" />
+                            <span className="text-[9px] text-slate-600 truncate w-full text-center font-medium">{c.name}</span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+            <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 block">群友</label>
+                <GroupNpcEditor npcs={tempNpcs} onChange={setTempNpcs} groupName={tempGroupName}
+                    members={characters.filter(c => selectedMembers.has(c.id))} />
+            </div>
+        </div>
+    );
 
     if (view === 'list') {
+        if (createOnly && modalType === 'create') {
+            return (
+                <div className="h-full w-full bg-slate-50 flex flex-col font-light" data-group-create-only="true">
+                    <ChatRuntimeStyle />
+                    <div className="shrink-0 z-10 sticky top-0">
+                        <div className={reducedBlur ? 'bg-white/95' : 'bg-transparent backdrop-blur-xl'} style={{ height: 'var(--chrome-top)' }} />
+                        <div className={`${reducedBlur ? 'bg-white/95' : 'bg-white/70 backdrop-blur-md'} flex items-end pb-3 px-4 border-b border-white/40 h-20`}>
+                            <BackButton onClick={leaveCreateOnlyGroup} className="text-slate-600" />
+                            <span className="font-medium text-slate-700 text-lg tracking-wide pl-2">创建群聊</span>
+                        </div>
+                    </div>
+                    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+                        <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+                            {renderCreateGroupFields()}
+                        </div>
+                    </div>
+                    <div className="shrink-0 px-4 pt-3 bg-white/90 border-t border-slate-100" style={{ paddingBottom: 'max(1rem, var(--safe-bottom))' }}>
+                        <button type="button" onClick={handleCreateGroup} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">创建</button>
+                    </div>
+                </div>
+            );
+        }
         return (
             <div className="h-full w-full bg-slate-50 flex flex-col font-light">
                 <ChatRuntimeStyle />
@@ -2251,27 +2335,7 @@ const GroupChat: React.FC = () => {
                 </div>
 
                 <Modal isOpen={modalType === 'create'} title="创建群聊" onClose={() => setModalType('none')} footer={<button onClick={handleCreateGroup} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">创建</button>}>
-                    <div className="space-y-4">
-                        <input value={tempGroupName} onChange={e => setTempGroupName(e.target.value)} placeholder="群聊名称" className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all" />
-                        <div>
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 block">选择成员</label>
-                            {/* 分组筛选（没建分组时不渲染）：只影响可选项的显示，不影响已勾选成员 */}
-                            <CharacterGroupFilterBar characters={characters} groups={characterGroups} value={memberGroupId} onChange={setMemberGroupId} className="mb-2" />
-                            <div className="grid grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1">
-                                {filterCharactersByGroup(characters, characterGroups, memberGroupId).map(c => (
-                                    <div key={c.id} onClick={() => toggleMemberSelection(c.id)} className={`flex flex-col items-center gap-1 p-2 rounded-xl border transition-all cursor-pointer ${selectedMembers.has(c.id) ? 'border-primary bg-primary/10 ring-1 ring-primary' : 'border-slate-100 bg-white hover:border-slate-300'}`}>
-                                        <TokenImg value={c.avatar} className="w-10 h-10 rounded-full object-cover" />
-                                        <span className="text-[9px] text-slate-600 truncate w-full text-center font-medium">{c.name}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                        <div>
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 block">群友</label>
-                            <GroupNpcEditor npcs={tempNpcs} onChange={setTempNpcs} groupName={tempGroupName}
-                                members={characters.filter(c => selectedMembers.has(c.id))} />
-                        </div>
-                    </div>
+                    {renderCreateGroupFields()}
                 </Modal>
             </div>
         );

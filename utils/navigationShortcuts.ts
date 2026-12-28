@@ -50,6 +50,8 @@ export type NavigationShortcut = {
   targetName?: string;
   /** 打开后定位到这条消息；只由应用内跳转传入，不进入保存的快捷槽位。 */
   messageId?: number;
+  /** 应用内一次性跳转：从微信「发起群聊」进入只显示创建群聊，而不是群聊列表。 */
+  action?: 'createGroup';
 };
 export type ShortcutCharacter = { id: string; name: string };
 export type ShortcutWorld = { id: string; name: string };
