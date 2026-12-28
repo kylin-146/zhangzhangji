@@ -35,6 +35,7 @@ import { buildToolResultMessage, normalizeToolCallsForCompat, toolTurnContinuati
 import { toolCallFingerprint } from '../utils/agenticToolFeedback';
 import { getThinkingChainSettings } from '../utils/thinkingChainPrompt';
 import { buildChatRequestPayload } from '../utils/chatRequestPayload';
+import { applyChatStreamOverride } from '../utils/chatAdvancedSettings';
 import { acquireChatReply, isChatReplyActive, subscribeChatReplies } from '../utils/chatReplyLock';
 import { beginChatSendProgress } from '../utils/chatSendProgress';
 import { prepareInboxBeforeChat } from '../utils/activeMsgRuntime';
@@ -620,7 +621,7 @@ export const useChatAI = ({
         opts?: { skipEmotionInjection?: boolean; rerollPrompt?: string; extraSystemHint?: string },
     ) => {
         if (isTyping || !char) return;
-        const effectiveApi = resolveDialogueApi(apiConfig, char, overrideApiConfig);
+        const effectiveApi = applyChatStreamOverride(resolveDialogueApi(apiConfig, char, overrideApiConfig), char.chatAdvanced);
         if (!effectiveApi.baseUrl) { alert("请先在设置中配置 API URL"); return; }
         // 发送这一刻的播放状态，用于注入「user 正在听什么 + 当前歌词窗口」。读模块级快照而不订阅
         // 音乐上下文：订阅的话放歌时整个聊天页会跟着播放进度重渲染。

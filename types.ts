@@ -3328,6 +3328,19 @@ export interface ProactiveMessageSettings {
     limitPerDay?: number;
 }
 
+/** 聊天「进阶控制」里按角色保存的高级选项；只在本机角色上，不发角色卡。 */
+export type ChatStreamMode = 'inherit' | 'on' | 'off';
+export type ChatActingMode = 'off' | 'light' | 'director';
+export interface ChatAdvancedSettings {
+    /** 专属温度：开启后覆盖这个角色的对话 temperature；关闭沿用全局 / 角色独立 API 的温度。 */
+    temperatureEnabled?: boolean;
+    temperature?: number;
+    /** 流式模式：只影响与这个角色的线上聊天，可单独覆盖全局 stream。 */
+    streamMode?: ChatStreamMode;
+    /** 演艺模式：关 / 轻量 / 导演。 */
+    actingMode?: ChatActingMode;
+}
+
 export interface WeChatExperienceSettings {
   scene?: Partial<Record<'onlineAction' | 'npcLink' | 'autoRoleChat' | 'privateToGroup' | 'phoneFollowsChat' | 'offlineInvitation' | 'sendCard' | 'subtext', boolean>> & { npcMode?: 'merged' | 'independent' };
   autonomy?: Partial<Record<'ownSchedule' | 'userSchedule' | 'videoCall' | 'emojiReaction' | 'forumPost' | 'innerVoice' | 'takeout' | 'keyboardSensing' | 'socialCircle' | 'musicShare' | 'momentsDm' | 'blockPlayer' | 'lockConversation', boolean>>;
@@ -3346,6 +3359,8 @@ export interface CharacterProfile {
   };
   /** 微信聊天输出设置。只保存在本机角色上，不随角色卡分享。 */
   wechatChatSettings?: WeChatChatSettings;
+  /** 聊天进阶控制（温度、流式、演艺模式）；本机角色设置，不随角色卡分享。 */
+  chatAdvanced?: ChatAdvancedSettings;
   /** Include sent stickers in private dialogue as pictures or vision descriptions. */
   stickerVision?: boolean;
   /** 表情包 App 指定的固定表情组；存在时该角色聊天只能用这一组。 */

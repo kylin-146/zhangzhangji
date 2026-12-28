@@ -22,6 +22,7 @@ import { ContextBuilder } from './context';
 import { injectMemoryPalace } from './memoryPalace/pipeline';
 import { palaceRecallInputKey, renderSmartContextGuidance, type PreparedPalaceRecall } from './memoryPalace/smartContext';
 import { BILINGUAL_TAIL_REMINDER, buildChatOutputStylePrompt } from './chatOutputStylePrompt';
+import { buildChatActingInstruction } from './chatAdvancedSettings';
 import { buildMcdMiniAppContextBlock } from './mcdToolBridge';
 import type { McdMiniAppSnapshot } from './mcdToolBridge';
 import { buildLuckinMiniAppContextBlock, buildLuckinChatSystemBlock } from './luckinToolBridge';
@@ -437,6 +438,7 @@ export async function buildChatRequestPayload(input: BuildChatPayloadInput): Pro
         ...(!input.appPrompt ? { translationConfig, htmlMode, thinkingChain, sarEnvelopeActive } : {}),
     });
     systemPrompt += outputStylePrompt;
+    if (!input.appPrompt) systemPrompt += buildChatActingInstruction(char.chatAdvanced?.actingMode);
 
     const messagesWithWorldbookDepth = parts.history;
 

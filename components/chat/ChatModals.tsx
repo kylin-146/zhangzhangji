@@ -7,6 +7,7 @@ import { CharacterProfile, Message, EmojiCategory, DailySchedule, ScheduleSlot, 
 import ScheduleCard from '../schedule/ScheduleCard';
 import EmotionSettingsPanel from './EmotionSettingsPanel';
 import ChatInputSettings from './ChatInputSettings';
+import ChatAdvancedSettingsPanel from './ChatAdvancedSettingsPanel';
 import ChatSettingsSection from './ChatSettingsSection';
 import ChatAiImageStatus from './ChatAiImageStatus';
 import WeChatExperienceSettingsPanel from './WeChatExperienceSettingsPanel';
@@ -417,6 +418,9 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                     </ChatSettingsSection>
                     <ChatSettingsSection title="微信玩法设置" summary="输出设定、场景与玩法、角色自主行为、互动标识与好友权限">
                         <WeChatExperienceSettingsPanel characterId={activeCharacter.id} />
+                    </ChatSettingsSection>
+                    <ChatSettingsSection title="进阶控制" summary="专属温度、角色生图、流式与演艺模式">
+                        <ChatAdvancedSettingsPanel character={activeCharacter} />
                     </ChatSettingsSection>
                     <ChatSettingsSection title="AI 生图" summary="角色主动/被动发图状态">
                         <ChatAiImageStatus roleId={activeCharacter.id} />

@@ -91,3 +91,18 @@ it('角色关闭主动生图时保留文字配图卡，不调用图片接口', a
     expect(post.imageCards).toEqual(cards);
     expect(vi.mocked(fetch)).not.toHaveBeenCalledWith(expect.stringContaining('/images/generations'), expect.anything());
 }, 20000);
+
+it('关闭「朋友圈也生图」时只保留文字配图卡，聊天生图开关不受影响', async () => {
+    await saveRoleAppearance(a.id, { ...defaultRoleAppearance(), autoGenerate: true, momentsAutoGenerate: false });
+    const task = (await prepareFriendFeedEmotionTask(a.id, () => 0))!;
+    expect(await landFriendFeedEmotionAction(a.id, {
+        requestId: task.id,
+        kind: 'post',
+        text: '',
+        imageCards: cards,
+    }, 'emotion')).toBe(true);
+    const post = (await readFriendFeed()).posts[0];
+    expect(post.images).toBeUndefined();
+    expect(post.imageCards).toEqual(cards);
+    expect(vi.mocked(fetch)).not.toHaveBeenCalledWith(expect.stringContaining('/images/generations'), expect.anything());
+}, 20000);

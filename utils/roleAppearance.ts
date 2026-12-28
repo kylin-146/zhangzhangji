@@ -40,6 +40,8 @@ export type RoleAppearance = {
     baselineAssetId?: string;
     baselineVersion: number;
     autoGenerate: boolean;
+    /** 角色发朋友圈时也生成真实配图；关闭后保留文字配图卡，聊天里生图不受影响。 */
+    momentsAutoGenerate?: boolean;
     /**
      * 是否已经在新版（AI 聊天/朋友圈发图接入后）里显式选择过自动生图。
      * 旧数据此前没有消费这个开关，缺标记时升级后默认开启，避免新功能默认关闭；
@@ -71,6 +73,7 @@ export const defaultRoleAppearance = (): RoleAppearance => ({
     style: { mode: 'inherit', strength: BASE_IMAGE_STYLE.strength, positiveExtra: '', negativeExtra: '' },
     baselineVersion: 0,
     autoGenerate: true,
+    momentsAutoGenerate: true,
     autoGenerateExplicit: true,
     dailyLimit: 0,
     updatedAt: Date.now(),
@@ -100,6 +103,7 @@ export function parseRoleAppearance(raw: string | null): RoleAppearance {
             baselineVersion: typeof value?.baselineVersion === 'number' ? value.baselineVersion : 0,
             // 旧版开关尚未接到任何自动生成入口；缺显式标记时升级为开启，再允许用户关闭。
             autoGenerate: value?.autoGenerateExplicit === true ? value?.autoGenerate === true : true,
+            momentsAutoGenerate: value?.momentsAutoGenerate !== false,
             autoGenerateExplicit: true,
             dailyLimit: typeof value?.dailyLimit === 'number' ? value.dailyLimit : 0,
             updatedAt: typeof value?.updatedAt === 'number' ? value.updatedAt : Date.now(),

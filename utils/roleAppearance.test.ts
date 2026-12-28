@@ -12,6 +12,8 @@ describe('角色生图与外貌', () => {
         expect(legacy.autoGenerate).toBe(true);
         const explicit = parseRoleAppearance(JSON.stringify({ autoGenerate: false, autoGenerateExplicit: true, dailyLimit: 0, updatedAt: 1 }));
         expect(explicit.autoGenerate).toBe(false);
+        expect(parseRoleAppearance(null).momentsAutoGenerate).toBe(true);
+        expect(parseRoleAppearance(JSON.stringify({ momentsAutoGenerate: false })).momentsAutoGenerate).toBe(false);
     });
     it('角色自定义画风和视觉锚点一起进入提示词，基础画风始终存在', () => {
         const appearance = defaultRoleAppearance();

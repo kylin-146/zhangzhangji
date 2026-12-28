@@ -2,6 +2,7 @@ import { buildChatRerollPrompt, describeRevisionBubble } from './chatRerollPromp
 import type { APIConfig, Message } from '../types';
 import { CHAT_BUBBLE_FORMAT_RULES, buildChatOutputStylePrompt } from './chatOutputStylePrompt';
 import { buildChatRequestPayload, type BuildChatPayloadInput } from './chatRequestPayload';
+import { applyChatStreamOverride } from './chatAdvancedSettings';
 import { loadCharacterContextRange } from './chatContextRange';
 import { dialogueMaxTokens, resolveDialogueApi } from './characterApi';
 import { extractContent, extractJson, safeFetchJson } from './safeApi';
@@ -69,7 +70,7 @@ export async function previewTurnRevision(settings: Settings, mode: RevisionMode
     if ((char.hideBeforeMessageId ?? 0) > originals[0].id) throw new Error('本轮已归档，请在记忆修补中核对。');
     const targets = originals.filter(row => targetIds?.includes(row.id));
     if (targetIds && (!targets.length || targets.length !== targetIds.length)) throw new Error('所选气泡已不在本轮，请重新选择。');
-    const api = resolveDialogueApi(apiConfig, char);
+    const api = applyChatStreamOverride(resolveDialogueApi(apiConfig, char), char.chatAdvanced);
     if (!api.baseUrl || !api.model) throw new Error('请先配置对话 API 和模型。');
     let messages: Array<{ role: string; content: unknown }>;
     let history: Message[] = [];

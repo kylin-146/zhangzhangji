@@ -2,6 +2,7 @@ import type { APIConfig, ApiPreset, CharacterProfile, DialogueApiConfig } from '
 import { llmApiType } from './llmEndpoint';
 import { normalizeDialogueSlot } from './apiConfigNormalize';
 import { readStoredPresets, resolveEffectiveSlot, resolveGlobalMainApi } from './apiSlots';
+import { applyChatTemperatureOverride } from './chatAdvancedSettings';
 
 export function normalizeDialogueMaxTokens(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : undefined;
@@ -18,7 +19,7 @@ export function dialogueMaxTokens(api: Pick<APIConfig, 'maxTokens'>): number {
  */
 export function resolveDialogueApi(
   globalApi: APIConfig,
-  character?: Pick<CharacterProfile, 'dialogueApi'> | null,
+  character?: (Pick<CharacterProfile, 'dialogueApi'> & Partial<Pick<CharacterProfile, 'chatAdvanced'>>) | null,
   appApi?: DialogueApiConfig | null,
   presets: readonly ApiPreset[] = readStoredPresets(),
 ): APIConfig {
@@ -26,12 +27,12 @@ export function resolveDialogueApi(
   const resolvedApp = resolveEffectiveSlot(appApi, presets);
   const resolvedChar = resolveEffectiveSlot(character?.dialogueApi, presets);
   const source = resolvedApp ?? resolvedChar;
-  if (!source) return resolvedGlobal;
-  return {
+  const resolved = !source ? resolvedGlobal : {
     ...resolvedGlobal,
     ...pickDialogueApi(source),
     apiType: llmApiType(source),
   };
+  return applyChatTemperatureOverride(resolved, character?.chatAdvanced);
 }
 
 /** 提取并归一化对话接口字段（保留 presetId 与 presetFp 引用元数据，避免落盘时洗掉绑定关系）。 */

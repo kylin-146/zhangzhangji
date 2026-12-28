@@ -25,6 +25,7 @@ export {FRIEND_FEED_HISTORY_UPDATED, friendFeedCommentContext, type FriendFeedCo
 import {friendIdentityEvidence,friendIdentityRecall,friendRecognitionPrompt,validateFriendRecognitions,type FriendIdentityEvidence,type FriendUserDisclosure} from './friendFeedRecognition';
 import {resolveFriendActingAccount} from './friendFeedGraph';
 import {generateAiImageForCharacter, readAiImageAvailability} from './aiImage';
+import { readRoleAppearance } from './roleAppearance';
 
 export const FRIEND_FEED_BROWSE_PROBABILITY = 0.2;
 /** A round where only NPCs speak; its request carries no private chat or memories. */
@@ -328,6 +329,7 @@ async function materializeAiImagesForEmotionPost(input: { charId: string; reques
     try {
         const { configured } = await readAiImageAvailability();
         if (!configured) return 0;
+        if ((await readRoleAppearance(input.charId)).momentsAutoGenerate === false) return 0;
         const feed = await readFriendFeed();
         const sourcePost = feed.posts.find(post => post.id === postId && post.authorId === input.charId);
         if (!sourcePost?.imageCards?.length) return 0;
