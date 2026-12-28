@@ -102,6 +102,7 @@ import { createPortal } from 'react-dom';
 import ApiCallLogModal from '../components/settings/ApiCallLogModal';
 import AppLockSettingsSection from '../components/settings/AppLockSettingsSection';
 import CardPoolModelSettingsSection from '../components/settings/CardPoolModelSettingsSection';
+import VideoGenerationSettingsSection from '../components/settings/VideoGenerationSettingsSection';
 import WebCacheControl from '../components/settings/WebCacheControl';
 import McpConnectionConsole from '../components/settings/McpConnectionConsole';
 import { DB } from '../utils/db';
@@ -203,19 +204,19 @@ const SettingsSection: React.FC<{
     const iosNav = React.useContext(IosSettingsNavContext);
     const iosMode = !!iosNav && !floating;
     const guideStep = useFirstUseGuideStep();
-    const [open, setOpen] = useState(() => title === 'API 配置' && guideStep === 0);
+    const [open, setOpen] = useState(() => title === '对话 API' && guideStep === 0);
     const sectionRef = useRef<HTMLElement>(null);
     const [focusRequest, setFocusRequest] = useState(0);
-    useSettingsFocus(title === 'API 配置' ? 'api' : title === '备份与恢复' ? 'backup' : undefined, detail => {
-        onFocusRequest?.(detail); setOpen(true); iosNav?.open(title); setFocusRequest(value => value + 1);
+    useSettingsFocus(title === '对话 API' ? 'api' : title === '备份与恢复' ? 'backup' : undefined, detail => {
+        onFocusRequest?.(detail); setOpen(true); iosNav?.open(title === '对话 API' && detail === 'logs' ? 'API 调用记录' : title); setFocusRequest(value => value + 1);
     });
     const detailSelector = useRef('');
     const focusDetail = (selector: string) => {
         detailSelector.current = selector;
         setOpen(true); iosNav?.open(title); setFocusRequest(value => value + 1);
     };
-    useSettingsFocus(title === 'API 配置' ? 'video' : undefined, provider => { onServiceFocus?.('video', provider); focusDetail('[data-companion-video]'); });
-    useSettingsFocus(title === 'API 配置' ? 'vision' : undefined, () => { onServiceFocus?.('vision'); focusDetail('[data-vision-settings]'); });
+    useSettingsFocus(title === '视频理解 API' ? 'video' : undefined, provider => { onServiceFocus?.('video', provider); focusDetail('[data-companion-video]'); });
+    useSettingsFocus(title === '识图 API' ? 'vision' : undefined, () => { onServiceFocus?.('vision'); focusDetail('[data-vision-settings]'); });
     const focusVoice = (target: 'stt' | 'voice', provider?: string) => {
         onServiceFocus?.(target, provider);
         const platform = provider === 'minimax' || provider === 'fishaudio' || provider === 'elevenlabs';
@@ -237,7 +238,7 @@ const SettingsSection: React.FC<{
         else sectionRef.current?.scrollIntoView({ block: 'start' });
     }, [focusRequest]);
     useEffect(() => {
-        const reveal = () => { if (title === 'API 配置' && guideStep === 0) { setOpen(true); iosNav?.open(title); } };
+        const reveal = () => { if (title === '对话 API' && guideStep === 0) { setOpen(true); iosNav?.open(title); } };
         reveal();
         window.addEventListener('sully:guide-navigate', reveal);
         return () => window.removeEventListener('sully:guide-navigate', reveal);
@@ -649,7 +650,7 @@ const Settings: React.FC = () => {
   const entry = floating?.entry;
   const section = entry && settingsShortcutSection(entry);
   const settingsGuideStep = useFirstUseGuideStep();
-  const [iosDetailTitle, setIosDetailTitle] = useState<string | null>(() => !floating && settingsGuideStep === 0 ? 'API 配置' : null);
+  const [iosDetailTitle, setIosDetailTitle] = useState<string | null>(() => !floating && settingsGuideStep === 0 ? '对话 API' : null);
   const [iosSettingsScrolled, setIosSettingsScrolled] = useState(false);
   const iosSettingsScrollRef = useRef<HTMLDivElement>(null);
   const iosSettingsNav = useMemo(() => ({
@@ -1131,7 +1132,6 @@ const Settings: React.FC = () => {
   const [exportUserScope, setExportUserScope] = useState<'current' | 'all'>('current');
   // 卡片内页签：备份默认打开已在用的那一侧
   const [backupTab, setBackupTab] = useState<'local' | 'cloud'>(() => cloudBackupConfig.enabled ? 'cloud' : 'local');
-  const [apiTab, setApiTab] = useState<'chat' | 'vision' | 'video' | 'decision' | 'logs'>(entry === 'vision' || entry === 'video' ? entry : 'chat');
   const [videoFocus, setVideoFocus] = useState<CompanionVideoProvider>();
   const [voiceFocus, setVoiceFocus] = useState<{ provider?: TtsProvider }>();
   const [voiceTab, setVoiceTab] = useState<'voice' | 'song'>('voice');
@@ -2932,123 +2932,184 @@ const Settings: React.FC = () => {
         </SettingsSection>}
 
 
-        {/* AI 连接设置区域 */}
+        {/* AI 连接设置区域：每个 API 配置单独成为设置列表的一行。 */}
         {(!entry || section === 'api') && <SettingsSection
-            title="API 配置"
-            onServiceFocus={(target, provider) => {
-                setApiTab(target === 'video' ? 'video' : 'vision');
-                if (provider && Object.hasOwn(COMPANION_VIDEO_PROVIDERS, provider)) setVideoFocus(provider as CompanionVideoProvider);
-            }}
+            title="对话 API"
             sectionProps={{ 'data-guide': 'api' }}
             icon={
                 <div className="p-2 bg-emerald-100/50 rounded-xl text-emerald-600">
-                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" />
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" />
                     </svg>
                 </div>
             }
-            onFocusRequest={detail => setApiTab(detail === 'logs' ? 'logs' : 'chat')}
         >
-            <SettingsTabs prefix="settings-api" label="API 类型" selected={apiTab} onSelect={setApiTab}
-                tabs={[{ id: 'chat', label: '对话' }, { id: 'vision', label: '识图' }, { id: 'video', label: '视频理解' }, { id: 'decision', label: '决策模型' }, { id: 'logs', label: 'API 调用记录' }]}>
-            {apiTab === 'chat' ? (
-              <div className="api-connection-compact">
+            <div className="api-connection-compact">
                 <ApiSlotEditor
-                  slotName="主对话"
-                  allowFollow={false}
-                  showCreatePresetHeaderButton
-                  source="设置页"
-                  value={pickDialogueApi(apiConfig)}
-                  onCommit={(next) => {
-                    if (!next) return;
-                    commitApiConfig({
-                      ...next,
-                      presetId: next.presetId,
-                      presetFp: next.presetFp,
-                    });
-                  }}
-                  helperText="选择预设立即生效；修改预设会同时更新所有使用它的位置。"
-                  meta={{ appId: 'settings', appName: '设置' }}
+                    slotName="主对话"
+                    allowFollow={false}
+                    showCreatePresetHeaderButton
+                    source="设置页"
+                    value={pickDialogueApi(apiConfig)}
+                    onCommit={(next) => {
+                        if (!next) return;
+                        commitApiConfig({
+                            ...next,
+                            presetId: next.presetId,
+                            presetFp: next.presetFp,
+                        });
+                    }}
+                    helperText="选择预设立即生效；修改预设会同时更新所有使用它的位置。"
+                    meta={{ appId: 'settings', appName: '设置' }}
                 />
                 <DemoModelRow />
                 <p className="text-xs text-slate-500 leading-relaxed break-words pl-1">
-                  当前使用独立模型的角色为：{characters.filter(c => c.dialogueApi).map(c => c.name).join('、') || '暂无'}
+                    当前使用独立模型的角色为：{characters.filter(c => c.dialogueApi).map(c => c.name).join('、') || '暂无'}
                 </p>
-              </div>
-            ) : apiTab === 'video' ? <div data-companion-video><CompanionVideoSettings key={videoFocus} initialProvider={videoFocus} api={apiConfig}
-              saveVideoApi={config => updateApiConfig(videoProfilePatch(apiConfig, config))}/></div> : apiTab === 'decision' ? <DecisionModelSettings /> : apiTab === 'logs' ? <ApiCallLogModal embedded isOpen onClose={() => setApiTab('chat')} /> : (
-              <div data-vision-settings className="api-connection-compact">
+            </div>
+        </SettingsSection>}
+
+        {(!entry || section === 'api') && <SettingsSection
+            title="识图 API"
+            icon={
+                <div className="p-2 bg-sky-100/60 rounded-xl text-sky-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.46 12S5.8 5.75 12 5.75 21.54 12 21.54 12 18.2 18.25 12 18.25 2.46 12 2.46 12Z" />
+                        <circle cx="12" cy="12" r="3" />
+                    </svg>
+                </div>
+            }
+        >
+            <div data-vision-settings className="api-connection-compact">
                 <div className="rounded-2xl border border-slate-200 bg-white p-3.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <div className="text-xs font-bold text-slate-600">接入独立识图 API
-                        {/* 接入状态放面板里，不进页签名：页签栏一行放不下会把右边的页签挤出屏幕 */}
-                        <span className={`ml-2 text-[10px] font-normal ${isVisionApiReady(apiConfig.visionApi) ? 'text-emerald-600' : 'text-slate-400'}`}>{isVisionApiReady(apiConfig.visionApi) ? '已接入' : '未接入'}</span>
-                      </div>
-                      <p className="text-[10px] text-slate-400 mt-1 leading-relaxed">
-                        适合 DeepSeek 等不能直接看图的主模型。
-                      </p>
+                    <div className="flex items-center justify-between gap-3">
+                        <div>
+                            <div className="text-xs font-bold text-slate-600">接入独立识图 API
+                                <span className={`ml-2 text-[10px] font-normal ${isVisionApiReady(apiConfig.visionApi) ? 'text-emerald-600' : 'text-slate-400'}`}>{isVisionApiReady(apiConfig.visionApi) ? '已接入' : '未接入'}</span>
+                            </div>
+                            <p className="text-[10px] text-slate-400 mt-1 leading-relaxed">
+                                适合 DeepSeek 等不能直接看图的主模型。
+                            </p>
+                        </div>
+                        <Switch aria-label="接入独立识图 API" checked={localVisionEnabled} onChange={() => handleToggleVisionApi()} />
                     </div>
-                    <Switch aria-label="接入独立识图 API" checked={localVisionEnabled} onChange={() => handleToggleVisionApi()} />
-                  </div>
                 </div>
 
                 <p className="text-[10px] text-slate-400 leading-relaxed px-1">
-                  开启后，每张聊天图片只会先交给这里的视觉模型识别一次，并把结果写成
-                  <span className="font-semibold text-slate-600"> [图片：模型看到的内容] </span>
-                  再发给主 API；之后聊天和重 roll 都直接复用，不会重复识图扣费。关闭时完全沿用原来的图片发送逻辑。
+                    开启后，每张聊天图片只会先交给这里的视觉模型识别一次，并把结果写成
+                    <span className="font-semibold text-slate-600"> [图片：模型看到的内容] </span>
+                    再发给主 API；之后聊天和重 roll 都直接复用，不会重复识图扣费。关闭时完全沿用原来的图片发送逻辑。
                 </p>
 
                 <div className={localVisionEnabled ? 'opacity-100' : 'opacity-60'}>
-                  <ApiSlotEditor
-                    slotName="独立识图"
-                    allowFollow={false}
-                    source="设置页"
-                    value={apiConfig.visionApi ? pickDialogueApi(apiConfig.visionApi) : { baseUrl: '', apiKey: '', model: '' }}
-                    onCommit={(next) => {
-                      if (!next) return;
-                      setLocalVisionEnabled(true);
-                      updateApiConfig({
-                        visionApi: {
-                          enabled: true,
-                          apiType: next.apiType,
-                          baseUrl: next.baseUrl,
-                          apiKey: next.apiKey,
-                          model: next.model,
-                          stream: next.stream,
-                          presetId: next.presetId,
-                          presetFp: next.presetFp,
-                        },
-                      });
-                      setVisionStatusMsg('识图 API 已自动保存并接入');
-                      setTimeout(() => setVisionStatusMsg(''), 2200);
-                    }}
-                    customTestRunner={async (slot) => {
-                      const description = await describeImageWithVisionApi(
-                        VISION_API_TEST_IMAGE_DATA_URL,
-                        {
-                          enabled: true,
-                          apiType: slot.apiType,
-                          baseUrl: slot.baseUrl,
-                          apiKey: slot.apiKey,
-                          model: slot.model,
-                          stream: slot.stream,
-                        },
-                        { appId: 'settings', appName: '设置', purpose: '测试连接' },
-                      );
-                      trackEvent('测试识图 API', { result: '成功' });
-                      return `识图成功 — ${description.slice(0, 80)}`;
-                    }}
-                    helperText="测试连接会发送一张内置小图，验证模型确实具备看图能力。"
-                    meta={{ appId: 'settings', appName: '设置' }}
-                  />
+                    <ApiSlotEditor
+                        slotName="独立识图"
+                        allowFollow={false}
+                        source="设置页"
+                        value={apiConfig.visionApi ? pickDialogueApi(apiConfig.visionApi) : { baseUrl: '', apiKey: '', model: '' }}
+                        onCommit={(next) => {
+                            if (!next) return;
+                            setLocalVisionEnabled(true);
+                            updateApiConfig({
+                                visionApi: {
+                                    enabled: true,
+                                    apiType: next.apiType,
+                                    baseUrl: next.baseUrl,
+                                    apiKey: next.apiKey,
+                                    model: next.model,
+                                    stream: next.stream,
+                                    presetId: next.presetId,
+                                    presetFp: next.presetFp,
+                                },
+                            });
+                            setVisionStatusMsg('识图 API 已自动保存并接入');
+                            setTimeout(() => setVisionStatusMsg(''), 2200);
+                        }}
+                        customTestRunner={async (slot) => {
+                            const description = await describeImageWithVisionApi(
+                                VISION_API_TEST_IMAGE_DATA_URL,
+                                {
+                                    enabled: true,
+                                    apiType: slot.apiType,
+                                    baseUrl: slot.baseUrl,
+                                    apiKey: slot.apiKey,
+                                    model: slot.model,
+                                    stream: slot.stream,
+                                },
+                                { appId: 'settings', appName: '设置', purpose: '测试连接' },
+                            );
+                            trackEvent('测试识图 API', { result: '成功' });
+                            return `识图成功 — ${description.slice(0, 80)}`;
+                        }}
+                        helperText="测试连接会发送一张内置小图，验证模型确实具备看图能力。"
+                        meta={{ appId: 'settings', appName: '设置' }}
+                    />
                 </div>
                 {visionStatusMsg && (
-                  <div className="text-[11px] text-center text-primary bg-primary/10 px-3 py-2 rounded-xl">{visionStatusMsg}</div>
+                    <div className="text-[11px] text-center text-primary bg-primary/10 px-3 py-2 rounded-xl">{visionStatusMsg}</div>
                 )}
-              </div>
-            )}
-            </SettingsTabs>
+            </div>
+        </SettingsSection>}
+
+        {(!entry || section === 'api') && <SettingsSection
+            title="视频理解 API"
+            onServiceFocus={(_target, provider) => {
+                if (provider && Object.hasOwn(COMPANION_VIDEO_PROVIDERS, provider)) setVideoFocus(provider as CompanionVideoProvider);
+            }}
+            icon={
+                <div className="p-2 bg-cyan-100/60 rounded-xl text-cyan-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+                        <rect x="3" y="5" width="18" height="14" rx="2" />
+                        <path strokeLinecap="round" strokeLinejoin="round" d="m10 9 5 3-5 3V9Z" />
+                    </svg>
+                </div>
+            }
+        >
+            <div data-companion-video><CompanionVideoSettings key={videoFocus} initialProvider={videoFocus} api={apiConfig}
+                saveVideoApi={config => updateApiConfig(videoProfilePatch(apiConfig, config))}/></div>
+        </SettingsSection>}
+
+        {(!entry || section === 'api') && <SettingsSection
+            title="决策模型"
+            icon={
+                <div className="p-2 bg-amber-100/60 rounded-xl text-amber-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 3a6 6 0 0 0-3.8 10.65c.55.45.8 1.02.8 1.6V17h6v-1.75c0-.58.25-1.15.8-1.6A6 6 0 0 0 12 3Z" />
+                        <path strokeLinecap="round" d="M9.5 20h5" />
+                    </svg>
+                </div>
+            }
+        >
+            <DecisionModelSettings />
+        </SettingsSection>}
+
+        {(!entry || section === 'api') && <SettingsSection
+            title="API 调用记录"
+            icon={
+                <div className="p-2 bg-slate-100 rounded-xl text-slate-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+                        <path strokeLinecap="round" d="M8 6h10M8 12h10M8 18h10" />
+                        <circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" />
+                    </svg>
+                </div>
+            }
+        >
+            <ApiCallLogModal embedded isOpen onClose={() => {}} />
+        </SettingsSection>}
+
+        {(!entry || section === 'api') && <SettingsSection
+            title="视频生成"
+            sectionProps={{ 'data-video-generation-settings': '' }}
+            icon={
+                <div className="p-2 bg-rose-100/60 rounded-xl text-rose-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+                        <rect x="3" y="5" width="13" height="14" rx="2" />
+                        <path strokeLinecap="round" strokeLinejoin="round" d="m16 10 5-3v10l-5-3v-4Z" />
+                    </svg>
+                </div>
+            }
+        >
+            <VideoGenerationSettingsSection />
         </SettingsSection>}
 
         {/* 角色卡池模型：卡面生图/视频共用配置，已从卡池主界面移入系统设置 */}

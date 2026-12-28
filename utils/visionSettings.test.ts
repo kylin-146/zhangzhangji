@@ -4,6 +4,7 @@ import { act, createElement, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import Settings from '../apps/Settings';
 import type { APIConfig } from '../types';
+import { requestSettingsFocus } from './settingsNavigation';
 
 vi.mock('../context/OSContext', () => ({ useOS: () => context }));
 vi.mock('../components/os/Modal', () => ({ default: () => null }));
@@ -14,6 +15,8 @@ vi.mock('../components/settings/PushVapidSettingsModal', () => ({ PushVapidSetti
 vi.mock('../components/settings/ApiCallLogModal', () => ({ default: () => null }));
 vi.mock('./avatarModelBackup', () => ({ getAvatarModelBackupInventory: async () => ({ models: [], totalBytes: 0 }) }));
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
+if (!HTMLElement.prototype.scrollTo) HTMLElement.prototype.scrollTo = () => {};
 
 let context: any;
 let saved: APIConfig;
@@ -36,13 +39,11 @@ function Harness() {
     return createElement(Settings);
 }
 function visionSection() {
-    return Array.from(container.querySelectorAll('section')).find(section => section.querySelector('h2')?.textContent === 'API 配置')!;
+    return container.querySelector<HTMLElement>('[data-vision-settings]')!;
 }
 async function openVision() {
-    // 识图是「API 配置」卡片里的一个页签；卡片可能已被首次引导展开
-    if (!visionSection().querySelector('[role="tab"]')) await act(async () => { visionSection().querySelector('button')!.click(); });
-    const tab = Array.from(visionSection().querySelectorAll<HTMLButtonElement>('[role="tab"]')).find(node => node.textContent?.startsWith('识图'))!;
-    await act(async () => { tab.click(); });
+    // 识图现在是设置列表里单独的一行；用和悬浮球/其他入口相同的聚焦请求进入。
+    await act(async () => { requestSettingsFocus('vision'); });
 }
 afterEach(async () => { await act(async () => { root.render(null); }); vi.restoreAllMocks(); });
 
