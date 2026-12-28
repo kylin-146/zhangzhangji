@@ -11,6 +11,8 @@ import { resolveDialogueApi } from './characterApi';
 import { runLocalProactiveTurn } from './awayMessage';
 import { isCompanionPresent } from './companion/presence';
 import { getAiImageInstructionForRole, readAiImagePolicy } from './aiImage';
+import { appendWeChatFriendRequestMessage, readWeChatRelation } from './wechatRelations';
+import { loadWeChatExperienceGlobal } from './wechatExperienceSettings';
 import {
     buildProactiveMessageInstruction,
     countProactiveMessageStats,
@@ -117,6 +119,22 @@ export async function runLocalProactiveMessages(deps: LocalProactiveMessageDeps)
                 if (!due) continue;
                 // 先记下这次「问过 / 试过」，晚到的失败结果也不会让下一次扫描马上再问一遍。
                 writeLastCheck(char.id, now);
+                const relation = await readWeChatRelation(char.id);
+                if (relation.status === 'blocked') continue;
+                if (relation.status !== 'friend') {
+                    // 陌生人想联系你时先发好友申请；只有开着「角色可以主动来加你」才这样做。
+                    if (relation.status === 'stranger') {
+                        const wechatGlobal = await loadWeChatExperienceGlobal();
+                        if (wechatGlobal.relationship.allowStrangerRequests) {
+                            await appendWeChatFriendRequestMessage(char.id, {
+                                role: 'character',
+                                text: `嗨，我是${char.name}，可以加个好友吗？`,
+                                at: now,
+                            });
+                        }
+                    }
+                    continue;
+                }
                 await generateLocalProactiveMessage(char, deps, recent.at(-1)?.id ?? null, now, {
                     settings: char.proactiveMessage,
                     notice: activity.showActivityTip,

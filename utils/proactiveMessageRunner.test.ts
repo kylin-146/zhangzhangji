@@ -5,11 +5,14 @@ vi.mock('./awayMessage', () => ({ runLocalProactiveTurn: vi.fn() }));
 vi.mock('./db', () => ({ DB: { getRecentMessagesByCharId: vi.fn() } }));
 vi.mock('./companion/presence', () => ({ isCompanionPresent: () => false }));
 vi.mock('./characterApi', () => ({ resolveDialogueApi: () => ({ baseUrl: 'https://api.invalid/v1', apiKey: 'k', model: 'm' }) }));
+vi.mock('./wechatRelations', () => ({ readWeChatRelation: vi.fn(), appendWeChatFriendRequestMessage: vi.fn() }));
+vi.mock('./wechatExperienceSettings', () => ({ loadWeChatExperienceGlobal: vi.fn(async () => ({ relationship: { allowStrangerRequests: true } })) }));
 
 import { runLocalProactiveMessages, previewLocalProactiveMessage, resetLocalProactiveMessagesForTests } from './proactiveMessageRunner';
 import { runLocalProactiveTurn } from './awayMessage';
 import { DB } from './db';
 import { DEFAULT_ROLE_ACTIVITY_SETTINGS, saveRoleActivitySettings } from './roleActivitySettings';
+import { readWeChatRelation, appendWeChatFriendRequestMessage } from './wechatRelations';
 
 const char = (patch: Partial<CharacterProfile> = {}): CharacterProfile => ({
     id: 'c1', name: '小黎', avatar: '', description: '', memories: [], systemPrompt: '',
@@ -29,6 +32,7 @@ beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-28T12:00:00+08:00'));
     vi.clearAllMocks();
+    vi.mocked(readWeChatRelation).mockResolvedValue({ status: 'friend', chatLocked: false, lockedGroupIds: [], requestThread: [], updatedAt: 0 });
     localStorage.clear();
     resetLocalProactiveMessagesForTests();
     vi.mocked(runLocalProactiveTurn).mockResolvedValue(true);
@@ -108,5 +112,13 @@ describe('local proactive message runner', () => {
         await runLocalProactiveMessages(deps([recent]));
         expect(runLocalProactiveTurn).toHaveBeenCalledTimes(1);
         expect(vi.mocked(runLocalProactiveTurn).mock.calls[0][0].id).toBe('recent');
+    });
+
+    it('turns a due stranger into an incoming friend request instead of a chat message', async () => {
+        vi.mocked(DB.getRecentMessagesByCharId).mockResolvedValue([{ id: 1, role: 'assistant', timestamp: Date.now() - 3 * 60 * 60_000 } as any]);
+        vi.mocked(readWeChatRelation).mockResolvedValue({ status: 'stranger', chatLocked: false, lockedGroupIds: [], requestThread: [], updatedAt: 0 });
+        await runLocalProactiveMessages(deps([char()]));
+        expect(runLocalProactiveTurn).not.toHaveBeenCalled();
+        expect(appendWeChatFriendRequestMessage).toHaveBeenCalledWith('c1', expect.objectContaining({ role: 'character', text: expect.stringContaining('小黎') }));
     });
 });

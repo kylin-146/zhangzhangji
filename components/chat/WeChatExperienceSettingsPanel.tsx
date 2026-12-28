@@ -84,9 +84,9 @@ export default function WeChatExperienceSettingsPanel({ characterId }: { charact
         });
         setNotice('已保存到当前角色');
     };
-    const updateGlobal = async (patch: Partial<WeChatExperienceGlobal>) => {
+    const updateGlobal = async (patch: Partial<Omit<WeChatExperienceGlobal, 'relationship'>> & { relationship?: Partial<WeChatExperienceGlobal['relationship']> }) => {
         if (!global) return;
-        const next = { ...global, ...patch };
+        const next = { ...global, ...patch, relationship: { ...global.relationship, ...patch.relationship } };
         try { await saveWeChatExperienceGlobal(next); setGlobal(next); setNotice('全局默认已保存'); }
         catch { setNotice('保存失败，请重试'); }
     };

@@ -9,12 +9,12 @@ export const WECHAT_EXPERIENCE_GLOBAL_KEY = 'wechat_experience_global_v1';
 export const WECHAT_EXPERIENCE_GLOBAL_CHANGED = 'wechat-experience-global-changed';
 export interface WeChatExperienceGlobal {
     version: 1;
-    relationship: { newChatsRequireFriend: boolean };
+    relationship: { newChatsRequireFriend: boolean; allowStrangerRequests: boolean };
     interaction: { hotMessagesPerDay: number; thresholds: { fire: number; bigFire: number; boat: number; ship: number; bond: number } };
 }
 export const DEFAULT_WECHAT_EXPERIENCE_GLOBAL: WeChatExperienceGlobal = {
     version: 1,
-    relationship: { newChatsRequireFriend: false },
+    relationship: { newChatsRequireFriend: false, allowStrangerRequests: true },
     interaction: { hotMessagesPerDay: 20, thresholds: { fire: 1, bigFire: 7, boat: 30, ship: 60, bond: 100 } },
 };
 
@@ -90,7 +90,10 @@ export function parseWeChatExperienceGlobal(raw: string | null | undefined): WeC
         const thresholds = DEFAULT_WECHAT_EXPERIENCE_GLOBAL.interaction.thresholds;
         return {
             version: 1,
-            relationship: { newChatsRequireFriend: value?.relationship?.newChatsRequireFriend === true },
+            relationship: {
+                newChatsRequireFriend: value?.relationship?.newChatsRequireFriend === true,
+                allowStrangerRequests: value?.relationship?.allowStrangerRequests !== false,
+            },
             interaction: {
                 hotMessagesPerDay: safePositive(value?.interaction?.hotMessagesPerDay, 20, 500),
                 thresholds: Object.fromEntries(Object.entries(thresholds).map(([key, fallback]) => [key, safePositive(value?.interaction?.thresholds?.[key], fallback, 3650)])) as typeof thresholds,

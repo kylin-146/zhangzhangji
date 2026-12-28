@@ -25,6 +25,8 @@ describe('微信玩法设置兼容', () => {
     });
     it('损坏的全局配置按安全默认恢复，阈值有界', () => {
         expect(parseWeChatExperienceGlobal('{')).toEqual(parseWeChatExperienceGlobal(null));
+        expect(parseWeChatExperienceGlobal(null).relationship.allowStrangerRequests).toBe(true);
+        expect(parseWeChatExperienceGlobal(JSON.stringify({ relationship: { allowStrangerRequests: false } })).relationship.allowStrangerRequests).toBe(false);
         const value = parseWeChatExperienceGlobal(JSON.stringify({ relationship: { newChatsRequireFriend: true }, interaction: { hotMessagesPerDay: -30, thresholds: { fire: 999999 } } }));
         expect(value.relationship.newChatsRequireFriend).toBe(true);
         expect(value.interaction.hotMessagesPerDay).toBe(1);

@@ -2,12 +2,19 @@ import { DB } from './db';
 
 /** 微信里玩家与单个角色的关系，和查手机里角色↔角色的 PhoneContact 独立。 */
 export type WeChatFriendStatus = 'friend' | 'stranger' | 'pending' | 'blocked';
+export interface WeChatFriendRequestMessage {
+    role: 'user' | 'character';
+    text: string;
+    at: number;
+}
 export interface WeChatRelation {
     status: WeChatFriendStatus;
     /** 角色封锁与玩家的私聊；解除好友关系不会静默解除封锁。 */
     chatLocked: boolean;
     /** 角色封锁的群聊编号；仅限制该角色在该群的对话。 */
     lockedGroupIds: string[];
+    /** 加好友验证期间双方说过的话。成为好友后保留，可继续在申请页回看。 */
+    requestThread: WeChatFriendRequestMessage[];
     updatedAt: number;
 }
 export interface WeChatRelationshipSettings {
@@ -21,7 +28,7 @@ const PREFIX = 'wechat_relation_v1_';
 const MIGRATION_KEY = 'wechat_relations_legacy_migrated_v1';
 const validStatus = (status: unknown): status is WeChatFriendStatus =>
     status === 'friend' || status === 'stranger' || status === 'pending' || status === 'blocked';
-const defaultRelation = (status: WeChatFriendStatus = 'stranger'): WeChatRelation => ({ status, chatLocked: false, lockedGroupIds: [], updatedAt: 0 });
+const defaultRelation = (status: WeChatFriendStatus = 'stranger'): WeChatRelation => ({ status, chatLocked: false, lockedGroupIds: [], requestThread: [], updatedAt: 0 });
 const key = (charId: string) => `${PREFIX}${charId}`;
 const queues = new Map<string, Promise<unknown>>();
 
@@ -34,6 +41,20 @@ export function parseWeChatRelation(raw: string | null | undefined, fallback: We
             chatLocked: value.chatLocked === true,
             lockedGroupIds: Array.isArray(value.lockedGroupIds)
                 ? [...new Set(value.lockedGroupIds.filter((id): id is string => typeof id === 'string' && !!id))] : [],
+            requestThread: Array.isArray(value.requestThread)
+                ? value.requestThread
+                    .filter((entry, index) => index < 200 && entry && typeof entry === 'object'
+                        && (entry as WeChatFriendRequestMessage).role !== undefined
+                        && ((entry as WeChatFriendRequestMessage).role === 'user' || (entry as WeChatFriendRequestMessage).role === 'character')
+                        && typeof (entry as WeChatFriendRequestMessage).text === 'string'
+                        && !!(entry as WeChatFriendRequestMessage).text.trim())
+                    .slice(-40)
+                    .map((entry): WeChatFriendRequestMessage => ({
+                        role: entry.role,
+                        text: entry.text.trim().slice(0, 600),
+                        at: typeof entry.at === 'number' && Number.isFinite(entry.at) ? entry.at : 0,
+                    }))
+                : [],
             updatedAt: typeof value.updatedAt === 'number' && Number.isFinite(value.updatedAt) ? value.updatedAt : 0,
         };
     } catch { return defaultRelation(fallback); }
@@ -59,19 +80,36 @@ export async function readWeChatRelation(charId: string): Promise<WeChatRelation
     return defaultRelation(migration ? 'stranger' : 'friend');
 }
 
-/** 对同一角色串行读改写；写入失败不改 UI 的已持久状态。 */
-export function setWeChatRelation(charId: string, patch: Partial<Pick<WeChatRelation, 'status' | 'chatLocked' | 'lockedGroupIds'>>): Promise<WeChatRelation> {
+function updateWeChatRelation(charId: string, updater: (current: WeChatRelation) => Partial<WeChatRelation>): Promise<WeChatRelation> {
     if (!charId) return Promise.reject(new Error('缺少联系人编号'));
     const previous = queues.get(charId) ?? Promise.resolve();
     const pending = previous.catch(() => {}).then(async () => {
         const current = await readWeChatRelation(charId);
-        const next = parseWeChatRelation(JSON.stringify({ ...current, ...patch, updatedAt: Date.now() }), current.status);
+        const next = parseWeChatRelation(JSON.stringify({ ...current, ...updater(current), updatedAt: Date.now() }), current.status);
         await DB.saveAsset(key(charId), JSON.stringify(next));
         return next;
     });
     queues.set(charId, pending);
     void pending.finally(() => { if (queues.get(charId) === pending) queues.delete(charId); }).catch(() => {});
     return pending;
+}
+
+/** 对同一角色串行读改写；写入失败不改 UI 的已持久状态。 */
+export function setWeChatRelation(charId: string, patch: Partial<Pick<WeChatRelation, 'status' | 'chatLocked' | 'lockedGroupIds'>>): Promise<WeChatRelation> {
+    return updateWeChatRelation(charId, () => patch);
+}
+
+/** 把一条验证消息追加到双方对话里；用户发消息时进入 pending，已拉黑的不改状态。 */
+export function appendWeChatFriendRequestMessage(charId: string, message: WeChatFriendRequestMessage): Promise<WeChatRelation> {
+    return updateWeChatRelation(charId, current => ({
+        status: current.status === 'friend' || current.status === 'blocked' ? current.status : 'pending',
+        requestThread: [...current.requestThread, { ...message, text: message.text.trim().slice(0, 600) }].slice(-40),
+    }));
+}
+
+/** 角色通过了好友申请：成为好友，同时保留验证对话。 */
+export function passWeChatFriendRequest(charId: string): Promise<WeChatRelation> {
+    return updateWeChatRelation(charId, () => ({ status: 'friend' }));
 }
 
 export function requestWeChatFriend(charId: string): Promise<WeChatRelation> { return setWeChatRelation(charId, { status: 'pending' }); }

@@ -4,7 +4,7 @@ import {
 } from '@phosphor-icons/react';
 import { closeFloatingWeChat, collapseFloatingWeChat, minimizeFloatingWeChat, openFloatingWeChat } from '../utils/floatingWeChatWindow';
 import { useOS } from '../context/OSContext';
-import { AppID, type CharacterProfile, type GroupProfile } from '../types';
+import { AppID, type CharacterGroup, type CharacterProfile, type GroupProfile } from '../types';
 import TokenImg from '../components/os/TokenImg';
 import { appShortcutLaunch } from '../utils/appShortcutLaunch';
 import { useLocalBackHandler } from '../hooks/useLocalBackHandler';
@@ -13,6 +13,8 @@ import RoleChatApp from './RoleChatApp';
 import WeChatMoments from './WeChatMoments';
 import WeChatMe from './WeChatMe';
 import WeChatWallet from './WeChatWallet';
+import WeChatNewMessagePage from '../components/wechat/WeChatNewMessagePage';
+import WeChatFriendRequestPage from '../components/wechat/WeChatFriendRequestPage';
 import { useConfirmDialog } from '../hooks/useConfirmDialog';
 import { DB } from '../utils/db';
 import { readAllChatRecordIds } from '../utils/chatRecordManagement';
@@ -24,7 +26,7 @@ import {
 } from '../utils/wechatConversationPrefs';
 import { maybeTriggerRelationshipRoleChats } from '../features/roleChat/auto';
 import { acceptWeChatFriend, blockWeChatFriend, getWeChatChatGate, migrateLegacyWeChatFriends, readWeChatRelation, removeWeChatFriend, requestWeChatFriend, setWeChatRelation, type WeChatRelation } from '../utils/wechatRelations';
-import { loadWeChatExperienceGlobal, resolveWeChatExperienceSettings, type WeChatExperienceGlobal } from '../utils/wechatExperienceSettings';
+import { loadWeChatExperienceGlobal, resolveWeChatExperienceSettings, saveWeChatExperienceGlobal, type WeChatExperienceGlobal } from '../utils/wechatExperienceSettings';
 import { DEFAULT_WECHAT_EXPERIENCE_GLOBAL } from '../utils/wechatExperienceSettings';
 import { getWeChatInteractionStats, loadWeChatInteractionIcons, resolveWeChatInteractionBadges, type WeChatInteractionBadge } from '../utils/wechatInteraction';
 
@@ -174,10 +176,19 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
   const [openConversationKey, setOpenConversationKey] = useState<string | null>(null);
   const [roleChatAutoVersion, setRoleChatAutoVersion] = useState(0);
   const [relations, setRelations] = useState<Record<string, WeChatRelation>>({});
+  const [newMessageOpen, setNewMessageOpen] = useState(false);
+  const [friendRequestId, setFriendRequestId] = useState<string | null>(null);
+  const [characterGroups, setCharacterGroups] = useState<CharacterGroup[]>([]);
   const [interactionBadges, setInteractionBadges] = useState<Record<string, WeChatInteractionBadge[]>>({});
   const [globalExperience, setGlobalExperience] = useState<WeChatExperienceGlobal>(DEFAULT_WECHAT_EXPERIENCE_GLOBAL);
   const proactiveRoleChatRef = useRef(false);
   const { requestConfirm, confirmDialog } = useConfirmDialog({ portal: true });
+
+  useEffect(() => {
+    let active = true;
+    DB.getCharacterGroups().then(groups => { if (active) setCharacterGroups(groups); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     try { localStorage.setItem(TAB_KEY, tab); } catch { /* ignore */ }
@@ -265,6 +276,8 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
   const visibleConversations = useMemo(() => {
     const ordered = [...conversations]
       .filter(item => !isWeChatConversationHidden(item, prefs))
+      // 只有加了好友的角色才出现在微信聊天列表；新建的角色是陌生人不自动进来。
+      .filter(item => item.kind !== 'char' || relations[item.id]?.status === 'friend')
       .filter(item => !normalizedSearch || `${item.name} ${item.preview}`.toLowerCase().includes(normalizedSearch))
       .sort((a, b) => {
         const ak = conversationPrefKey(a), bk = conversationPrefKey(b);
@@ -277,7 +290,7 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
         return b.timestamp - a.timestamp || a.name.localeCompare(b.name, 'zh-CN');
       });
     return ordered;
-  }, [conversations, normalizedSearch, prefs]);
+  }, [conversations, normalizedSearch, prefs, relations]);
 
   const changeTab = (next: Tab) => {
     setPlusMenuOpen(false);
@@ -307,6 +320,15 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
   const openCharacter = async (character: CharacterProfile) => {
     closeSearch();
     try {
+      const relation = relations[character.id] ?? await readWeChatRelation(character.id);
+      // 新角色先走加好友：不再因为好友门禁关着就直接进聊天。成为好友后才出现在会话列表里。
+      if (relation.status !== 'friend') {
+        if (relation.status === 'blocked') { addToast('对方已将你拉黑', 'error'); return; }
+        setFriendRequestId(character.id);
+        setNewMessageOpen(true);
+        setPlusMenuOpen(false);
+        return;
+      }
       const settings = resolveWeChatExperienceSettings(character.wechatExperienceSettings).relationship;
       const gate = await getWeChatChatGate(character.id, {
         ...settings,
@@ -317,10 +339,34 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
         return;
       }
       setActiveCharacterId(character.id);
+      setNewMessageOpen(false);
+      setFriendRequestId(null);
       // 悬浮窗里的微信点开角色聊天时留在窗口内（等比例缩放），不跳去全屏 Chat。
       if (floating) setChatRoute({ kind: 'char', characterId: character.id });
       else openWeChatDestination(AppID.Chat);
     } catch { addToast('联系人状态读取失败，请重试', 'error'); }
+  };
+  const openFriendRequest = (character: CharacterProfile) => {
+    closeSearch();
+    setPlusMenuOpen(false);
+    setNewMessageOpen(true);
+    setFriendRequestId(character.id);
+  };
+  const openFriendChat = (character: CharacterProfile) => {
+    setActiveCharacterId(character.id);
+    setFriendRequestId(null);
+    setNewMessageOpen(false);
+    if (floating) setChatRoute({ kind: 'char', characterId: character.id });
+    else openWeChatDestination(AppID.Chat);
+  };
+  const updateFriendRelation = (characterId: string, relation: WeChatRelation) => {
+    setRelations(current => ({ ...current, [characterId]: relation }));
+  };
+  const updateRelationshipSetting = async (patch: Partial<WeChatExperienceGlobal['relationship']>) => {
+    const next = { ...globalExperience, relationship: { ...globalExperience.relationship, ...patch } };
+    setGlobalExperience(next);
+    try { await saveWeChatExperienceGlobal(next); }
+    catch { addToast('微信关系设置保存失败，请重试', 'error'); }
   };
   const changeRelation = async (character: CharacterProfile, action: 'request' | 'accept' | 'remove' | 'block' | 'unblock' | 'lock' | 'unlock') => {
     try {
@@ -408,18 +454,22 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
 
   // FriendFeed 自己的页面层级（详情、评论、设置）用更高优先级处理；这里只负责微信页签这一级。
   useLocalBackHandler(() => {
+    if (friendRequestId) { setFriendRequestId(null); return true; }
+    if (newMessageOpen) { setNewMessageOpen(false); return true; }
     if (chatRoute) { setChatRoute(null); return true; }
     if (searchOpen) { closeSearch(); return true; }
     if (plusMenuOpen) { setPlusMenuOpen(false); return true; }
     if (tab !== 'chats') { changeTab('chats'); return true; }
     return false;
-  }, 20, !!chatRoute || (!roleChatRoute && (searchOpen || plusMenuOpen || tab !== 'chats')));
+  }, 20, !!friendRequestId || newMessageOpen || !!chatRoute || (!roleChatRoute && (searchOpen || plusMenuOpen || tab !== 'chats')));
 
   const renderChats = () => {
     if (loading) return <div className="py-16 text-center text-sm text-slate-400">正在读取聊天…</div>;
     if (error) return <div className="py-16 text-center text-sm text-rose-500">{error}</div>;
     if (!conversations.length) return <div className="py-16 text-center text-sm text-slate-400">还没有角色或群聊。</div>;
-    if (!visibleConversations.length) return <div className="py-16 text-center text-sm text-slate-400">没有找到相关聊天。</div>;
+    if (!visibleConversations.length) return <div className="px-6 py-16 text-center text-sm leading-relaxed text-slate-400">
+      {normalizedSearch ? '没有找到相关聊天。' : <>还没有好友。点右上角「＋」→「添加朋友」，或到「通讯录」加好友。</>}
+    </div>;
     const pinnedKeys = new Set(prefs.pinned);
     const pinnedItems = visibleConversations.filter(item => pinnedKeys.has(conversationPrefKey(item)));
     const regularItems = visibleConversations.filter(item => !pinnedKeys.has(conversationPrefKey(item)));
@@ -503,7 +553,7 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
             <Avatar value={character.avatar} label={character.name} size="sm" />
             <div className="min-w-0 flex-1"><div className="truncate text-[15px] text-slate-900">{character.name || '未命名角色'}</div><div className="mt-0.5 truncate text-xs text-slate-400">{character.description || '角色私聊'}</div></div>
           </button>
-             {relations[character.id]?.status !== 'friend' && relations[character.id]?.status !== 'blocked' && <button type="button" className="shrink-0 rounded bg-[#07c160] px-2 py-1 text-xs text-white" onClick={() => { void changeRelation(character, relations[character.id]?.status === 'pending' ? 'accept' : 'request'); }}>{relations[character.id]?.status === 'pending' ? '同意' : '加好友'}</button>}
+             {relations[character.id]?.status !== 'friend' && relations[character.id]?.status !== 'blocked' && <button type="button" className="shrink-0 rounded bg-[#07c160] px-2 py-1 text-xs text-white" onClick={() => openFriendRequest(character)}>{relations[character.id]?.status === 'pending' ? '查看申请' : '加好友'}</button>}
              {relations[character.id]?.status === 'blocked' && <button type="button" className="shrink-0 rounded bg-slate-100 px-2 py-1 text-xs text-slate-600" onClick={() => { void changeRelation(character, 'unblock'); }}>解除拉黑</button>}
              {relations[character.id]?.status === 'friend' && <details className="relative shrink-0 text-xs"><summary aria-label={`${character.name}好友管理`} className="cursor-pointer list-none rounded px-2 py-1 text-slate-500">···</summary><div className="absolute right-0 z-20 flex w-28 flex-col rounded-lg bg-white p-1 shadow-lg">
                {resolveWeChatExperienceSettings(character.wechatExperienceSettings).relationship.allowLock && <button type="button" className="rounded px-2 py-2 text-left" onClick={() => { void changeRelation(character, relations[character.id]?.chatLocked ? 'unlock' : 'lock'); }}>{relations[character.id]?.chatLocked ? '解锁聊天' : '锁定聊天'}</button>}
@@ -516,6 +566,34 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
       </section>}
     </div>;
   };
+
+  if (friendRequestId) {
+    const character = characters.find(item => item.id === friendRequestId);
+    if (character) return <WeChatFriendRequestPage
+      key={character.id}
+      character={character}
+      relation={relations[character.id] ?? { status: 'stranger', chatLocked: false, lockedGroupIds: [], requestThread: [], updatedAt: 0 }}
+      userProfile={userProfile}
+      apiConfig={apiConfig}
+      onBack={() => setFriendRequestId(null)}
+      onOpenChat={() => openFriendChat(character)}
+      onRelationChange={relation => updateFriendRelation(character.id, relation)}
+    />;
+  }
+
+  if (newMessageOpen) return <WeChatNewMessagePage
+    characters={characters}
+    characterGroups={characterGroups}
+    relations={relations}
+    allowStrangerRequests={globalExperience.relationship.allowStrangerRequests}
+    newChatsRequireFriend={globalExperience.relationship.newChatsRequireFriend}
+    onBack={() => setNewMessageOpen(false)}
+    onCreateGroup={() => { setNewMessageOpen(false); setPlusMenuOpen(false); openWeChatDestination(AppID.GroupChat); }}
+    onOpenRoleChat={() => { setNewMessageOpen(false); setPlusMenuOpen(false); setRoleChatRoute({ mode: 'picker' }); }}
+    onOpenCharacter={character => { void openCharacter(character); }}
+    onToggleAllowStrangerRequests={next => { void updateRelationshipSetting({ allowStrangerRequests: next }); }}
+    onToggleNewChatsRequireFriend={next => { void updateRelationshipSetting({ newChatsRequireFriend: next }); }}
+  />;
 
   if (roleChatRoute) {
     const initialPair = roleChatRoute.mode === 'pair' ? roleChatRoute.pair : undefined;
@@ -637,13 +715,16 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
       <>
         <button type="button" aria-label="关闭更多菜单" className="absolute inset-0 z-40 bg-transparent" onClick={() => setPlusMenuOpen(false)} />
         <div role="menu" aria-label="微信更多功能" className="absolute right-3 z-50 w-44 overflow-hidden rounded-xl bg-[#4c4c4c] text-white shadow-2xl" style={{ top: 'calc(var(--chrome-top, 0px) + 46px)' }}>
+          <button type="button" role="menuitem" onClick={() => { setPlusMenuOpen(false); setNewMessageOpen(true); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm active:bg-white/10">
+            <ChatCircleDots size={19} weight="fill" /> 新消息
+          </button>
           <button type="button" role="menuitem" onClick={() => { setPlusMenuOpen(false); openWeChatDestination(AppID.GroupChat); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm active:bg-white/10">
             <UsersThree size={19} weight="fill" /> 发起群聊
           </button>
           <button type="button" role="menuitem" onClick={() => { setPlusMenuOpen(false); setRoleChatRoute({ mode: 'picker' }); }} className="flex w-full items-center gap-3 border-t border-white/10 px-4 py-3 text-left text-sm active:bg-white/10">
             <ChatCircleDots size={19} weight="fill" /> 私聊
           </button>
-          <button type="button" role="menuitem" onClick={() => { setPlusMenuOpen(false); openWeChatDestination(AppID.Character); }} className="flex w-full items-center gap-3 border-t border-white/10 px-4 py-3 text-left text-sm active:bg-white/10">
+          <button type="button" role="menuitem" onClick={() => { setPlusMenuOpen(false); setNewMessageOpen(true); }} className="flex w-full items-center gap-3 border-t border-white/10 px-4 py-3 text-left text-sm active:bg-white/10">
             <UserPlus size={19} /> 添加朋友
           </button>
         </div>
