@@ -224,6 +224,49 @@
 .settings-proactive-pick { width: 100%; background: transparent; text-align: left; }
 .settings-proactive-empty { margin-bottom: 0; }
 
+/* 设置 → 角色消息 → 后台活动。 */
+.settings-activity-card {
+  padding: 0 13px; border-radius: 14px; background: rgba(255, 255, 255, .94);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+}
+.settings-activity-row {
+  display: flex; align-items: flex-start; gap: 10px; min-height: 50px;
+  padding: 12px 0; border-top: 1px solid rgba(60, 60, 67, .12);
+}
+.settings-activity-card > .settings-activity-row:first-child { border-top: 0; }
+.settings-activity-row-input { align-items: center; justify-content: space-between; }
+.settings-activity-row-stack { flex-direction: column; align-items: stretch; gap: 8px; }
+.settings-activity-label { color: #000; font-size: 16px; font-weight: 500; line-height: 21px; }
+.settings-activity-hint { margin: 3px 0 0; color: rgba(60, 60, 67, .6); font-size: 12px; line-height: 17px; }
+.settings-activity-value { display: flex; flex: none; align-items: center; gap: 6px; color: rgba(60, 60, 67, .6); font-size: 14px; }
+.settings-activity-card select, .settings-activity-card input[type="number"], .settings-activity-card input[type="time"] {
+  min-height: 34px; padding: 5px 8px; border: 0; border-radius: 8px;
+  background: rgba(118, 118, 128, .12); color: #000; font-size: 15px;
+}
+.settings-activity-card input[type="number"] { width: 86px; text-align: right; }
+.settings-activity-time { display: flex; flex: 1; align-items: center; gap: 6px; color: rgba(60, 60, 67, .72); font-size: 14px; }
+.settings-activity-time input { flex: 1; min-width: 0; }
+.settings-activity-api { max-width: 44%; overflow: hidden; color: rgba(60, 60, 67, .55); font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+.settings-activity-actions { display: flex; gap: 8px; padding: 10px 0 12px; border-top: 1px solid rgba(60, 60, 67, .12); }
+.settings-activity-action {
+  flex: 1; min-height: 38px; border: 0; border-radius: 10px; background: rgba(118, 118, 128, .12);
+  color: #007aff; font-size: 15px; font-weight: 500; touch-action: manipulation;
+}
+.settings-activity-action:disabled { opacity: .5; }
+.settings-activity-notice { margin: 0 0 10px; color: rgba(60, 60, 67, .65); font-size: 12px; line-height: 17px; }
+.settings-activity-history { max-height: 220px; overflow: auto; margin: 0 0 12px; padding-top: 8px; border-top: 1px solid rgba(60, 60, 67, .12); }
+.settings-activity-history-row { padding: 7px 0; border-bottom: 1px solid rgba(60, 60, 67, .08); }
+.settings-activity-history-row:last-child { border-bottom: 0; }
+.settings-activity-history-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #000; font-size: 13px; }
+.settings-activity-history-head time { color: rgba(60, 60, 67, .5); font-size: 11px; }
+.settings-activity-history-row p { margin: 3px 0 0; color: rgba(60, 60, 67, .7); font-size: 12px; line-height: 17px; overflow-wrap: anywhere; }
+.settings-activity-excludes { display: flex; flex-wrap: wrap; gap: 6px; }
+.settings-activity-excludes button {
+  min-height: 32px; padding: 4px 10px; border: 0; border-radius: 999px;
+  background: rgba(118, 118, 128, .12); color: #000; font-size: 13px; white-space: nowrap;
+}
+.settings-activity-excludes button[aria-pressed="true"] { background: #007aff; color: #fff; }
+
 /* 悬浮球二级页：把开关、样式与复位做成 iOS 的设置卡片。 */
 .settings-ios-navigation-settings { gap: 12px; }
 .settings-ios-navigation-toggle, .settings-ios-navigation-style,

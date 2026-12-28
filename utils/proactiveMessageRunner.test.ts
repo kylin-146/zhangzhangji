@@ -6,9 +6,10 @@ vi.mock('./db', () => ({ DB: { getRecentMessagesByCharId: vi.fn() } }));
 vi.mock('./companion/presence', () => ({ isCompanionPresent: () => false }));
 vi.mock('./characterApi', () => ({ resolveDialogueApi: () => ({ baseUrl: 'https://api.invalid/v1', apiKey: 'k', model: 'm' }) }));
 
-import { runLocalProactiveMessages, resetLocalProactiveMessagesForTests } from './proactiveMessageRunner';
+import { runLocalProactiveMessages, previewLocalProactiveMessage, resetLocalProactiveMessagesForTests } from './proactiveMessageRunner';
 import { runLocalProactiveTurn } from './awayMessage';
 import { DB } from './db';
+import { DEFAULT_ROLE_ACTIVITY_SETTINGS, saveRoleActivitySettings } from './roleActivitySettings';
 
 const char = (patch: Partial<CharacterProfile> = {}): CharacterProfile => ({
     id: 'c1', name: '小黎', avatar: '', description: '', memories: [], systemPrompt: '',
@@ -63,5 +64,49 @@ describe('local proactive message runner', () => {
         expect(runLocalProactiveTurn).not.toHaveBeenCalled();
         await runLocalProactiveMessages(deps([char({ proactiveMessage: undefined })]));
         expect(runLocalProactiveTurn).not.toHaveBeenCalled();
+    });
+
+    it('obeys the global activity switch, quiet hours and the activity notice flag', async () => {
+        vi.mocked(DB.getRecentMessagesByCharId).mockResolvedValue([{ id: 1, role: 'assistant', timestamp: Date.now() - 3 * 60 * 60_000 } as any]);
+        saveRoleActivitySettings({ ...DEFAULT_ROLE_ACTIVITY_SETTINGS, enabled: false });
+        await runLocalProactiveMessages(deps([char()]));
+        expect(runLocalProactiveTurn).not.toHaveBeenCalled();
+
+        saveRoleActivitySettings({ ...DEFAULT_ROLE_ACTIVITY_SETTINGS, quietHoursEnabled: true, quietStartMinutes: 11 * 60, quietEndMinutes: 13 * 60 });
+        await runLocalProactiveMessages(deps([char()]));
+        expect(runLocalProactiveTurn).not.toHaveBeenCalled();
+
+        saveRoleActivitySettings({ ...DEFAULT_ROLE_ACTIVITY_SETTINGS, showActivityTip: false });
+        resetLocalProactiveMessagesForTests();
+        await runLocalProactiveMessages(deps([char()]));
+        expect(runLocalProactiveTurn).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(runLocalProactiveTurn).mock.calls[0][1].silentNotice).toBe(true);
+    });
+
+    it('shares the sweep interval globally and previews immediately when requested', async () => {
+        vi.mocked(DB.getRecentMessagesByCharId).mockResolvedValue([{ id: 1, role: 'assistant', timestamp: Date.now() - 3 * 60 * 60_000 } as any]);
+        await runLocalProactiveMessages(deps([char()]));
+        expect(runLocalProactiveTurn).toHaveBeenCalledTimes(1);
+        await runLocalProactiveMessages(deps([char()]));
+        expect(runLocalProactiveTurn).toHaveBeenCalledTimes(1);
+        vi.advanceTimersByTime(60 * 60_000);
+        await runLocalProactiveMessages(deps([char()]));
+        expect(runLocalProactiveTurn).toHaveBeenCalledTimes(2);
+
+        const preview = await previewLocalProactiveMessage('c1', deps([char()]));
+        expect(preview).toBe(true);
+        expect(runLocalProactiveTurn).toHaveBeenCalledTimes(3);
+    });
+
+    it('picks a recently chatted character for the daily random proactive message', async () => {
+        const now = Date.now();
+        vi.mocked(DB.getRecentMessagesByCharId).mockImplementation(async (charId: string) => charId === 'recent'
+            ? [{ id: 5, role: 'assistant', timestamp: now - 60 * 60_000 } as any]
+            : []);
+        saveRoleActivitySettings({ ...DEFAULT_ROLE_ACTIVITY_SETTINGS, randomPickEnabled: true, randomPickPerDay: 1 });
+        const recent = char({ id: 'recent', proactiveMessage: undefined });
+        await runLocalProactiveMessages(deps([recent]));
+        expect(runLocalProactiveTurn).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(runLocalProactiveTurn).mock.calls[0][0].id).toBe('recent');
     });
 });

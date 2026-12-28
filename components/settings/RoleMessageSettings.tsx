@@ -7,6 +7,7 @@ import { loadChatInputPreferences, saveChatInputPreferences } from '../../utils/
 import { proactiveReplyDelayMs } from '../../utils/proactiveReplyPace';
 import { relationLabel } from '../../utils/definedRelationships';
 import ProactiveMessageSettingsSection from './ProactiveMessageSettingsSection';
+import BackgroundActivitySettingsSection from './BackgroundActivitySettingsSection';
 
 /** 设置 → 角色消息：按角色开启主动回复 + 回复速度自动判断 + 输入与发送习惯。 */
 export default function RoleMessageSettings() {
@@ -47,6 +48,8 @@ export default function RoleMessageSettings() {
         </section>
 
         <ProactiveMessageSettingsSection />
+
+        <BackgroundActivitySettingsSection />
 
         <section aria-label="输入与发送">
             <h3 className="settings-ios-subtitle">输入与发送</h3>

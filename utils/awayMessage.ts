@@ -341,6 +341,8 @@ export interface LocalProactiveTurn {
   place: (text: string) => { text: string; at: number }[];
   /** 生成完、落库前再确认一次还要不要发；情况变了返回 false，整轮作废。 */
   stillWanted: () => Promise<boolean>;
+  /** 为 true 时不派发 active-msg-received（未读、提示和系统通知）；消息仍照常落库。 */
+  silentNotice?: boolean;
 }
 
 const laterOf = (a: number | null | undefined, b: number | null | undefined): number | null =>
@@ -532,11 +534,13 @@ export const runLocalProactiveTurn = async (char: CharacterProfile, turn: LocalP
       await ActiveMsgStore.markExpiredNoticesNotified(char.id, pack.noticeIds)
         .catch(error => console.warn('[AwayMessage] 回执销账失败', error));
     }
-    const preview = savedTexts.map(t => t.split('%%BILINGUAL%%')[0]).join(' ').replace(/\s+/g, ' ').trim();
-    // 未读、提示和系统通知沿用主动消息送达那一套。
-    window.dispatchEvent(new CustomEvent('active-msg-received', {
-      detail: { charId: char.id, charName: char.name, body: preview.slice(0, 120) },
-    }));
+    if (!turn.silentNotice) {
+      const preview = savedTexts.map(t => t.split('%%BILINGUAL%%')[0]).join(' ').replace(/\s+/g, ' ').trim();
+      // 未读、提示和系统通知沿用主动消息送达那一套。
+      window.dispatchEvent(new CustomEvent('active-msg-received', {
+        detail: { charId: char.id, charName: char.name, body: preview.slice(0, 120) },
+      }));
+    }
   }
   if (failure) throw failure;
   return savedTexts.length > 0;
