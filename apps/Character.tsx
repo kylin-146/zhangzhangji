@@ -1,4 +1,6 @@
 import CharacterLinkActions from '../components/character/CharacterLinkActions';
+import CharacterNeuralStage from '../components/character/CharacterNeuralStage';
+import '../components/character/characterNeuralDark.css';
 import NpcBatchModal from '../components/character/NpcBatchModal';
 import CharacterApiPanel from '../components/character/CharacterApiPanel';
 import CharacterSettingsSection from '../components/character/CharacterSettingsSection';
@@ -12,7 +14,7 @@ import { loadCharacterContextMessages } from '../utils/chatContextRange';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useOS } from '../context/OSContext';
 import { AppID, CharacterProfile, CharacterExportData, UserImpression, MemoryFragment, type Worldbook } from '../types';
-import { SlidersHorizontal, SpeakerHigh, Books, BookOpen, GearSix, MagnifyingGlass, Plus, User, UsersThree, Sparkle, CaretRight } from '@phosphor-icons/react';
+import { SlidersHorizontal, SpeakerHigh, Books, BookOpen, GearSix, MagnifyingGlass, Plus, User, UsersThree, Sparkle, CaretLeft, CaretRight, SquaresFour, UploadSimple, Trash } from '@phosphor-icons/react';
 import Modal from '../components/os/Modal';
 import Switch from '../components/os/Switch';
 import BackButton from '../components/os/BackButton';
@@ -73,16 +75,6 @@ import {
 // 神经链接是系统界面，强调色一律用主题色 token（底色按主题色相调淡），不写死紫色，用户换主题色时整页跟着变。
 // 无常驻动画 / 无 filter / 无大模糊阴影，既清爽又省电。仅列表页，编辑页不动。
 
-/** 顶栏圆角方钮（squircle）：白底细紫描边 + 线性图标 + 底部小字标签 */
-const ToolButton: React.FC<{ label: string; title?: string; onClick: () => void; children: React.ReactNode }> = ({ label, title, onClick, children }) => (
-    <button onClick={onClick} title={title} className="flex flex-col items-center gap-1.5 active:scale-90 transition-transform">
-        <span className="w-11 h-11 flex items-center justify-center rounded-2xl bg-white border border-primary/25 text-primary shadow-[0_2px_6px_rgba(15,23,42,0.06)]">
-            {children}
-        </span>
-        <span className="text-[11px] text-primary/65 font-medium tracking-wider">{label}</span>
-    </button>
-);
-
 const CharacterCard: React.FC<{
     char: CharacterProfile;
     /** 当前激活（正在聊）的角色走淡紫高亮 */
@@ -91,33 +83,35 @@ const CharacterCard: React.FC<{
     onDelete: (e: React.MouseEvent) => void;
 }> = ({ char, active, onClick, onDelete }) => (
     <div
+        data-character-neural-tile
         data-guide={char.id === 'preset-sully-v2' ? 'sully-card' : undefined}
         onClick={onClick}
-        className={`relative px-4 py-3.5 rounded-3xl border bg-white transition-colors cursor-pointer group shrink-0 shadow-[0_2px_10px_rgba(15,23,42,0.05)] ${
-            active ? 'border-primary/50' : 'border-slate-100 hover:border-primary/30'
+        className={`character-neu-tile group relative shrink-0 cursor-pointer overflow-hidden rounded-[22px] border bg-[#13121a] transition-colors ${
+            active ? 'border-[#e8a0ad] shadow-[0_0_0_2px_rgba(232,160,173,0.12)]' : 'border-white/[0.08]'
         }`}
     >
-        <div className="flex items-center gap-4">
-            <div className="w-14 h-14 shrink-0 rounded-full overflow-hidden border border-primary/20 bg-primary/5">
-                <TokenImg value={char.avatar} className="w-full h-full object-cover" alt={char.name} />
-            </div>
-            <div className="flex-1 min-w-0 pr-6">
-                <h3 className="text-lg font-bold truncate text-slate-800">
+        <div className="relative aspect-[4/5] w-full overflow-hidden bg-gradient-to-b from-[#332b3c] to-[#141019]">
+            <span className="pointer-events-none absolute inset-0 grid place-items-center font-serif text-4xl text-white/10">{char.name.slice(0, 1)}</span>
+            <TokenImg value={char.avatar} className="absolute inset-0 h-full w-full object-cover" alt={char.name} />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/5 to-black/15" />
+            {active && <span className="absolute left-2.5 top-2.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white/90">当前</span>}
+            <button
+                type="button"
+                aria-label={`删除${char.name}`}
+                onClick={onDelete}
+                className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full border border-white/10 bg-black/40 text-white/80 active:bg-black/70"
+            >
+                <Trash size={15} weight="regular" />
+            </button>
+            <div className="absolute inset-x-0 bottom-0 p-3">
+                <h3 className="truncate text-[15px] font-semibold tracking-wide text-white">
                     {char.name}
                 </h3>
-                <p className="text-xs truncate mt-0.5 text-primary/55">
-                    {char.description || '暂无描述'}
+                <p className="mt-0.5 truncate text-[10px] text-white/50">
+                    {char.description || (char.isNpc ? 'NPC' : '已连接')}
                 </p>
             </div>
         </div>
-        <button
-            onClick={onDelete}
-            className="absolute top-1/2 -translate-y-1/2 right-4 w-7 h-7 flex items-center justify-center rounded-full bg-slate-50 border border-slate-100 text-slate-300 hover:text-primary/70 hover:border-primary/30 active:scale-90 transition-colors"
-        >
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-3.5 h-3.5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-            </svg>
-        </button>
     </div>
 );
 
@@ -132,6 +126,13 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
   const roleCharacters = useMemo(() => charactersForListTab(characters, 'characters'), [characters]);
   const npcCharacters = useMemo(() => charactersForListTab(characters, 'npc'), [characters]);
   const listCharacters = listTab === 'npc' ? npcCharacters : roleCharacters;
+  const [neuralLayout, setNeuralLayout] = useState<'stage' | 'grid'>(() => {
+      try { return localStorage.getItem('os_character_neural_layout') === 'grid' ? 'grid' : 'stage'; } catch { return 'stage'; }
+  });
+  const [stageIndex, setStageIndex] = useState(() => Math.max(0, listCharacters.findIndex(c => c.id === activeCharacterId)));
+  useEffect(() => {
+      setStageIndex(previous => listCharacters.length ? Math.min(Math.max(previous, 0), listCharacters.length - 1) : 0);
+  }, [listCharacters.length]);
   const [charPage, setCharPage] = useState(0); // 角色列表分页（每页 6 个，仅未建分组时）
   // 分组展开状态：存"已展开"的分组 id（未记录 = 收起）。跨会话记住，key 见下
   const [expandedGroups, setExpandedGroups] = useState<string[]>(() => {
@@ -393,6 +394,8 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
 
   const switchListTab = (tab: CharacterListTab) => {
       if (tab === listTab && !showSearch) return;
+      const nextCharacters = tab === 'npc' ? npcCharacters : roleCharacters;
+      setStageIndex(Math.max(0, nextCharacters.findIndex(c => c.id === activeCharacterId)));
       setListTab(tab);
       setCharPage(0);
       setShowSearch(false);
@@ -1328,217 +1331,248 @@ ${isInitialGeneration ? `
 
   return (
     <div className={profileCharacterId ? 'w-full relative' : 'h-full w-full bg-slate-50/30 font-light relative'}>
-       {view === 'list' ? (
-           <div className="flex flex-col h-full animate-fade-in relative"
-                style={{ background: 'linear-gradient(180deg, hsl(var(--primary-hue), 30%, 97%) 0%, hsl(var(--primary-hue), 22%, 93%) 100%)' }}>
-               {/* safe-area: pt 用 max(3.5rem, 刘海高度)，保呼吸感同时更高刘海设备不被挡 */}
-               <div className="pl-5 pr-4 pb-4 shrink-0 flex items-start justify-between" style={{ paddingTop: 'max(3.5rem, var(--chrome-top))' }}>
-                   <div className="relative">
-                       <span className="absolute -top-3 -left-2 text-primary/50 text-xs select-none">✦</span>
-                       <span className="absolute -top-1 left-9 text-primary/30 text-[10px] select-none">✦</span>
-                       <h1 className="text-[30px] font-serif font-bold tracking-wide leading-tight text-slate-800">神经链接</h1>
-                       <p className="text-xs text-primary/65 mt-2">已建立 <span className="font-bold text-primary">{characters.length}</span> 条连接</p>
-                   </div>
-                   <div className="flex gap-1.5 pt-1">
-                        <ToolButton label="新建" title="新建角色或 NPC" onClick={openCreateMenu}>
-                            <Plus className="w-5 h-5" weight="regular" />
-                        </ToolButton>
-                        <ToolButton label="人物关系" title="人物关系" onClick={() => openApp(AppID.Relationships)}>
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-5 h-5">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
-                            </svg>
-                        </ToolButton>
-                        <ToolButton label="搜索" title={showSearch ? '关闭搜索' : '搜索角色和 NPC'} onClick={toggleSearch}>
-                            <MagnifyingGlass className="w-5 h-5" weight="regular" />
-                        </ToolButton>
-                        <ToolButton label="设置" title="神经链接设置" onClick={openSettings}>
-                            <GearSix className="w-5 h-5" weight="regular" />
-                        </ToolButton>
-                        <input type="file" ref={cardImportRef} className="hidden" accept=".json,.png,application/json,image/png" onChange={handleImportCard} />
-                   </div>
-               </div>
-               {showSearch && (
-                   <div className="mx-5 mb-3 flex shrink-0 items-center gap-2 rounded-2xl border border-primary/20 bg-white px-3.5 shadow-[0_2px_10px_rgba(15,23,42,0.05)]">
-                       <MagnifyingGlass className="w-4 h-4 shrink-0 text-primary/55" weight="regular" />
-                       <input
-                           ref={searchInputRef}
-                           type="text"
-                           inputMode="search"
-                           enterKeyHint="search"
-                           autoFocus
-                           autoComplete="off"
-                           spellCheck={false}
-                           aria-label="搜索角色和 NPC"
-                           value={searchQuery}
-                           onChange={event => setSearchQuery(event.target.value)}
-                           onKeyDown={event => { if (event.key === 'Escape') closeSearch(); }}
-                           placeholder="搜索角色或 NPC 的名字、备注"
-                           className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-slate-700 outline-none placeholder:text-slate-400"
-                       />
-                       {searchQuery && (
-                           <button type="button" aria-label="清空搜索" onClick={() => { setSearchQuery(''); searchInputRef.current?.focus(); }} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600">
-                               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="h-4 w-4"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-                           </button>
-                       )}
-                       <button type="button" onClick={closeSearch} className="shrink-0 px-1.5 py-2 text-xs font-medium text-primary">取消</button>
-                   </div>
-               )}
-               <div role="tablist" aria-label="神经链接栏目" className="mx-5 mb-3 grid shrink-0 grid-cols-2 gap-1 rounded-2xl border border-primary/10 bg-primary/[0.06] p-1">
-                   {CHARACTER_LIST_TABS.map(tab => {
-                       const active = !searchActive && listTab === tab.id;
-                       const count = tab.id === 'npc' ? npcCharacters.length : roleCharacters.length;
-                       return (
-                           <button key={tab.id} type="button" role="tab" aria-selected={active} onClick={() => switchListTab(tab.id)}
-                               className={`flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold tracking-wide transition-colors ${active ? 'bg-white text-primary shadow-[0_2px_8px_rgba(15,23,42,0.08)]' : 'text-primary/70 hover:text-primary'}`}>
-                               <span>{tab.label}</span>
-                               <span className={`min-w-[22px] rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums ${active ? 'bg-primary/10 text-primary' : 'bg-white/70 text-primary/65'}`}>{count}</span>
-                           </button>
-                       );
-                   })}
-               </div>
-               <div ref={listScrollRef} className="flex-1 overflow-y-auto px-5 pb-20 no-scrollbar flex flex-col gap-3">
-                   {(() => {
-                       if (searchActive) {
-                           const searchTotal = roleSearchResults.length + npcSearchResults.length;
-                           if (searchTotal === 0) {
-                               return (
-                                   <div className="flex flex-col items-center gap-2 py-12 text-center">
-                                       <MagnifyingGlass className="h-8 w-8 text-primary/25" weight="regular" />
-                                       <p className="text-sm text-slate-500">没有找到匹配的角色或 NPC</p>
-                                   </div>
-                               );
-                           }
-                           return (
-                               <>
-                                   <p className="px-1 text-[11px] text-primary/60">找到 <span className="font-bold tabular-nums">{searchTotal}</span> 个结果</p>
-                                   {([
-                                       { key: 'characters', label: '角色', items: roleSearchResults },
-                                       { key: 'npc', label: 'NPC', items: npcSearchResults },
-                                   ] as const).map(section => section.items.length > 0 && (
-                                       <section key={section.key} aria-label={`${section.label}搜索结果`} className="flex flex-col gap-2">
-                                           <h2 className="flex items-center gap-2 px-1 pt-1 text-xs font-bold tracking-wide text-primary/70">
-                                               {section.label}
-                                               <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-primary">{section.items.length}</span>
-                                               <span className="h-px flex-1 bg-primary/10" />
-                                           </h2>
-                                           {section.items.map(char => (
-                                               <CharacterCard
-                                                   key={char.id}
-                                                   char={char}
-                                                   active={char.id === activeCharacterId}
-                                                   onClick={() => { setEditingId(char.id); setView('detail'); }}
-                                                   onDelete={(e) => {
-                                                       e.stopPropagation();
-                                                       void requestDeleteCharacter(char.id);
-                                                   }}
-                                               />
-                                           ))}
-                                       </section>
-                                   ))}
-                               </>
-                           );
-                       }
-                       // 建过分组 → 按组折叠展开（不再分页，分组本身就把列表变短了）；
-                       // 没建过分组 → 维持原来的分页列表，零变化。
-                       // NPC 栏目只展示真正含有 NPC 的分组，避免角色分组的空壳挤进 NPC 列表；没建分组的分页逻辑沿用。
-                       const groupsForList = listTab === 'npc'
-                           ? characterGroups.filter(group => listCharacters.some(character => character.groupId === group.id))
-                           : characterGroups;
-                       if (groupsForList.length > 0) {
-                           const knownGroupIds = new Set(characterGroups.map(g => g.id));
-                           const sections = [
-                               ...sortCharacterGroups(groupsForList).map(g => ({
-                                   id: g.id,
-                                   name: g.name,
-                                   chars: listCharacters.filter(c => c.groupId === g.id),
-                               })),
-                               {
-                                   id: GROUP_FILTER_UNGROUPED,
-                                   name: '未分组',
-                                   // groupId 指向已删分组的角色也归到未分组，不会凭空消失
-                                   chars: listCharacters.filter(c => !c.groupId || !knownGroupIds.has(c.groupId)),
-                               },
-                           ].filter(s => s.id !== GROUP_FILTER_UNGROUPED || s.chars.length > 0);
-                           return (
-                               <>
-                                   {sections.map(section => {
-                                       const expanded = expandedGroups.includes(section.id);
-                                       return (
-                                           <div key={section.id} className="shrink-0">
-                                               {/* 分组条：干净的圆角白卡，左折叠箭头 + 组名 + 数量胶囊，右侧 ">" 指示可展开 */}
-                                               <button onClick={() => toggleGroupExpanded(section.id)}
-                                                   className={`w-full h-14 flex items-center gap-3 px-5 rounded-2xl bg-white border transition-colors active:scale-[0.99] ${expanded ? 'border-primary/30' : 'border-slate-100 hover:border-primary/30'} shadow-[0_2px_10px_rgba(15,23,42,0.05)]`}>
-                                                   <svg viewBox="0 0 12 12" className={`w-3 h-3 text-primary/70 transition-transform ${expanded ? '' : '-rotate-90'}`}>
-                                                       <path d="M2 4l4 5 4-5z" fill="currentColor" />
-                                                   </svg>
-                                                   <span className="text-base font-bold text-slate-700 tracking-wide truncate">{section.name}</span>
-                                                   <span className="min-w-[26px] px-2 py-0.5 rounded-full bg-primary/5 text-[12px] text-primary text-center font-medium tabular-nums">{section.chars.length}</span>
-                                                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className={`w-4 h-4 ml-auto text-slate-300 transition-transform ${expanded ? 'rotate-90' : ''}`}><path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
-                                               </button>
-                                               {expanded && (
-                                                   <div className="flex flex-col gap-3 mt-3">
-                                                       {section.chars.map(char => (
-                                                           <CharacterCard
-                                                               key={char.id}
-                                                               char={char}
-                                                               active={char.id === activeCharacterId}
-                                                               onClick={() => { setEditingId(char.id); setView('detail'); }}
-                                                               onDelete={(e) => {
-                                                                   e.stopPropagation();
-                                                                   void requestDeleteCharacter(char.id);
-                                                               }}
-                                                           />
-                                                       ))}
-                                                       {section.chars.length === 0 && (
-                                                           <div className="text-xs text-primary/50 px-3 pb-1">空分组——在角色「设定」页里指派</div>
-                                                       )}
-                                                   </div>
-                                               )}
-                                           </div>
-                                       );
-                                   })}
-                                   <CharacterLinkActions />
+        {view === 'list' ? (
+            <div className="character-neu-screen flex flex-col h-full animate-fade-in relative" data-character-neural-theme="night">
+                <div className="character-neu-stars pointer-events-none absolute inset-0" aria-hidden="true" />
+                <header className="relative z-10 shrink-0 flex items-center justify-between gap-2 px-4 pb-3" style={{ paddingTop: 'max(2.5rem, var(--chrome-top))' }}>
+                    <button type="button" aria-label="返回桌面" onClick={closeApp} className="character-neu-back grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-[#ef9aab] active:bg-white/[0.1]">
+                        <CaretLeft size={22} weight="bold" />
+                    </button>
+                    <div className="pointer-events-none flex min-w-0 items-center justify-center gap-2">
+                        <span className="character-neu-spark text-[12px]">✦</span>
+                        <h1 className="truncate font-serif text-[22px] font-semibold tracking-[0.12em] text-[#f4e8ed]">神经链接</h1>
+                        <span className="character-neu-spark text-[12px]">✦</span>
+                    </div>
+                    <button type="button" aria-label="打开人物关系" onClick={() => openApp(AppID.Relationships)} className="character-neu-relation h-9 shrink-0 rounded-full border border-[#e7a0ab]/35 bg-[#e7a0ab]/[0.07] px-3.5 text-[12px] font-medium text-[#f0b4bf] active:bg-[#e7a0ab]/[0.15]">人物关系</button>
+                </header>
+                <div role="tablist" aria-label="神经链接栏目" className="character-neu-tabs relative z-10 mx-4 grid shrink-0 grid-cols-2 gap-1 rounded-[22px] border border-white/[0.06] bg-[#15141c]/90 p-1.5">
+                    {CHARACTER_LIST_TABS.map(tab => {
+                        const active = !searchActive && listTab === tab.id;
+                        const count = tab.id === 'npc' ? npcCharacters.length : roleCharacters.length;
+                        return (
+                            <button key={tab.id} type="button" role="tab" aria-selected={active} onClick={() => switchListTab(tab.id)}
+                                className={`flex min-h-11 items-center justify-center gap-2 rounded-[17px] text-[14px] transition-colors ${active ? 'bg-[#f3edf1] font-semibold text-[#17131b] shadow-[0_4px_18px_rgba(0,0,0,0.25)]' : 'font-medium text-[#8d8595] active:bg-white/[0.04]'}`}>
+                                <span>{tab.label}</span>
+                                <span className={`text-[11px] tabular-nums ${active ? 'text-[#5c5260]' : 'text-[#716a79]'}`}>{count}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+                {showSearch && (
+                    <div className="character-neu-search relative z-10 mx-4 mt-3 flex shrink-0 items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.05] px-3.5">
+                        <MagnifyingGlass className="h-4 w-4 shrink-0 text-[#cfa6b0]" weight="regular" />
+                        <input
+                            ref={searchInputRef}
+                            type="text"
+                            inputMode="search"
+                            enterKeyHint="search"
+                            autoFocus
+                            autoComplete="off"
+                            spellCheck={false}
+                            aria-label="搜索角色和 NPC"
+                            value={searchQuery}
+                            onChange={event => setSearchQuery(event.target.value)}
+                            onKeyDown={event => { if (event.key === 'Escape') closeSearch(); }}
+                            placeholder="搜索角色或 NPC 的名字、备注"
+                            className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-[#f2e8ed] outline-none placeholder:text-[#827a89]"
+                        />
+                        {searchQuery && (
+                            <button type="button" aria-label="清空搜索" onClick={() => { setSearchQuery(''); searchInputRef.current?.focus(); }} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[#9e94a4] active:bg-white/10">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="h-4 w-4"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+                            </button>
+                        )}
+                        <button type="button" onClick={closeSearch} className="shrink-0 px-1 py-2 text-xs font-medium text-[#e4a2b0]">取消</button>
+                    </div>
+                )}
+                <div className="relative z-10 flex shrink-0 items-center justify-between gap-3 px-5 pb-1 pt-4">
+                    <p className="min-w-0 truncate text-[12px] tracking-wide text-[#aaa1b0]">
+                        {searchActive ? <>找到 <span className="font-semibold tabular-nums text-[#f1e9ee]">{roleSearchResults.length + npcSearchResults.length}</span> 个结果</> : <>目前有 <span className="font-semibold tabular-nums text-[#f1e9ee]">{listCharacters.length}</span> 位{listTab === 'npc' ? ' NPC' : '角色'}</>}
+                    </p>
+                    <div className="flex shrink-0 items-center gap-2">
+                        <button type="button" aria-label="搜索角色和 NPC" title={showSearch ? '关闭搜索' : '搜索角色和 NPC'} onClick={toggleSearch} className="character-neu-icon grid h-9 w-9 place-items-center rounded-[13px] border border-white/[0.08] bg-white/[0.045] text-[#d9cbd3] active:bg-white/[0.1]">
+                            <MagnifyingGlass className="h-[18px] w-[18px]" weight="regular" />
+                        </button>
+                        <button type="button" aria-label={neuralLayout === 'grid' ? '切换到角色轮播' : '切换到网格视图'} aria-pressed={neuralLayout === 'grid'} title={neuralLayout === 'grid' ? '切换角色轮播' : '切换网格视图'} onClick={() => { const next = neuralLayout === 'grid' ? 'stage' : 'grid'; setNeuralLayout(next); try { localStorage.setItem('os_character_neural_layout', next); } catch {} }} className={`character-neu-icon grid h-9 w-9 place-items-center rounded-[13px] border active:bg-white/[0.1] ${neuralLayout === 'grid' ? 'border-[#efb3bf]/40 bg-[#efb3bf]/10 text-[#f2c0c9]' : 'border-white/[0.08] bg-white/[0.045] text-[#d9cbd3]'}`}>
+                            <SquaresFour className="h-[18px] w-[18px]" weight={neuralLayout === 'grid' ? 'fill' : 'regular'} />
+                        </button>
+                        <button type="button" aria-label="神经链接设置" title="神经链接设置" onClick={openSettings} className="character-neu-icon grid h-9 w-9 place-items-center rounded-[13px] border border-white/[0.08] bg-white/[0.045] text-[#d9cbd3] active:bg-white/[0.1]">
+                            <GearSix className="h-[19px] w-[19px]" weight="regular" />
+                        </button>
+                    </div>
+                </div>
+                <div ref={listScrollRef} className="character-neu-scroll relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3 no-scrollbar">
+                    {(() => {
+                        if (searchActive) {
+                            const searchTotal = roleSearchResults.length + npcSearchResults.length;
+                            if (searchTotal === 0) {
+                                return (
+                                    <div className="flex flex-col items-center gap-2 py-16 text-center">
+                                        <MagnifyingGlass className="h-8 w-8 text-[#efb1bd]/30" weight="regular" />
+                                        <p className="text-sm text-[#aea5b4]">没有找到匹配的角色或 NPC</p>
+                                    </div>
+                                );
+                            }
+                            return (
+                                <>
+                                    {([
+                                        { key: 'characters', label: '角色', items: roleSearchResults },
+                                        { key: 'npc', label: 'NPC', items: npcSearchResults },
+                                    ] as const).map(section => section.items.length > 0 && (
+                                        <section key={section.key} aria-label={`${section.label}搜索结果`} className="mt-3 first:mt-1">
+                                            <h2 className="flex items-center gap-2 px-1 pb-2 text-xs font-medium tracking-wide text-[#c4b9c8]">
+                                                {section.label}
+                                                <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[10px] font-normal tabular-nums text-[#d5cbd6]">{section.items.length}</span>
+                                                <span className="h-px flex-1 bg-white/[0.06]" />
+                                            </h2>
+                                            <div className="grid grid-cols-2 gap-3">
+                                                {section.items.map(char => (
+                                                    <CharacterCard
+                                                        key={char.id}
+                                                        char={char}
+                                                        active={char.id === activeCharacterId}
+                                                        onClick={() => { setEditingId(char.id); setView('detail'); }}
+                                                        onDelete={(e) => {
+                                                            e.stopPropagation();
+                                                            void requestDeleteCharacter(char.id);
+                                                        }}
+                                                    />
+                                                ))}
+                                            </div>
+                                        </section>
+                                    ))}
                                 </>
                             );
-                       }
-                       const PAGE_SIZE = 6;
-                       const totalPages = Math.max(1, Math.ceil(listCharacters.length / PAGE_SIZE));
-                       const page = Math.min(charPage, totalPages - 1);
-                       const pageChars = listCharacters.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
-                       return (
-                           <>
-                               {pageChars.map(char => (
-                                   <CharacterCard
-                                       key={char.id}
-                                       char={char}
-                                       active={char.id === activeCharacterId}
-                                       onClick={() => { setEditingId(char.id); setView('detail'); }}
-                                       onDelete={(e) => {
-                                           e.stopPropagation();
-                                           void requestDeleteCharacter(char.id);
-                                       }}
-                                   />
-                               ))}
-                               <CharacterLinkActions />
-                               {totalPages > 1 && (
-                                   <div className="flex items-center justify-center gap-3 pt-2 shrink-0">
-                                       <button onClick={() => setCharPage(Math.max(0, page - 1))} disabled={page === 0}
-                                           className="w-9 h-9 rounded-full bg-white/70 border border-primary/20 shadow-sm flex items-center justify-center text-primary/70 disabled:opacity-30 active:scale-90 transition-all">
-                                           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg>
-                                       </button>
-                                       <span className="text-sm text-primary font-medium tabular-nums min-w-[40px] text-center">{page + 1}/{totalPages}</span>
-                                       <button onClick={() => setCharPage(Math.min(totalPages - 1, page + 1))} disabled={page >= totalPages - 1}
-                                           className="w-9 h-9 rounded-full bg-white/70 border border-primary/20 shadow-sm flex items-center justify-center text-primary/70 disabled:opacity-30 active:scale-90 transition-all">
-                                           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
-                                       </button>
-                                   </div>
-                               )}
-                           </>
-                       );
-                   })()}
-               </div>
-           </div>
-       ) : formData && (
+                        }
+                        if (neuralLayout === 'stage') {
+                            if (!listCharacters.length) {
+                                return (
+                                    <div className="flex flex-col items-center px-6 pb-8 pt-20 text-center">
+                                        <div className="character-neu-empty grid h-20 w-20 place-items-center rounded-full border border-[#edb0bd]/20 bg-[#edb0bd]/[0.06] text-3xl text-[#e8a5b2]">✦</div>
+                                        <p className="mt-4 text-sm text-[#d9cfd8]">{listTab === 'npc' ? '还没有 NPC' : '还没有角色'}</p>
+                                        <p className="mt-1 text-xs leading-relaxed text-[#8d8595]">点下方「创建角色」，开始第一段连接。</p>
+                                    </div>
+                                );
+                            }
+                            return <CharacterNeuralStage
+                                characters={listCharacters}
+                                index={stageIndex}
+                                activeCharacterId={activeCharacterId}
+                                onIndexChange={setStageIndex}
+                                onOpen={char => { setEditingId(char.id); setView('detail'); }}
+                                onDelete={(char, event) => { event.stopPropagation(); void requestDeleteCharacter(char.id); }}
+                            />;
+                        }
+                        if (!listCharacters.length) {
+                            return (
+                                <div className="flex flex-col items-center px-6 pb-8 pt-20 text-center">
+                                    <div className="character-neu-empty grid h-20 w-20 place-items-center rounded-full border border-[#edb0bd]/20 bg-[#edb0bd]/[0.06] text-3xl text-[#e8a5b2]">✦</div>
+                                    <p className="mt-4 text-sm text-[#d9cfd8]">{listTab === 'npc' ? '还没有 NPC' : '还没有角色'}</p>
+                                </div>
+                            );
+                        }
+                        const groupsForList = listTab === 'npc'
+                            ? characterGroups.filter(group => listCharacters.some(character => character.groupId === group.id))
+                            : characterGroups;
+                        if (groupsForList.length > 0) {
+                            const knownGroupIds = new Set(characterGroups.map(g => g.id));
+                            const sections = [
+                                ...sortCharacterGroups(groupsForList).map(g => ({
+                                    id: g.id,
+                                    name: g.name,
+                                    chars: listCharacters.filter(c => c.groupId === g.id),
+                                })),
+                                {
+                                    id: GROUP_FILTER_UNGROUPED,
+                                    name: '未分组',
+                                    chars: listCharacters.filter(c => !c.groupId || !knownGroupIds.has(c.groupId)),
+                                },
+                            ].filter(s => s.id !== GROUP_FILTER_UNGROUPED || s.chars.length > 0);
+                            return (
+                                <div className="mt-1 space-y-3">
+                                    {sections.map(section => {
+                                        const expanded = expandedGroups.includes(section.id);
+                                        return (
+                                            <div key={section.id}>
+                                                <button onClick={() => toggleGroupExpanded(section.id)} className={`flex h-12 w-full items-center gap-3 rounded-2xl border px-4 text-left transition-colors active:bg-white/[0.08] ${expanded ? 'border-[#efb3bf]/25 bg-white/[0.065]' : 'border-white/[0.06] bg-white/[0.035]'}`}>
+                                                    <CaretRight className={`h-3.5 w-3.5 shrink-0 text-[#e4aab6] transition-transform ${expanded ? 'rotate-90' : ''}`} weight="bold" />
+                                                    <span className="truncate text-sm font-medium tracking-wide text-[#e9dfe8]">{section.name}</span>
+                                                    <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-[11px] tabular-nums text-[#c9bdcf]">{section.chars.length}</span>
+                                                </button>
+                                                {expanded && (section.chars.length > 0 ? (
+                                                    <div className="mt-2.5 grid grid-cols-2 gap-3">
+                                                        {section.chars.map(char => (
+                                                            <CharacterCard
+                                                                key={char.id}
+                                                                char={char}
+                                                                active={char.id === activeCharacterId}
+                                                                onClick={() => { setEditingId(char.id); setView('detail'); }}
+                                                                onDelete={(e) => {
+                                                                    e.stopPropagation();
+                                                                    void requestDeleteCharacter(char.id);
+                                                                }}
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <div className="px-3 pb-1 pt-2 text-[11px] text-[#8b8292]">空分组——在角色「设定」页里指派</div>
+                                                ))}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            );
+                        }
+                        const PAGE_SIZE = 6;
+                        const totalPages = Math.max(1, Math.ceil(listCharacters.length / PAGE_SIZE));
+                        const page = Math.min(charPage, totalPages - 1);
+                        const pageChars = listCharacters.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
+                        return (
+                            <>
+                                <div className="mt-1 grid grid-cols-2 gap-3">
+                                    {pageChars.map(char => (
+                                        <CharacterCard
+                                            key={char.id}
+                                            char={char}
+                                            active={char.id === activeCharacterId}
+                                            onClick={() => { setEditingId(char.id); setView('detail'); }}
+                                            onDelete={(e) => {
+                                                e.stopPropagation();
+                                                void requestDeleteCharacter(char.id);
+                                            }}
+                                        />
+                                    ))}
+                                </div>
+                                {totalPages > 1 && (
+                                    <div className="flex items-center justify-center gap-3 pt-3">
+                                        <button onClick={() => setCharPage(Math.max(0, page - 1))} disabled={page === 0}
+                                            aria-label="上一页角色"
+                                            className="grid h-9 w-9 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-[#cbbcc7] disabled:opacity-30 active:bg-white/[0.1]">
+                                            <CaretLeft size={17} weight="bold" />
+                                        </button>
+                                        <span className="min-w-[40px] text-center text-[12px] tabular-nums text-[#b8aebc]">{page + 1}/{totalPages}</span>
+                                        <button onClick={() => setCharPage(Math.min(totalPages - 1, page + 1))} disabled={page >= totalPages - 1}
+                                            aria-label="下一页角色"
+                                            className="grid h-9 w-9 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-[#cbbcc7] disabled:opacity-30 active:bg-white/[0.1]">
+                                            <CaretRight size={17} weight="bold" />
+                                        </button>
+                                    </div>
+                                )}
+                            </>
+                        );
+                    })()}
+                </div>
+                <div className="character-neu-footer relative z-10 shrink-0 px-5 pb-[calc(12px+env(safe-area-inset-bottom))] pt-2">
+                    <button type="button" onClick={openCreateMenu} className="character-neu-primary flex h-[52px] w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold tracking-wide active:scale-[0.99]">
+                        <Plus size={21} weight="bold" /> 创建角色
+                    </button>
+                    <button type="button" onClick={() => cardImportRef.current?.click()} className="character-neu-import mt-2.5 flex h-[48px] w-full items-center justify-center gap-2 rounded-full text-[14px] active:bg-white/[0.06]">
+                        <UploadSimple size={19} weight="regular" /> 导入角色
+                    </button>
+                    <input type="file" ref={cardImportRef} className="hidden" accept=".json,.png,application/json,image/png" onChange={handleImportCard} />
+                    <div className="character-neu-load-more flex justify-center pt-1"><CharacterLinkActions /></div>
+                </div>
+            </div>
+               ) : formData && (
            <div className={profileCharacterId ? 'relative' : 'flex flex-col h-full animate-fade-in bg-slate-50/50 relative'}>
                {/* safe-area: OUTER 保留渐变背景 + 模糊 + sticky，安全区和 蟑蟑机 状态栏由 paddingTop 让位；
                    INNER 不再用 h-32 沉底——那是老的「做高栏 + 内容沉底」状态栏预留写法，会和 chrome-top 叠加出一大块空白。

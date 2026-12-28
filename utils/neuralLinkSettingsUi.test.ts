@@ -5,9 +5,13 @@ import { describe, expect, it } from 'vitest';
 const source = readFileSync(path.resolve(__dirname, '../apps/Character.tsx'), 'utf8');
 
 describe('神经链接设置与搜索入口', () => {
-    it('顶栏最左是新建，另有人物关系、搜索、设置', () => {
-        const labels = Array.from(source.matchAll(/<ToolButton label="([^"]+)"/g), match => match[1]);
-        expect(labels).toEqual(['新建', '人物关系', '搜索', '设置']);
+    it('夜间星图顶栏有返回、标题、人物关系；工具行有搜索、网格切换、设置', () => {
+        expect(source).toContain('aria-label="返回桌面"');
+        expect(source).toContain('aria-label="打开人物关系"');
+        expect(source).toContain('aria-label="搜索角色和 NPC"');
+        expect(source).toContain('aria-label={neuralLayout === \'grid\' ? \'切换到角色轮播\' : \'切换到网格视图\'}');
+        expect(source).toContain('aria-label="神经链接设置"');
+        expect(source).toContain('character-neu-primary');
     });
 
     it('新建菜单集中提供创建角色、创建 NPC、批量创建 NPC，列表底部不再有新建入口', () => {

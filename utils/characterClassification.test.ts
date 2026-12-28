@@ -25,12 +25,14 @@ describe('神经链接 角色 / NPC 归类', () => {
         expect(characters.map(c => c.id)).toEqual(['sully', 'npc-a', 'legacy-npc', 'npc-b']);
     });
 
-    it('主界面默认显示角色栏目，顶部并排两个栏目，列表按当前栏目筛选', () => {
+    it('主界面默认显示角色栏目，顶部并排两个栏目，列表按当前栏目筛选，并有轮播与网格两种排布', () => {
         expect(CHARACTER_LIST_TABS.map(tab => tab.label)).toEqual(['角色', 'NPC']);
         const source = read('../apps/Character.tsx');
         expect(source).toContain("useState<CharacterListTab>('characters')");
         expect(source).toContain('role="tablist" aria-label="神经链接栏目"');
-        expect(source).toContain('className="mx-5 mb-3 grid shrink-0 grid-cols-2 gap-1');
+        expect(source).toContain('character-neu-tabs');
+        expect(source).toContain('<CharacterNeuralStage');
+        expect(source).toContain('const [neuralLayout, setNeuralLayout]');
         expect(source).toContain('const listCharacters = listTab === \'npc\' ? npcCharacters : roleCharacters;');
         expect(source).toContain('const pageChars = listCharacters.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);');
         expect(source).toContain('<CharacterLinkActions />');

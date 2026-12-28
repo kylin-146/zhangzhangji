@@ -16,7 +16,9 @@ describe('人物关系入口归入神经链接', () => {
 
     it('神经链接列表页右上角提供人物关系入口，并由 PhoneShell 继续渲染', () => {
         const character = read('../apps/Character.tsx');
-        expect(character).toContain('<ToolButton label="人物关系" title="人物关系" onClick={() => openApp(AppID.Relationships)}>');
+        expect(character).toContain('onClick={() => openApp(AppID.Relationships)}');
+        expect(character).toContain('aria-label="打开人物关系"');
+        expect(character).toContain('character-neu-relation');
         const shell = read('../components/PhoneShell.tsx');
         expect(shell).toContain("const RelationshipsApp = lazyApp(() => import('../apps/RelationshipsApp'))");
         expect(shell).toContain('case AppID.Relationships: return <RelationshipsApp />');
