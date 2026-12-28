@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { classifyEdgeGesture, edgeCornerWidth, edgeGestureZone } from './edgeGesture';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 
@@ -14,12 +15,32 @@ describe('全局控制中心与消息通知', () => {
     it('挂载在 PhoneShell 顶层，从左右顶栏分区下拉并支持回弹', () => {
         expect(phoneShell).toContain("import SystemEdgePanels from './os/SystemEdgePanels'");
         expect(phoneShell).toContain('<SystemEdgePanels />');
-        expect(edges).toContain("event.clientX < window.innerWidth / 2 ? 'notifications' : 'control'");
-        expect(edges).toContain('event.clientY < 0 || event.clientY > topEdgeBand()');
+        expect(edges).toContain('Capacitor.isNativePlatform()');
+        expect(edges).toContain('classifyEdgeGesture({');
+        expect(edges).toContain("target?.closest('button,a[href],input,textarea,select");
+        expect(edges).toContain('if (!nextKind) return;');
         expect(edges).toContain("window.addEventListener('pointermove', onPointerMove");
         expect(edges).toContain('const shouldOpen = !cancelled && (distance >= threshold');
         expect(edges).toContain("setOpen(false);");
         expect(css).toContain('backdrop-filter: blur(38px)');
+    });
+
+    it('浏览器里整条顶栏左右分区都能下拉', () => {
+        expect(edgeGestureZone(32, false)).toEqual({ minY: 0, maxY: 38 });
+        expect(classifyEdgeGesture({ clientX: 60, clientY: 12, viewportWidth: 390, statusBottom: 32, native: false })).toBe('notifications');
+        expect(classifyEdgeGesture({ clientX: 340, clientY: 12, viewportWidth: 390, statusBottom: 32, native: false })).toBe('control');
+    });
+
+    it('原生安装包避开系统占用的物理顶边，只认自家状态栏下方的左右角', () => {
+        // Android 的顶边下拉被 SystemUI 先消费。原生包从状态栏下方 10px 起，留 88px 高的角落命中区。
+        expect(edgeGestureZone(32, true)).toEqual({ minY: 46, maxY: 134 });
+        expect(edgeGestureZone(0, true)).toEqual({ minY: 46, maxY: 134 });
+        expect(classifyEdgeGesture({ clientX: 40, clientY: 12, viewportWidth: 390, statusBottom: 32, native: true })).toBeNull();
+        expect(classifyEdgeGesture({ clientX: 60, clientY: 60, viewportWidth: 390, statusBottom: 32, native: true })).toBe('notifications');
+        expect(classifyEdgeGesture({ clientX: 190, clientY: 60, viewportWidth: 390, statusBottom: 32, native: true })).toBeNull();
+        expect(classifyEdgeGesture({ clientX: 340, clientY: 60, viewportWidth: 390, statusBottom: 32, native: true })).toBe('control');
+        expect(classifyEdgeGesture({ clientX: 340, clientY: 150, viewportWidth: 390, statusBottom: 32, native: true })).toBeNull();
+        expect(edgeCornerWidth(390)).toBeCloseTo(105.3);
     });
 
     it('控制中心有连接组、音乐/亮度音量、功能开关与自定义编辑', () => {
