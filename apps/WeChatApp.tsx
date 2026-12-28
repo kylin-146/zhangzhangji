@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'rea
 import {
     AddressBook, CaretDown, CaretLeft, ChatCircleDots, Compass, MagnifyingGlass, PictureInPicture, Plus, Star, UserCircle, UserPlus, UsersThree, X,
 } from '@phosphor-icons/react';
-import { closeFloatingWeChat, collapseFloatingWeChat, minimizeFloatingWeChat, openFloatingWeChat } from '../utils/floatingWeChatWindow';
+import { closeFloatingWeChat, collapseFloatingWeChat, consumeFloatingWeChatChatRequest, minimizeFloatingWeChat, openFloatingWeChat, peekFloatingWeChatChatRequest } from '../utils/floatingWeChatWindow';
 import { useOS } from '../context/OSContext';
 import { AppID, type CharacterGroup, type CharacterProfile, type GroupProfile } from '../types';
 import TokenImg from '../components/os/TokenImg';
@@ -167,7 +167,11 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
   const [searchOpen, setSearchOpen] = useState(false);
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
   const [roleChatRoute, setRoleChatRoute] = useState<{ mode: 'picker' } | { mode: 'pair'; pair: RoleChatPair } | null>(null);
-  const [chatRoute, setChatRoute] = useState<{ kind: 'char'; characterId: string } | null>(null);
+  const [chatRoute, setChatRoute] = useState<{ kind: 'char'; characterId: string } | null>(() => {
+    if (!floating) return null;
+    const characterId = peekFloatingWeChatChatRequest();
+    return characterId ? { kind: 'char', characterId } : null;
+  });
   const [walletOpen, setWalletOpen] = useState(false);
   const [conversationVersion, setConversationVersion] = useState(0);
   const [statusTone, setStatusTone] = useState<'light' | 'dark'>(() => tab === 'discover' ? 'light' : 'dark');
@@ -189,6 +193,17 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
     DB.getCharacterGroups().then(groups => { if (active) setCharacterGroups(groups); }).catch(() => {});
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!floating) return;
+    consumeFloatingWeChatChatRequest();
+    const openChat = () => {
+      const characterId = consumeFloatingWeChatChatRequest();
+      if (characterId) setChatRoute({ kind: 'char', characterId });
+    };
+    window.addEventListener('floating-wechat-open-chat', openChat);
+    return () => window.removeEventListener('floating-wechat-open-chat', openChat);
+  }, [floating]);
 
   useEffect(() => {
     try { localStorage.setItem(TAB_KEY, tab); } catch { /* ignore */ }
@@ -341,9 +356,8 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
       setActiveCharacterId(character.id);
       setNewMessageOpen(false);
       setFriendRequestId(null);
-      // 悬浮窗里的微信点开角色聊天时留在窗口内（等比例缩放），不跳去全屏 Chat。
-      if (floating) setChatRoute({ kind: 'char', characterId: character.id });
-      else openWeChatDestination(AppID.Chat);
+      // 从微信进入的私聊留在微信 App 内（全屏或悬浮窗都走同一个聊天路由），返回仍是微信。
+      setChatRoute({ kind: 'char', characterId: character.id });
     } catch { addToast('联系人状态读取失败，请重试', 'error'); }
   };
   const openFriendRequest = (character: CharacterProfile) => {
@@ -356,8 +370,7 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
     setActiveCharacterId(character.id);
     setFriendRequestId(null);
     setNewMessageOpen(false);
-    if (floating) setChatRoute({ kind: 'char', characterId: character.id });
-    else openWeChatDestination(AppID.Chat);
+    setChatRoute({ kind: 'char', characterId: character.id });
   };
   const updateFriendRelation = (characterId: string, relation: WeChatRelation) => {
     setRelations(current => ({ ...current, [characterId]: relation }));
@@ -608,14 +621,16 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
   }
 
   if (chatRoute) {
-    const floatingChat = {
+    const wechatChat = {
       characterId: chatRoute.characterId,
-      getContext: () => '【悬浮微信】你们正在用悬浮窗里的微信私聊；缩小或拖动窗口，聊天仍是同一段。',
+      getContext: () => floating
+        ? '【悬浮微信】你们正在用悬浮窗里的微信私聊；缩小或拖动窗口，聊天仍是同一段。'
+        : '【微信】你们正在微信里私聊。',
       onBack: () => setChatRoute(null),
     };
     return <div className="h-full w-full">
       <Suspense fallback={<div className="py-16 text-center text-sm text-slate-400">正在打开聊天…</div>}>
-        <Chat floatingChat={floatingChat} chatWindowActive />
+        <Chat {...(floating ? { floatingChat: wechatChat } : { wechatChat })} chatWindowActive weChatSkin />
       </Suspense>
     </div>;
   }

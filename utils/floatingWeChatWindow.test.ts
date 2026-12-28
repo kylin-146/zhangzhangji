@@ -6,6 +6,9 @@ import {
     getFloatingWeChatSnapshot,
     minimizeFloatingWeChat,
     openFloatingWeChat,
+    consumeFloatingWeChatChatRequest,
+    peekFloatingWeChatChatRequest,
+    requestFloatingWeChatChat,
     resetFloatingWeChatForTests,
     restoreFloatingWeChat,
     subscribeFloatingWeChat,
@@ -63,5 +66,20 @@ describe('整机微信悬浮窗状态', () => {
         closeFloatingWeChat();
         expect(listener).toHaveBeenCalledTimes(4);
         off();
+    });
+
+    it('从全屏聊天缩成悬浮窗时记住要打开的角色，消费一次后清空', () => {
+        requestFloatingWeChatChat('char-a');
+        expect(getFloatingWeChatSnapshot()).toMatchObject({ mode: 'windowed' });
+        expect(peekFloatingWeChatChatRequest()).toBe('char-a');
+        expect(consumeFloatingWeChatChatRequest()).toBe('char-a');
+        expect(consumeFloatingWeChatChatRequest()).toBeNull();
+        requestFloatingWeChatChat('char-b');
+        expect(consumeFloatingWeChatChatRequest()).toBe('char-b');
+        expect(peekFloatingWeChatChatRequest()).toBeNull();
+        resetFloatingWeChatForTests();
+        requestFloatingWeChatChat('char-c');
+        resetFloatingWeChatForTests();
+        expect(peekFloatingWeChatChatRequest()).toBeNull();
     });
 });

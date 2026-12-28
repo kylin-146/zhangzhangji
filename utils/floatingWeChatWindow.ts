@@ -14,6 +14,7 @@ export interface FloatingWeChatWindowState {
 type Listener = () => void;
 let state: FloatingWeChatWindowState | null = null;
 const listeners = new Set<Listener>();
+let pendingChatCharacterId: string | null = null;
 
 const emit = () => {
     for (const listener of listeners) listener();
@@ -46,6 +47,26 @@ export const openFloatingWeChat = () => {
     });
 };
 
+/**
+ * 从全屏微信的聊天窗口缩成悬浮窗时，让新挂载/已经挂载的悬浮微信直接打开同一个角色的聊天。
+ * 先记下待办再广播：悬浮宿主没挂载时新建的 WeChatApp 会消费待办；已经挂载时由事件监听接住。
+ */
+export const requestFloatingWeChatChat = (characterId: string) => {
+    if (!characterId) return;
+    pendingChatCharacterId = characterId;
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('floating-wechat-open-chat'));
+    }
+    openFloatingWeChat();
+};
+export const consumeFloatingWeChatChatRequest = (): string | null => {
+    const id = pendingChatCharacterId;
+    pendingChatCharacterId = null;
+    return id;
+};
+/** 挂载初始值先读待办、等挂载后的副效应再清除，StrictMode 重复调用初始化器也不会把聊天丢掉。 */
+export const peekFloatingWeChatChatRequest = (): string | null => pendingChatCharacterId;
+
 /** 收起为气泡，保留 WeChatApp 的挂载和页面状态。 */
 export const minimizeFloatingWeChat = () => {
     if (!state || state.mode === 'minimized') return;
@@ -75,4 +96,5 @@ export const closeFloatingWeChat = () => {
 /** 只给测试用。 */
 export const resetFloatingWeChatForTests = () => {
     state = null;
+    pendingChatCharacterId = null;
 };

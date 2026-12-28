@@ -100,6 +100,8 @@ interface ChatInputAreaProps {
     chromeStyle?: 'soft' | 'flat' | 'floating' | 'pixel';
     /** 动森彩蛋模式：输入栏换成木质草绿圆角。 */
     acnh?: boolean;
+    /** 从微信进入私聊时的输入栏：语音在左，输入框内麦克风，表情与＋在右，空输入时最右是＋。 */
+    weChatSkin?: boolean;
 }
 
 const ChatInputArea: React.FC<ChatInputAreaProps> = ({
@@ -126,6 +128,7 @@ const ChatInputArea: React.FC<ChatInputAreaProps> = ({
     sendButtonStyle = 'circle',
     chromeStyle = 'soft',
     acnh = false,
+    weChatSkin = false,
 }) => {
     const chatImageInputRef = useRef<HTMLInputElement>(null);
     const [cameraOpen, setCameraOpen] = useState(false);
@@ -408,8 +411,11 @@ const ChatInputArea: React.FC<ChatInputAreaProps> = ({
 
     const isDiscordStyle = inputStyle === 'discord';
     const isPixelStyle = inputStyle === 'pixel' || chromeStyle === 'pixel';
+    const isWeChatStyle = weChatSkin;
     const reducedBlur = useReducedBlur();
-    const shellClass = acnh
+    const shellClass = isWeChatStyle
+        ? 'bg-[#f7f7f7] border-t border-black/10 shadow-none'
+        : acnh
         ? 'bg-[#a8d6bb] border-t-[3px] border-[#86c29a] shadow-[0_-3px_0_rgba(110,160,130,0.18)]'
         : chromeStyle === 'pixel'
         ? 'bg-[#eadfce] border-t-[3px] border-[#8f674a] shadow-[0_-4px_0_rgba(123,90,64,0.15)]'
@@ -426,7 +432,9 @@ const ChatInputArea: React.FC<ChatInputAreaProps> = ({
           ? 'w-11 h-11 shrink-0 rounded-full bg-slate-800 flex items-center justify-center text-slate-200 hover:bg-slate-700 transition-colors'
           : 'w-11 h-11 shrink-0 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 transition-colors';
     const inputWrapClass =
-        acnh
+        isWeChatStyle
+            ? 'bg-white rounded-[8px] border border-black/5'
+            : acnh
             ? 'bg-[#fbf4de] border-2 border-[#e6dab4] rounded-full'
             :
         inputStyle === 'rounded'
@@ -795,6 +803,63 @@ const ChatInputArea: React.FC<ChatInputAreaProps> = ({
                         <Trash className="w-5 h-5" weight="bold" />
                         删除 ({selectedCount})
                     </button>
+                </div>
+            ) : isWeChatStyle ? (
+                <div className="sully-chat-composer wechat-composer relative flex items-center gap-1.5 bg-[#f7f7f7] px-2 py-2" data-wechat-composer>
+                    {!compactHome && onToggleVoice && !voiceInMenuOnly ? (
+                        <button type="button" aria-label="切换语音输入" aria-haspopup="dialog" aria-expanded={showPanel === 'voice'} onClick={onToggleVoice}
+                            className="sully-chat-voice-mode-button grid h-9 w-9 shrink-0 place-items-center rounded-full border-[1.5px] border-[#222] text-[#222] active:bg-black/5">
+                            <VoiceInputIcon size="min(1.45rem, 30 * var(--halo-u, 1px))" color="currentColor" />
+                        </button>
+                    ) : <span className="w-1 shrink-0" />}
+                    <div className={`sully-chat-input-wrap flex min-h-10 min-w-0 flex-1 items-center px-2 ${useIOSStandaloneInputFix ? 'overflow-visible' : 'overflow-hidden'} ${inputWrapClass}`}>
+                        <textarea
+                            ref={textareaRef}
+                            {...disableCredentialAutofill}
+                            rows={1}
+                            value={input}
+                            onChange={(e) => setInput(e.target.value)}
+                            onKeyDown={handleKeyDown}
+                            onFocus={handleInputFocus}
+                            onBlur={() => setIsInputFocused(false)}
+                            onCompositionStart={() => setIsComposing(true)}
+                            onCompositionEnd={() => setIsComposing(false)}
+                            inputMode="text"
+                            enterKeyHint={enterToSend ? 'send' : 'enter'}
+                            autoCorrect="on"
+                            autoCapitalize="sentences"
+                            className={`sully-chat-textarea min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 leading-6 no-scrollbar ${useIOSStandaloneInputFix ? 'text-[16px]' : 'text-[15px]'} max-h-24 text-[#111] placeholder:text-[#9b9b9b]`}
+                            placeholder={IS_IOS_PACKAGE ? '回复由 AI 生成' : '发消息'}
+                            style={{ height: 'auto' }}
+                        />
+                        {!compactHome && onToggleVoice && !voiceInMenuOnly && (
+                            <button type="button" aria-label="语音输入" aria-haspopup="dialog" aria-expanded={showPanel === 'voice'} onClick={onToggleVoice}
+                                className="sully-chat-voice-button grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#777] active:bg-black/5">
+                                <Microphone className="h-5 w-5" weight="regular" />
+                            </button>
+                        )}
+                    </div>
+                    <button type="button" aria-label="表情包面板" onClick={() => setShowPanel(showPanel === 'emojis' ? 'none' : 'emojis')}
+                        className="sully-chat-emoji-button grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#222] active:bg-black/5">
+                        <Smiley className="h-6 w-6" weight="regular" />
+                    </button>
+                    {isGenerateButton ? (
+                        <button ref={sendButtonRef} type="button" data-guide="generate" onClick={onGenerate}
+                            aria-label={isTyping ? '停止回复' : '生成回复'} title={isTyping ? '停止回复' : '让对方回复已发送的消息'}
+                            className="sully-chat-send-button grid h-9 min-w-[54px] shrink-0 place-items-center rounded-md bg-[#07c160] px-3 text-white active:bg-[#06ad56]">
+                            {isTyping ? <span className="block h-3.5 w-3.5 rounded-sm bg-current" /> : <Lightning className="h-5 w-5" weight="fill" />}
+                        </button>
+                    ) : input.trim() ? (
+                        <button ref={sendButtonRef} type="button" onPointerDown={e => {
+                            if (canEndEditing && isInputFocused && e.button === 0) e.preventDefault();
+                        }} onClick={onSend} aria-label="发送文字" title="发送文字"
+                            className="sully-chat-send-button h-9 min-w-[54px] shrink-0 rounded-md bg-[#07c160] px-3 text-[14px] font-semibold text-white active:bg-[#06ad56]">发送</button>
+                    ) : (
+                        <button ref={actionsButtonRef} type="button" aria-label="聊天功能" aria-expanded={showPanel === 'actions'} onClick={() => setShowPanel(showPanel === 'actions' ? 'none' : 'actions')}
+                            className="sully-chat-actions-button grid h-9 w-9 shrink-0 place-items-center rounded-full border-[1.5px] border-[#222] text-[#222] active:bg-black/5">
+                            <Plus className="h-5 w-5" weight="bold" />
+                        </button>
+                    )}
                 </div>
             ) : (
                 <div className="sully-chat-composer p-3 px-4 flex gap-3 items-end relative">

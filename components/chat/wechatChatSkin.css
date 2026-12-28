@@ -1,0 +1,55 @@
+/*
+ * 从微信里点开的私聊专用皮肤：浅灰聊天底、微信绿自己/白色对方气泡、
+ * 靠上圆角方形头像。只作用在 Chat 的微信入口；其他聊天、家园和群聊不受影响。
+ */
+.wechat-chat-skin .sully-chat-messages {
+    background-color: #ededed !important;
+    background-image: none !important;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+}
+
+.wechat-chat-skin .sully-bubble-user,
+.wechat-chat-skin .sully-bubble-ai {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 10px 14px !important;
+}
+
+.wechat-chat-skin .sully-bubble-user {
+    background-color: #95ec69 !important;
+}
+
+.wechat-chat-skin .sully-bubble-ai {
+    background-color: #ffffff !important;
+}
+
+.wechat-chat-skin .sully-bubble-user,
+.wechat-chat-skin .sully-bubble-user *,
+.wechat-chat-skin .sully-bubble-ai,
+.wechat-chat-skin .sully-bubble-ai * {
+    color: #111111 !important;
+}
+
+.wechat-chat-skin .sully-chat-message-avatar-slot,
+.wechat-chat-skin .sully-chat-turn-avatar-slot {
+    bottom: auto !important;
+    top: 0 !important;
+}
+
+.wechat-chat-skin .sully-chat-message-avatar-img {
+    border-radius: 6px !important;
+    box-shadow: none !important;
+}
+
+.wechat-chat-skin .sully-chat-time-divider {
+    display: none !important;
+}
+
+.wechat-chat-skin .wechat-chat-header {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.wechat-chat-skin .wechat-chat-header button {
+    -webkit-tap-highlight-color: transparent;
+}

@@ -2,7 +2,7 @@ import ChatRecordManager from '../components/chat/ChatRecordManager';
 import { buildChatRerollPrompt } from '../utils/chatRerollPrompt';
 import { findAppLock, readAppLocks } from '../utils/appLock';
 import { closeFloatingChat, getFloatingChatSnapshot } from '../utils/floatingChatWindow';
-import { openFloatingWeChat } from '../utils/floatingWeChatWindow';
+import { openFloatingWeChat, requestFloatingWeChatChat } from '../utils/floatingWeChatWindow';
 import { clearLocationPin } from '../utils/userLocation';
 import {avatarFrameLayer} from '../utils/avatarFrameTarget';
 import ChatRuntimeStyle from '../components/chat/ChatRuntimeStyle';
@@ -70,6 +70,8 @@ import LuckinHelpModal from '../components/luckin/LuckinHelpModal';
 import { PRESET_THEMES, DEFAULT_ARCHIVE_PROMPTS } from '../components/chat/ChatConstants';
 import { resolveChatTheme } from '../utils/groupChat/theme';
 import ChatHeader from '../components/chat/ChatHeaderShell';
+import WeChatChatHeader from '../components/chat/WeChatChatHeader';
+import '../components/chat/wechatChatSkin.css';
 import {useChatTailProfileGesture} from '../hooks/useChatTailProfileGesture';
 import ChatCharacterProfile from '../components/chat/ChatCharacterProfile';
 import ChatCharacterSettingsDialog from '../components/chat/ChatCharacterSettingsDialog';
@@ -198,7 +200,7 @@ function DontRemindAgain({ onChange }: { onChange: (next: boolean) => void }) {
 }
 
 export interface HomePhoneChatProps {characterId:string;getContext:()=>string;onBack:()=>void}
-const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatProps;chatWindowActive?:boolean}> = ({homePhone,floatingChat,chatWindowActive=true}) => {
+const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatProps;wechatChat?:HomePhoneChatProps;chatWindowActive?:boolean;weChatSkin?:boolean}> = ({homePhone,floatingChat,wechatChat,chatWindowActive=true,weChatSkin=false}) => {
     const playChatNotificationSound = useChatNotificationSound();
     const { appearancePresets = [] } = useOS();
     const osAppearanceFonts = useMemo(() => appearancePresets.flatMap(preset => preset.theme.customFont?.startsWith('data:')
@@ -208,10 +210,11 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
     const [trial,setTrial] = useState<(ChatDecorationTrial & {ownerId:string}) | null>(null);
     // 装扮试用能换一个角色预览聊天；那个角色的窗口被锁着时不给预览，否则锁被绕过、未读也会被清掉。
     const liveTrial = !homePhone && !floatingChat && activeApp===AppID.Chat && trial?.ownerId===wardrobeCharacter?.id && characters.some(c=>c.id===trial?.characterId) && !findAppLock(readAppLocks(),'chat',trial.characterId,Date.now()) ? trial : null;
-    const activeCharacterId=homePhone?.characterId??floatingChat?.characterId??liveTrial?.characterId??osActiveCharacterId;
+    const activeCharacterId=homePhone?.characterId??floatingChat?.characterId??wechatChat?.characterId??liveTrial?.characterId??osActiveCharacterId;
     // 悬浮聊天收起或进锁屏时 Chat 仍保持挂载以保住消息与输入状态，但不再算正在看：
     // 未读、自动回复和签收提示都以这个可见性为准，避免气泡收起后还替用户“已读”或自动回复。
-    const chatSurfaceActive = homePhone || floatingChat ? chatWindowActive : activeApp === AppID.Chat;
+    const isWeChatSkin = weChatSkin && !homePhone;
+    const chatSurfaceActive = homePhone || floatingChat || wechatChat ? chatWindowActive : activeApp === AppID.Chat;
     const chatSurfaceActiveRef = useRef(chatSurfaceActive);
     chatSurfaceActiveRef.current = chatSurfaceActive;
     const savedCharacter = characters.find(c=>c.id===activeCharacterId) || characters[0];
@@ -502,10 +505,31 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
     ]);
     const currentThemeId = char?.bubbleStyle || osTheme.chatDefaultBubbleStyle || 'default';
     // 解析逻辑抽到 utils/groupChat/theme.ts（群聊共用），行为不变
-    const activeTheme = useMemo(
-        () => homePhone?HOME_PHONE_BUBBLES:liveTrial?.bubble ?? resolveChatTheme(currentThemeId, customThemes, PRESET_THEMES),
-        [currentThemeId, customThemes,!!homePhone,liveTrial?.bubble],
-    );
+    const activeTheme = useMemo(() => {
+        const base = homePhone ? HOME_PHONE_BUBBLES : liveTrial?.bubble ?? resolveChatTheme(currentThemeId, customThemes, PRESET_THEMES);
+        if (!isWeChatSkin) return base;
+        const wechatBubble = (bubble: typeof base.ai, backgroundColor: string) => ({
+            ...bubble,
+            textColor: '#111111',
+            backgroundColor,
+            backgroundImage: undefined,
+            backgroundImageOpacity: 0,
+            borderRadius: 6,
+            opacity: 1,
+            tailMode: 'none' as const,
+            decoration: undefined,
+            avatarDecoration: undefined,
+        });
+        return {
+            ...base,
+            id: 'wechat-skin',
+            name: '微信',
+            type: 'preset' as const,
+            customCss: '',
+            user: wechatBubble(base.user, '#95ec69'),
+            ai: wechatBubble(base.ai, '#ffffff'),
+        };
+    }, [currentThemeId, customThemes, !!homePhone, liveTrial?.bubble, isWeChatSkin]);
     const draftKey = `chat_draft_${activeCharacterId}`;
     useEffect(() => {
         const refresh = (event: Event) => {
@@ -569,7 +593,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
     const { isTyping, streamingBubbles, streamingThinking, streamingHandoverIds, inboxStatus, recallStatus, searchStatus, diaryStatus, emotionStatus, memoryPalaceStatus, memoryPalaceResult, setMemoryPalaceResult, lastDigestResult, setLastDigestResult, lastTokenUsage, tokenBreakdown, setLastTokenUsage, triggerAI } = useChatAI({
         char,
         worldbookScene: 'chat.private',
-        homePhoneContext:(homePhone ?? floatingChat)?.getContext,
+        homePhoneContext:(homePhone ?? floatingChat ?? wechatChat)?.getContext,
         userProfile,
         apiConfig,
         groups,
@@ -1451,12 +1475,12 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
     }, [homePhone, floatingChat, activeCharacterId]);
 
     useEffect(() => {
-        if (!activeCharacterId || (activeApp !== AppID.Chat && !homePhone && !floatingChat)) return;
+        if (!activeCharacterId || (activeApp !== AppID.Chat && !homePhone && !floatingChat && !wechatChat)) return;
         return subscribePageForeground(() => {
             setInstantChatPending(!!getInstantChatPending(activeCharacterId));
             if (!historyWindowRangeRef.current) void reloadMessages(visibleCountRef.current);
         });
-    }, [activeCharacterId, activeApp, homePhone, floatingChat, reloadMessages]);
+    }, [activeCharacterId, activeApp, homePhone, floatingChat, wechatChat, reloadMessages]);
 
     useEffect(() => {
         visibleCountRef.current = visibleCount;
@@ -4088,7 +4112,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
                 <div className="text-slate-600 text-sm font-medium">暂时没有可用的角色</div>
                 <div className="text-slate-400 text-xs leading-relaxed">当前用户空间还没有角色，可以前往神经链接创建、导入或继承角色。</div>
                 <button onClick={() => openApp(AppID.Character)} className="mt-2 px-4 py-2 rounded-full bg-slate-800 text-white text-xs">前往神经链接</button>
-                <button onClick={homePhone?.onBack ?? floatingChat?.onBack ?? closeApp} className="px-4 py-2 text-slate-500 text-xs">{homePhone || floatingChat ? '返回' : '返回桌面'}</button>
+                <button onClick={homePhone?.onBack ?? floatingChat?.onBack ?? wechatChat?.onBack ?? closeApp} className="px-4 py-2 text-slate-500 text-xs">{homePhone || floatingChat || wechatChat ? '返回' : '返回桌面'}</button>
             </div>
         );
     }
@@ -4141,10 +4165,19 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
         backgroundColor: '#F6F0D8',
         backgroundImage: 'none',
     };
-    const finalRootClass = acnh ? acnhRootClass : chatRootClass;
+    const weChatRootClass = 'wechat-chat-skin flex flex-col h-full bg-[#ededed] overflow-hidden relative font-sans';
+    const weChatRootStyle: React.CSSProperties = { backgroundColor: '#ededed', backgroundImage: 'none' };
+    const finalRootClass = isWeChatSkin ? weChatRootClass : acnh ? acnhRootClass : chatRootClass;
     // 动森下强制覆盖角色自定义聊天背景，保证整机一致的彩蛋观感；根容器不做入场淡入。
-    const finalRootStyle = acnh ? acnhRootStyle : chatRootStyle;
+    const finalRootStyle = isWeChatSkin ? weChatRootStyle : acnh ? acnhRootStyle : chatRootStyle;
     const hasInlineVoice = !homePhone && !inputPreferences.voiceInMenuOnly;
+    const weChatUnreadCount = isWeChatSkin ? Object.values(unreadMessages || {}).reduce((sum, count) => sum + (Number(count) || 0), 0) : 0;
+    const onFloatChat = !floatingChat && char ? () => {
+        closeFloatingChat();
+        if (wechatChat) requestFloatingWeChatChat(char.id);
+        else openFloatingWeChat();
+        openApp(AppID.Launcher);
+    } : undefined;
     const chatAvatarSizeClass = osTheme.chatAvatarSize === 'small' ? 'w-7 h-7' : osTheme.chatAvatarSize === 'large' ? 'w-12 h-12' : 'w-9 h-9';
     const chatAvatarRadiusClass = osTheme.chatAvatarShape === 'square' ? 'rounded-sm' : osTheme.chatAvatarShape === 'rounded' ? 'rounded-xl' : 'rounded-full';
     const chatPendingAvatarClass = `${chatAvatarSizeClass} ${chatAvatarRadiusClass} object-cover`;
@@ -4155,6 +4188,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
             <div
                 className={`sully-chat-root ${finalRootClass}`}
                 style={finalRootStyle}
+                data-wechat-chat-skin={isWeChatSkin ? 'true' : undefined}
             >
              {/* 通常先应用布局，再叠加白框。手动点选的头像位置和显隐在专用 CSS 层中生效。 */}
              {chatFineTuneCss && <style>{chatFineTuneCss}</style>}
@@ -4250,7 +4284,19 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
              )}
 
 
-             {homePhone ? <header className="home-phone-chat-header">
+             {isWeChatSkin && !selectionMode ? <WeChatChatHeader
+                 name={chatCharacterDisplayName(char)}
+                 isTyping={isTyping || instantChatPending}
+                 unreadCount={weChatUnreadCount}
+                 onBack={floatingChat?.onBack ?? wechatChat?.onBack ?? closeApp}
+                 onTitleClick={() => setShowPanel('chars')}
+                 onFloat={onFloatChat}
+                 onOpenCharacterSettings={char ? openCharacterSettings : undefined}
+                 onShowCharsPanel={() => setShowPanel('chars')}
+                 onTriggerAI={handleManualTrigger}
+                 triggerIcon={isTyping || instantChatPending ? 'stop' : 'lightning'}
+                 hideTrigger={inputPreferences.sendButtonGenerates}
+             /> : homePhone ? <header className="home-phone-chat-header">
                  <span className="home-phone-chat-avatar" aria-hidden="true">{char.name.slice(0, 1)}</span>
                  <div><strong>{chatCharacterDisplayName(char)}</strong><small>{isTyping || instantChatPending ? '正在输入…' : '在家，也想给你发消息'}</small></div>
                  <button onClick={handleManualTrigger} disabled={isTyping} aria-label="让对方回复">↗</button>
@@ -4268,8 +4314,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
                 memoryPalaceStatusText={memoryPalaceStatus}
                 lastTokenUsage={lastTokenUsage}
                 tokenBreakdown={tokenBreakdown}
-                onClose={floatingChat?.onBack ?? closeApp}
-                onFloat={!floatingChat && char ? () => { closeFloatingChat(); openFloatingWeChat(); openApp(AppID.Launcher); } : undefined}
+                onClose={floatingChat?.onBack ?? wechatChat?.onBack ?? closeApp}
+                onFloat={onFloatChat}
                 onTriggerAI={handleManualTrigger}
                 triggerIcon={isTyping || instantChatPending ? 'stop' : 'lightning'}
                 hideTrigger={inputPreferences.sendButtonGenerates}
@@ -4389,12 +4435,12 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
                             voiceLoading={voiceLoading.has(m.id)}
                             isVoicePlaying={playingMsgId === m.id}
                             onPlayVoice={onPlayVoiceStable}
-                            avatarShape={osTheme.chatAvatarShape}
-                            avatarSize={osTheme.chatAvatarSize}
-                            avatarMode={osTheme.chatAvatarMode}
-                            bubbleVariant={osTheme.chatBubbleStyle}
-                            messageSpacing={osTheme.chatMessageSpacing}
-                            showTimestamp={osTheme.chatShowTimestamp}
+                            avatarShape={isWeChatSkin ? 'rounded' : osTheme.chatAvatarShape}
+                            avatarSize={isWeChatSkin ? 'large' : osTheme.chatAvatarSize}
+                            avatarMode={isWeChatSkin ? 'every_message' : osTheme.chatAvatarMode}
+                            bubbleVariant={isWeChatSkin ? 'wechat' : osTheme.chatBubbleStyle}
+                            messageSpacing={isWeChatSkin ? 'default' : osTheme.chatMessageSpacing}
+                            showTimestamp={isWeChatSkin ? 'never' : osTheme.chatShowTimestamp}
                             timestampPosition={osTheme.chatTimestampPosition}
                             avatarPlacement={mergedFineTune.chatAvatarPlacement}
                             startsTimeSegment={timeSegmentStarts[i]}
@@ -4509,12 +4555,12 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
                                     selectionMode={false}
                                     isSelected={false}
                                     onToggleSelect={() => {}}
-                                    avatarShape={osTheme.chatAvatarShape}
-                                    avatarSize={osTheme.chatAvatarSize}
-                                    avatarMode={osTheme.chatAvatarMode}
-                                    bubbleVariant={osTheme.chatBubbleStyle}
-                                    messageSpacing={osTheme.chatMessageSpacing}
-                                    showTimestamp={osTheme.chatShowTimestamp}
+                                    avatarShape={isWeChatSkin ? 'rounded' : osTheme.chatAvatarShape}
+                                    avatarSize={isWeChatSkin ? 'large' : osTheme.chatAvatarSize}
+                                    avatarMode={isWeChatSkin ? 'every_message' : osTheme.chatAvatarMode}
+                                    bubbleVariant={isWeChatSkin ? 'wechat' : osTheme.chatBubbleStyle}
+                                    messageSpacing={isWeChatSkin ? 'default' : osTheme.chatMessageSpacing}
+                                    showTimestamp={isWeChatSkin ? 'never' : osTheme.chatShowTimestamp}
                                     timestampPosition={osTheme.chatTimestampPosition}
                                     avatarPlacement={mergedFineTune.chatAvatarPlacement}
                                     startsTimeSegment={i === 0 && startsNewTimeSegment(lastNonSystemRenderedMessage, { timestamp: Date.now() }, segmentByDay)}
@@ -4682,6 +4728,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
                     sendButtonStyle={osTheme.chatSendButtonStyle}
                     chromeStyle={osTheme.chatChromeStyle}
                     acnh={acnh}
+                    weChatSkin={isWeChatSkin}
                 />
             </div>
             </div>
@@ -5161,8 +5208,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
 
             {char && modalType === 'chrome-css' && <ChatAppearanceWardrobe
                 key={`appearance-wardrobe:${wardrobeCharacter?.id || char.id}`}
-                trialActive={!!liveTrial} onTrial={homePhone || floatingChat ? undefined : next=>setTrial({...next,ownerId:wardrobeCharacter.id})}
-                character={homePhone || floatingChat ? char : wardrobeCharacter} theme={baseOsTheme} onSaveBubble={addCustomTheme} themes={[...Object.values(PRESET_THEMES), ...customThemes]}
+                    trialActive={!!liveTrial} onTrial={homePhone || floatingChat || wechatChat ? undefined : next=>setTrial({...next,ownerId:wardrobeCharacter.id})}
+                    character={homePhone || floatingChat || wechatChat ? char : wardrobeCharacter} theme={baseOsTheme} onSaveBubble={addCustomTheme} themes={[...Object.values(PRESET_THEMES), ...customThemes]}
                 initialTab={decorationTab} updateCharacter={patch=>updateCharacter(char.id,patch)}
                 updateTheme={updateTheme} onBgUpload={handleBgUpload} backgroundUrl={resolvedChatBackground}
                 onOpenWorkshop={()=>{setModalType('none');openApp(AppID.ThemeMaker);}}
@@ -5193,7 +5240,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
                     canRevise={canReroll && !instantChatPending && !isSummarizing}
                     onPreview={(mode, guidance, signal, targetIds) => previewTurnRevision({
                         char, apiConfig, scene: 'chat.private', userProfile, groups, emojis: aiVisibleEmojis, categories: visibleCategories,
-                        realtimeConfig, musicSnapshot: loadMusicPlaybackSnapshot() ?? undefined, homePhoneContext: (homePhone ?? floatingChat)?.getContext?.(),
+                        realtimeConfig, musicSnapshot: loadMusicPlaybackSnapshot() ?? undefined, homePhoneContext: (homePhone ?? floatingChat ?? wechatChat)?.getContext?.(),
                         translationConfig: { enabled: translationEnabled, sourceLang: translateSourceLang, targetLang: translateTargetLang },
                         htmlMode: { enabled: !!char.htmlModeEnabled, customPrompt: char.htmlModeCustomPrompt },
                         thinkingChain: getThinkingChainSettings(char, userProfile), visionApiConfig: apiConfig.visionApi,
