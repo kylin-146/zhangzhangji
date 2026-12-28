@@ -34,14 +34,24 @@ export function classifyEdgeGesture(input: {
     clientX: number;
     clientY: number;
     viewportWidth: number;
+    viewportHeight?: number;
     statusBottom: number;
     native: boolean;
+    /** 桌面（Launcher）把上半屏留给系统面板，下半屏留给原有下拉全局搜索。 */
+    launcher?: boolean;
 }): SystemPanelKind | null {
-    const { clientX, clientY, viewportWidth, statusBottom, native } = input;
+    const { clientX, clientY, viewportWidth, viewportHeight, statusBottom, native, launcher } = input;
     if (!Number.isFinite(clientX) || !Number.isFinite(clientY) || !Number.isFinite(viewportWidth)) return null;
     const zone = edgeGestureZone(statusBottom, native);
-    if (clientY < zone.minY || clientY > zone.maxY) return null;
+    if (clientY < zone.minY) return null;
     if (clientX < 0 || clientX > viewportWidth) return null;
+    if (launcher) {
+        // 桌面上、下两半屏分工：上半屏归控制中心 / 通知中心，下半屏留给全局应用搜索。
+        if (!Number.isFinite(viewportHeight) || !viewportHeight || clientY >= viewportHeight / 2) return null;
+        // 原生包即使在上半屏，也不能从 Android 系统占用的物理顶边开始。
+        return clientX < viewportWidth / 2 ? 'notifications' : 'control';
+    }
+    if (clientY > zone.maxY) return null;
     if (native) {
         const corner = edgeCornerWidth(viewportWidth);
         if (clientX <= corner) return 'notifications';
@@ -49,4 +59,10 @@ export function classifyEdgeGesture(input: {
         return null;
     }
     return clientX < viewportWidth / 2 ? 'notifications' : 'control';
+}
+
+/** 桌面全局搜索只从屏幕下半部分开始的下划触发，上半部分留给控制中心 / 通知中心。 */
+export function isLauncherSearchSwipeStart(clientY: number, launcherTop: number, launcherHeight: number): boolean {
+    return Number.isFinite(clientY) && Number.isFinite(launcherTop) && Number.isFinite(launcherHeight)
+        && launcherHeight > 0 && clientY >= launcherTop + launcherHeight / 2;
 }

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { classifyEdgeGesture, edgeCornerWidth, edgeGestureZone } from './edgeGesture';
+import { classifyEdgeGesture, edgeCornerWidth, edgeGestureZone, isLauncherSearchSwipeStart } from './edgeGesture';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 
@@ -11,6 +11,7 @@ describe('全局控制中心与消息通知', () => {
     const notifications = read('components/os/NotificationCenterPanel.tsx');
     const css = read('components/os/systemPanels.css');
     const os = read('context/OSContext.tsx');
+    const launcher = read('apps/Launcher.tsx');
 
     it('挂载在 PhoneShell 顶层，从左右顶栏分区下拉并支持回弹', () => {
         expect(phoneShell).toContain("import SystemEdgePanels from './os/SystemEdgePanels'");
@@ -41,6 +42,25 @@ describe('全局控制中心与消息通知', () => {
         expect(classifyEdgeGesture({ clientX: 340, clientY: 60, viewportWidth: 390, statusBottom: 32, native: true })).toBe('control');
         expect(classifyEdgeGesture({ clientX: 340, clientY: 150, viewportWidth: 390, statusBottom: 32, native: true })).toBeNull();
         expect(edgeCornerWidth(390)).toBeCloseTo(105.3);
+    });
+
+    it('桌面上半屏留给控制中心/通知中心，下半屏才触发全局应用搜索', () => {
+        const base = { viewportWidth: 390, viewportHeight: 752, statusBottom: 0, native: false, launcher: true };
+        expect(classifyEdgeGesture({ ...base, clientX: 60, clientY: 200 })).toBe('notifications');
+        expect(classifyEdgeGesture({ ...base, clientX: 200, clientY: 200 })).toBe('control');
+        expect(classifyEdgeGesture({ ...base, clientX: 340, clientY: 375 })).toBe('control');
+        expect(classifyEdgeGesture({ ...base, clientX: 60, clientY: 376 })).toBeNull();
+        expect(classifyEdgeGesture({ ...base, clientX: 60, clientY: 560 })).toBeNull();
+        expect(isLauncherSearchSwipeStart(375, 0, 752)).toBe(false);
+        expect(isLauncherSearchSwipeStart(376, 0, 752)).toBe(true);
+        expect(isLauncherSearchSwipeStart(600, 0, 752)).toBe(true);
+        // 原生桌面仍不接物理顶边，但上半屏内不用再局限到角落；下半屏仍留给搜索。
+        const nativeBase = { ...base, native: true, statusBottom: 32 };
+        expect(classifyEdgeGesture({ ...nativeBase, clientX: 200, clientY: 12 })).toBeNull();
+        expect(classifyEdgeGesture({ ...nativeBase, clientX: 200, clientY: 200 })).toBe('control');
+        expect(classifyEdgeGesture({ ...nativeBase, clientX: 60, clientY: 500 })).toBeNull();
+        expect(launcher).toContain('isLauncherSearchSwipeStart(touch.clientY, bounds.top, bounds.height)');
+        expect(edges).toContain('activeAppRef.current === AppID.Launcher');
     });
 
     it('控制中心有连接组、音乐/亮度音量、功能开关与自定义编辑', () => {

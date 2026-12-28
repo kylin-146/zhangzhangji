@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { useOS } from '../../context/OSContext';
 import { useModalOpenMarker } from '../../utils/modalOpenMarker';
 import { classifyEdgeGesture, type SystemPanelKind } from '../../utils/edgeGesture';
+import { AppID } from '../../types';
 import ControlCenterPanel from './ControlCenterPanel';
 import NotificationCenterPanel from './NotificationCenterPanel';
 import './systemPanels.css';
@@ -34,7 +35,7 @@ function readStatusBarBottom(): number {
  * 不管当前在哪个 App，这两个入口都在 PhoneShell 的顶层。拖到一半松手不够远会弹回。
  */
 export default function SystemEdgePanels() {
-    const { isLocked, isDataLoaded, addToast } = useOS();
+    const { isLocked, isDataLoaded, addToast, activeApp } = useOS();
     const [kind, setKind] = useState<PanelKind | null>(null);
     const [open, setOpen] = useState(false);
     const [dragging, setDragging] = useState(false);
@@ -43,20 +44,22 @@ export default function SystemEdgePanels() {
     const openRef = useRef(false);
     const isLockedRef = useRef(isLocked);
     const dragRef = useRef<EdgeGesture | null>(null);
+    const activeAppRef = useRef(activeApp);
     const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     kindRef.current = kind;
     openRef.current = open;
     isLockedRef.current = isLocked;
+    activeAppRef.current = activeApp;
     useModalOpenMarker(kind !== null);
 
     // 原生安装包第一次解锁后只提示一次：不要和手机物理顶边抢手势，往下移到大屏自己的时钟下方。
     useEffect(() => {
         if (!Capacitor.isNativePlatform() || !isDataLoaded || isLocked) return;
-        const hintKey = 'sully.native-edge-gesture-hint.v1';
+        const hintKey = 'sully.native-edge-gesture-hint.v2';
         try { if (localStorage.getItem(hintKey)) return; } catch { return; }
         const timer = window.setTimeout(() => {
             try { localStorage.setItem(hintKey, '1'); } catch { /* ignore */ }
-            addToast('手机顶边留给系统：从时钟下方左、右角向下滑，打开通知中心和控制中心。', 'info');
+            addToast('桌面上半屏向下滑是通知 / 控制中心（从时钟下方起）；下半屏才是应用搜索。', 'info');
         }, 900);
         return () => window.clearTimeout(timer);
     }, [isDataLoaded, isLocked]);
@@ -110,7 +113,8 @@ export default function SystemEdgePanels() {
             const native = Capacitor.isNativePlatform();
             const nextKind = classifyEdgeGesture({
                 clientX: event.clientX, clientY: event.clientY, viewportWidth: window.innerWidth,
-                statusBottom: readStatusBarBottom(), native,
+                viewportHeight: window.innerHeight, statusBottom: readStatusBarBottom(), native,
+                launcher: activeAppRef.current === AppID.Launcher,
             });
             if (!nextKind) return;
             // 原生包里命中区更宽，触摸到按钮 / 输入框时必须让点击照常发生，不能吞掉它们。

@@ -13,6 +13,7 @@ import { homeWidgetPatch, homeWidgetTheme, isSpecialHome } from '../utils/homeWi
 import { CaretLeft, MagnifyingGlass, PencilSimple, Plus, X } from '@phosphor-icons/react';
 import {WidgetHorizon} from '../components/os/WidgetHorizon';
 import { trackEvent } from '../utils/analytics';
+import { isLauncherSearchSwipeStart } from '../utils/edgeGesture';
 import { launcherOrderForSave } from '../utils/packageHiddenEntries';
 import { useConfirmDialog } from '../hooks/useConfirmDialog';
 import { useLocalBackHandler } from '../hooks/useLocalBackHandler';
@@ -994,6 +995,9 @@ const GridLauncher: React.FC<{ staticPreview: boolean; onHome?:()=>void; onSwitc
       if ((event.target as HTMLElement).closest('[data-launcher-control], [role="dialog"]')) return;
       if (event.touches.length !== 1) return;
       const touch = event.touches[0];
+      // 上半屏向下滑归全局控制中心 / 消息通知；桌面搜索只接屏幕下半部分起手，避免同一次下滑两个都触发。
+      const bounds = launcherRootRef.current?.getBoundingClientRect() ?? event.currentTarget.getBoundingClientRect();
+      if (!isLauncherSearchSwipeStart(touch.clientY, bounds.top, bounds.height)) return;
       appSearchSwipeRef.current = { x: touch.clientX, y: touch.clientY };
   };
   const handleAppSearchTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
