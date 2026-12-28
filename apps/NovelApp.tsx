@@ -148,7 +148,7 @@ const NovelApp: React.FC = () => {
 
     const updateNovelSettings = async (patch: Partial<NovelAppSettings>) => {
         setNovelSettings(current => { const next = { ...(current || { worldbookIds: [], readApiPresetId: '', writeApiPresetId: '', viewMode: 'grid', categories: [], bookCategories: {} }), ...patch }; return next; });
-        try { const saved = await saveNovelAppSettings(patch); setNovelSettings(saved); setShelfViewMode(saved.viewMode); } catch { addToast('笔友会设置保存失败', 'error'); }
+        try { const saved = await saveNovelAppSettings(patch); setNovelSettings(saved); setShelfViewMode(saved.viewMode); } catch { addToast('晋江文学城设置保存失败', 'error'); }
     };
     const updateReadingBooks = (next: ReadingBook[]) => {
         setReadingBooks(next);
@@ -163,7 +163,7 @@ const NovelApp: React.FC = () => {
         if (!target) { addToast('请先创建角色，再分享书籍', 'error'); return; }
         try {
             const card = readingBookAsNovelCard(book);
-            await DB.saveMessage({ charId: target.id, role: 'user', type: 'novel_card', content: `[笔友会 · 分享的书]《${book.title}》`, metadata: { novel: card } });
+            await DB.saveMessage({ charId: target.id, role: 'user', type: 'novel_card', content: `[晋江文学城 · 分享的书]《${book.title}》`, metadata: { novel: card } });
             addToast(`已分享给 ${target.name}`, 'success');
         } catch { addToast('书籍分享失败', 'error'); }
     };
@@ -304,7 +304,7 @@ const NovelApp: React.FC = () => {
         };
         return <div className="h-full w-full bg-slate-50 flex flex-col font-sans">
             <div className="shrink-0 border-b border-slate-100 bg-white" style={{ paddingTop: 'var(--chrome-top)' }}>
-                <div className="flex items-center gap-3 px-4 py-3"><button type="button" onClick={() => setView('shelf')} className="grid h-11 w-11 place-items-center rounded-full bg-slate-100 text-slate-600"><ArrowLeft size={19} /></button><h1 className="font-black text-xl text-slate-800">笔友会设置</h1></div>
+                <div className="flex items-center gap-3 px-4 py-3"><button type="button" onClick={() => setView('shelf')} className="grid h-11 w-11 place-items-center rounded-full bg-slate-100 text-slate-600"><ArrowLeft size={19} /></button><h1 className="font-black text-xl text-slate-800">晋江文学城设置</h1></div>
             </div>
             <div className="flex-1 space-y-6 overflow-y-auto p-5 pb-24 no-scrollbar">
                 <section className="rounded-3xl bg-white p-4 shadow-sm"><h2 className="text-sm font-bold text-slate-800">世界书选择</h2><p className="mt-1 text-xs leading-relaxed text-slate-500">选中的世界书会作为读书讨论和创作的默认背景；没选时不影响书籍里已有的世界观设定。</p><div className="mt-3 grid grid-cols-1 gap-2">{worldbooks.length ? worldbooks.map(wb => <label key={wb.id} className="flex min-h-12 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 text-sm text-slate-700"><input type="checkbox" checked={settings.worldbookIds.includes(wb.id)} onChange={() => toggleWorldbook(wb.id)} /><span className="min-w-0 flex-1 truncate">{wb.title || '未命名世界书'}</span></label>) : <p className="text-xs text-slate-400">还没有世界书。</p>}</div></section>
@@ -404,9 +404,9 @@ const NovelApp: React.FC = () => {
                 <div className="bg-white/80 backdrop-blur-md z-20 shrink-0 border-b border-slate-100" style={{ paddingTop: 'var(--chrome-top)' }}>
                     <div className="flex items-center justify-between px-4 py-3">
                         <BackButton onClick={closeApp} className="text-slate-600" />
-                        <span className="font-black text-2xl text-slate-800 tracking-tight">笔友会</span>
+                        <span className="font-black text-2xl text-slate-800 tracking-tight">晋江文学城</span>
                         <div className="flex gap-1.5">
-                            <button aria-label="笔友会设置" onClick={() => setView('app-settings')} className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-600"><GearSix size={19} /></button>
+                            <button aria-label="晋江文学城设置" onClick={() => setView('app-settings')} className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-600"><GearSix size={19} /></button>
                             <button aria-label="打开角色库" onClick={() => { setView('library'); trackEvent('打开角色库'); }} className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-600"><Robot size={19} /></button>
                             {shelfTab === 'write' && <button aria-label="新建书稿" onClick={() => { setView('create'); resetTempState(); trackEvent('打开新建书稿页'); }} className="grid h-10 w-10 place-items-center rounded-full bg-slate-900 text-white"><Plus size={20} /></button>}
                         </div>

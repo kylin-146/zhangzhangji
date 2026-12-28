@@ -117,18 +117,18 @@ export const Icons: Record<string, React.FC<{ className?: string }>> = {
 };
 
 export const INSTALLED_APPS: AppConfig[] = [
-  { id: AppID.Character, name: '神经链接', icon: 'Character', color: 'indigo' },
-  { id: AppID.MemoryPalace, name: '记忆宫殿', icon: 'MemoryPalace', color: 'violet' },
+  { id: AppID.Character, name: '塑灵', icon: 'Character', color: 'indigo' },
+  { id: AppID.MemoryPalace, name: '思链', icon: 'MemoryPalace', color: 'violet' },
   { id: AppID.WeChat, name: '微信', icon: 'Chat', color: 'green' },
   { id: AppID.Chat, name: 'Message', icon: 'Chat', color: 'green' },
   { id: AppID.Call, name: '电话', icon: 'Call', color: 'emerald' },
   { id: AppID.Companion, name: '同行', icon: 'Companion', color: 'emerald' },
   { id: AppID.GroupChat, name: '群聊', icon: 'GroupChat', color: 'violet' },
   { id: AppID.Room, name: '小小窝', icon: 'Room', color: 'rose' },
-  { id: AppID.Cooking, name: '做饭', icon: 'Cooking', color: 'orange' },
+  { id: AppID.Cooking, name: '-伴餐链路', icon: 'Cooking', color: 'orange' },
   // 家园不再做独立桌面图标，改从「小小窝 · 像素家园」里进入（openApp(AppID.WorldHome) 仍可渲染）
   // { id: AppID.WorldHome, name: '家园', icon: 'WorldHome', color: 'emerald' },
-  { id: AppID.CheckPhone, name: '查手机', icon: 'CheckPhone', color: 'slate' },
+  { id: AppID.CheckPhone, name: '信号寻回', icon: 'CheckPhone', color: 'slate' },
   { id: AppID.DesktopPet, name: '随行桌宠', icon: 'DesktopPet', color: 'amber' },
   { id: AppID.FriendFeed, name: '微博', icon: 'FriendFeed', color: 'orange' },
   { id: AppID.Browser, name: '浏览器', icon: 'Browser', color: 'blue' },
@@ -142,7 +142,7 @@ export const INSTALLED_APPS: AppConfig[] = [
   { id: AppID.Study, name: '自习室', icon: 'Study', color: 'emerald' },
   { id: AppID.Game, name: 'TRPG', icon: 'Game', color: 'orange' },
   { id: AppID.CharacterCardPool, name: '角色卡池', icon: 'CharacterCardPool', color: 'violet' },
-  { id: AppID.Novel, name: '笔友会', icon: 'Novel', color: 'amber' },
+  { id: AppID.Novel, name: '晋江文学城', icon: 'Novel', color: 'amber' },
   { id: AppID.Songwriting, name: '写歌', icon: 'Songwriting', color: 'fuchsia' },
   { id: AppID.VRWorld, name: '彼方', icon: 'VRWorld', color: 'indigo' },
   { id: AppID.Schedule, name: '时光契约', icon: 'Schedule', color: 'cyan' },

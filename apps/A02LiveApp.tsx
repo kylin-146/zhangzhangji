@@ -110,7 +110,7 @@ const A02LiveApp: React.FC = () => {
         <header className="a02-header"><BackButton onClick={tab === 'live' && character ? leave : closeApp} className="a02-back" /><h1>{tab === 'posts' ? '蟑蟑机 · 图文' : character ? `${character.name}的直播间` : '直播'}</h1></header>
         <nav className="a02-tabs" aria-label="蟑蟑机分区"><button type="button" aria-current={tab === 'posts' ? 'page' : undefined} onClick={()=>{setPlaying(false);setTab('posts');}}>图文投稿</button><button type="button" aria-current={tab === 'live' ? 'page' : undefined} onClick={()=>setTab('live')}>直播区</button></nav>
         {tab === 'posts' ? <SubmissionPanel authorName={userProfile.name || '我'}/> : !character ? <div className="a02-list">{characters.length ? characters.map(item => <button type="button" key={item.id} onClick={() => choose(item)}>
-            {scenePortrait(item) && <TokenImg value={scenePortrait(item)} alt="" />}<span>{item.name}</span></button>) : <p>还没有角色，请先到神经链接添加角色。</p>}</div> :
+            {scenePortrait(item) && <TokenImg value={scenePortrait(item)} alt="" />}<span>{item.name}</span></button>) : <p>还没有角色，请先到塑灵添加角色。</p>}</div> :
         <main className="a02-content">
             <div className="a02-stage"><CharacterScene character={character} speaking={speaking} />
                 <div className="a02-danmaku" aria-label="本场弹幕">{danmaku.map((text, i) => <span key={i}>{text}</span>)}</div>

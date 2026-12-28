@@ -10,7 +10,7 @@ describe('神经链接设置与搜索入口', () => {
         expect(source).toContain('aria-label="打开人物关系"');
         expect(source).toContain('aria-label="搜索角色和 NPC"');
         expect(source).toContain('aria-label={neuralLayout === \'grid\' ? \'切换到角色轮播\' : \'切换到网格视图\'}');
-        expect(source).toContain('aria-label="神经链接设置"');
+        expect(source).toContain('aria-label="塑灵设置"');
         expect(source).toContain('character-neu-primary');
     });
 
@@ -31,7 +31,7 @@ describe('神经链接设置与搜索入口', () => {
     });
 
     it('设置面板包含分组、删除角色或 NPC、导入角色三个区块', () => {
-        expect(source).toContain('<Modal isOpen={showSettingsModal} title="神经链接设置"');
+        expect(source).toContain('<Modal isOpen={showSettingsModal} title="塑灵设置"');
         expect(source).toContain('aria-label="分组管理"');
         expect(source).toContain('aria-label="删除角色或NPC"');
         expect(source).toContain('aria-label="导入角色"');

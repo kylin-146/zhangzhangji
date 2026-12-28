@@ -29,7 +29,7 @@ describe('神经链接 · 夜间星图列表', () => {
     });
 
     it('保留搜索、分组、分页、NPC 栏目、创建/导入和从其他用户载入入口', () => {
-        expect(source).toContain('role="tablist" aria-label="神经链接栏目"');
+        expect(source).toContain('role="tablist" aria-label="塑灵栏目"');
         expect(source).toContain('aria-label="搜索角色和 NPC"');
         expect(source).toContain('aria-label={`${section.label}搜索结果`}');
         expect(source).toContain('没有找到匹配的角色或 NPC');

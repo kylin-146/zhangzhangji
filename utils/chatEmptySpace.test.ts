@@ -39,7 +39,7 @@ it('renders an empty space and remains stable when characters appear and disappe
     try {
         await act(async () => root.render(React.createElement(Chat)));
         expect(host.textContent).toContain('暂时没有可用的角色');
-        const entry = Array.from(host.querySelectorAll('button')).find(b => b.textContent === '前往神经链接');
+        const entry = Array.from(host.querySelectorAll('button')).find(b => b.textContent === '前往塑灵');
         expect(entry).toBeDefined();
         await act(async () => entry!.click());
         expect(state.open).toHaveBeenCalledWith(AppID.Character);

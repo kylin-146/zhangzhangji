@@ -25,7 +25,7 @@ describe('人物关系入口归入神经链接', () => {
     });
 
     it('帮助手册和关系系统文档指向神经链接里的新入口', () => {
-        expect(read('../docs/sully-11-handbook.md')).toContain('打开「神经链接」，点列表页右上角的「人物关系」图标进入');
-        expect(read('../docs/relationship-system.md')).toContain('「神经链接」列表页右上角的「人物关系」入口');
+        expect(read('../docs/sully-11-handbook.md')).toContain('打开「塑灵」，点列表页右上角的「人物关系」胶囊进入');
+        expect(read('../docs/relationship-system.md')).toContain('「塑灵」列表页右上角的「人物关系」入口');
     });
 });

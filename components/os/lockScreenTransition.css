@@ -1,0 +1,28 @@
+/*
+ * 解锁时用 View Transitions 把旧的锁屏画面整体向上滑出，露出已经渲染好的新主屏。
+ * 只由 PhoneShell 的 slideUnlockFromLockScreen 启动；其他页面没有 View Transition。
+ */
+::view-transition-old(root) {
+    z-index: 1;
+    animation: sully-lock-slide-up 420ms cubic-bezier(0.22, 0.75, 0.26, 1) both;
+}
+
+::view-transition-new(root) {
+    animation: none;
+}
+
+@keyframes sully-lock-slide-up {
+    from {
+        transform: translate3d(0, 0, 0);
+    }
+    to {
+        transform: translate3d(0, -100%, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation: none !important;
+    }
+}

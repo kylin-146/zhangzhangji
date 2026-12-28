@@ -5,9 +5,9 @@
 
 ## 一句话
 
-「神经链接」列表页右上角的「人物关系」入口（不再是独立桌面 App）是本用户空间的玩家手动设定，存于角色 `definedRelationships`，按方向区分玩家↔角色及角色↔角色。它会进入角色核心上下文和 `runRealConversation` 双方指引，优先于本系统的动态好感与联系人备注。联系人状态、好感、话题盒仍由查手机维护。角色卡分享剥离此字段；文字备份保留，独立用户迁入重映射角色编号。
+「塑灵」列表页右上角的「人物关系」入口（不再是独立桌面 App）是本用户空间的玩家手动设定，存于角色 `definedRelationships`，按方向区分玩家↔角色及角色↔角色。它会进入角色核心上下文和 `runRealConversation` 双方指引，优先于本系统的动态好感与联系人备注。联系人状态、好感、话题盒仍由查手机维护。角色卡分享剥离此字段；文字备份保留，独立用户迁入重映射角色编号。
 
-查 A 的手机时，TA 通讯录里的人可能是神经链接里**真实存在的角色 B**，也可能是按人设虚构的 **NPC**。真角色之间能背着用户私下对话，且对话会在双方手机里保持一致。
+查 A 的手机时，TA 通讯录里的人可能是塑灵里**真实存在的角色 B**，也可能是按人设虚构的 **NPC**。真角色之间能背着用户私下对话，且对话会在双方手机里保持一致。
 （AI 玩 AI / 智能体不在本系统内——那块单独做一个「智能体 App」。）
 
 ## 生成保存
@@ -36,7 +36,7 @@
 - `ConvTopic`：话题盒一条记忆（`text` 第一人称总结 / `createdAt` / `span` 浓缩了多少条原文）。
 - `PhoneEvidence.contactId?`：聊天记录归属的联系人。
 - `CharacterProfile.phoneState.contacts?: PhoneContact[]`：机主通讯录。
-- `CharacterProfile.phoneState.allowFictionalContacts?: boolean`：是否允许虚构 NPC（默认 true）。**关掉 = TA 只与神经链接里的真实角色来往**，生成时丢弃所有非真实联系人。
+- `CharacterProfile.phoneState.allowFictionalContacts?: boolean`：是否允许虚构 NPC（默认 true）。**关掉 = TA 只与塑灵里的真实角色来往**，生成时丢弃所有非真实联系人。
 
 ## 输入契约（用户指定，统一用于所有生成）
 
@@ -51,7 +51,7 @@
 | 能力 | 说明 | 入口 / 代码 |
 |---|---|---|
 | **联系人骨架** | 联系人模型 + 生成时注入真实角色名单做 **real/npc 甄别** + 通讯录 UI（好感条 / 备注 / 手动加删拉黑 / 虚构约束开关）+ 扫描通讯录 | `CheckPhone.handleGenerate('chat'\|'contacts')`、`renderContactsList` / `renderContactDetail` |
-| **虚构约束** | `allowFictionalContacts` 关掉后，生成只取真实角色、丢弃所有 NPC —— TA 只和神经链接里的角色来往 | `CheckPhone.toggleAllowFictional`、`handleGenerate` 的 `fictionRule` |
+| **虚构约束** | `allowFictionalContacts` 关掉后，生成只取真实角色、丢弃所有 NPC —— TA 只和塑灵里的角色来往 | `CheckPhone.toggleAllowFictional`、`handleGenerate` 的 `fictionRule` |
 | **真角色双向对话** | **双 LLM**：A 用 A 的 context 发、B 用 **B 自己的 context + 记忆宫殿(query=A 名) + B 的 contextLimit** 回。默认 **1 个往返 = A 发 1 次 + B 回 1 次 = 正好 2 次 LLM 调用**（`rounds` 可调）。好感变化折进各自回复末尾的 `[[Δ:+N]]`，解析后剥掉，**不再额外调用**。镜像进 B 的 `records`；**B 私聊仅当 B 自己 `sendToChat !== false`** 才写。好感 -100..100，跌破 -60 角色自动删友、升过 +60 自动加回，变动播报进机主私聊 | `utils/relationshipChat.ts:runRealConversation`、`CheckPhone.handleRealConversation` / `commitConversationSide` |
 | **虚构 NPC 对话** | 机主按人设脑补出不存在的人，单 LLM 分饰两角生成聊天脚本（不镜像、不涉及真实角色） | `utils/relationshipChat.ts:runNpcConversation`、`CheckPhone.handleNpcConversation` |
 | **用户删好友 → char 知情** | 用户在查手机里手动删好友/拉黑时，往机主私聊落一张 **`phone_card` 关系变动卡片**（`kind:'relationship'`，💔/🚫）：聊天里渲染成卡片、`content` 又带进角色上下文，让角色察觉「是用户干的」。角色自身的好感驱动增删则照常自发发生 | `CheckPhone.handleSetContactStatus`、`MessageItem.tsx` phone_card `relationship` 分支 |
@@ -96,7 +96,7 @@ A 发起 / NPC 推进的 prompt 里给了一份**具体动机清单**（好奇�
 
 ## 真假甄别怎么做的
 
-生成 `chat` / `contacts` 时，把**神经链接里其他真实角色名单**注进 prompt，要求 LLM 对每个联系人输出 `kind`（real/npc）+ `linkedName`。落库时再用 `matchRealChar()` 对名字做精确/包含兜底匹配，命中即绑定 `linkedCharId` 并置 `kind:'real'`，防 LLM 漏标。
+生成 `chat` / `contacts` 时，把**塑灵里其他真实角色名单**注进 prompt，要求 LLM 对每个联系人输出 `kind`（real/npc）+ `linkedName`。落库时再用 `matchRealChar()` 对名字做精确/包含兜底匹配，命中即绑定 `linkedCharId` 并置 `kind:'real'`，防 LLM 漏标。
 
 ## 关键文件
 

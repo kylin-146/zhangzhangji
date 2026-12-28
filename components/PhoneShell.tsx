@@ -9,6 +9,7 @@ import { useFirstUseGuideStep } from '../utils/firstUseGuide';
 
 
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, Suspense } from 'react';
+import { flushSync } from 'react-dom';
 import { IMPORT_IN_PROGRESS_KEY, useOS } from '../context/OSContext';
 import { importPhaseLabel, type ImportProgressMarker } from '../utils/backupImportPolicy';
 import { RestoreDamagedAssetsStartupNotice } from './BackupMissingAssetsNotice';
@@ -28,6 +29,7 @@ import { setVisibleTimeout } from '../utils/visibleTimeout';
 import { isUserSpaceArrival, finishUserSpaceTransition } from '../utils/userSpaceTransition';
 import { installDeviceAppearanceListeners, readDeviceAppearance } from '../utils/deviceAppearance';
 import { useLocalTestMouseGestures } from '../hooks/useLocalTestMouseGestures';
+import './os/lockScreenTransition.css';
 
 // 按需懒加载各 App —— 切到对应 App 时才下载/解析其代码块，首屏只加载首屏入口与外壳，
 // 大体积 App（MemoryPalace / VRWorld / Songwriting 等）不再压在主包里。
@@ -504,6 +506,10 @@ const PhoneShell: React.FC = () => {
   const callOpenedUnlockedRef = useRef(false);
   // 锁屏只认向上滑动；指针事件同时兼容触屏和桌面鼠标拖动。
   const lockSwipeRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const lockScreenRef = useRef<HTMLDivElement>(null);
+  const lockLeavingRef = useRef(false);
+  const [lockDragY, setLockDragY] = useState(0);
+  const [lockDragging, setLockDragging] = useState(false);
 
   useEffect(() => {
     if (isDataLoaded) void replayEconomyMemories().catch(error => console.warn('[Economy] 角色记忆补写失败', error));
@@ -964,6 +970,60 @@ const PhoneShell: React.FC = () => {
     }
     unlock();
   };
+  /**
+   * 松手/键盘解锁时先把锁屏整体向上滑走。支持的浏览器用 View Transitions 让旧画面盖着新主屏
+   * 滑出，真正露出下面的主屏幕；旧 WebView / 减少动态效果时退回 WAAPI 或直接解锁。
+   */
+  const slideUnlockFromLockScreen = () => {
+    if (lockLeavingRef.current) return;
+    const reduceMotion = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const finishCleanup = () => {
+      lockLeavingRef.current = false;
+      lockSwipeRef.current = null;
+      setLockDragging(false);
+      setLockDragY(0);
+    };
+    const viewDocument = document as Document & {
+      startViewTransition?: (callback: () => void | Promise<void>) => { finished: Promise<void>; ready?: Promise<void>; skipTransition?: () => void };
+    };
+    if (!reduceMotion && typeof viewDocument.startViewTransition === 'function') {
+      lockLeavingRef.current = true;
+      try {
+        const transition = viewDocument.startViewTransition(() => {
+          // 同步提交主屏幕，View Transition 才能在同一帧拍下旧锁屏和新主屏。
+          flushSync(() => unlockFromLockScreen());
+        });
+        const safety = window.setTimeout(() => {
+          try { transition.skipTransition?.(); } catch { /* ignore */ }
+          finishCleanup();
+        }, 1400);
+        transition.ready?.catch(() => {});
+        Promise.resolve(transition.finished).catch(() => {}).finally(finishCleanup);
+        void transition.finished.finally(() => window.clearTimeout(safety));
+        return;
+      } catch { lockLeavingRef.current = false; }
+    }
+    const screen = lockScreenRef.current;
+    if (!reduceMotion && typeof screen?.animate === 'function') {
+      lockLeavingRef.current = true;
+      lockSwipeRef.current = null;
+      const animation = screen.animate([
+        { transform: `translate3d(0, ${lockDragY}px, 0)`, opacity: 1 },
+        { transform: 'translate3d(0, -100%, 0)', opacity: 0.94 },
+      ], { duration: 380, easing: 'cubic-bezier(0.22, 0.75, 0.26, 1)', fill: 'forwards' });
+      let settled = false;
+      const finishFallback = () => {
+        if (settled) return;
+        settled = true;
+        finishCleanup();
+        unlockFromLockScreen();
+      };
+      const safety = window.setTimeout(finishFallback, 500);
+      animation.finished.then(finishFallback, finishFallback).finally(() => window.clearTimeout(safety));
+      return;
+    }
+    unlockFromLockScreen();
+  };
   if (isLocked) {
     const lockBgImageValue = getBgStyle(theme.lockWallpaper || theme.wallpaper);
     const contentColor = theme.contentColor || '#ffffff';
@@ -977,13 +1037,22 @@ const PhoneShell: React.FC = () => {
 
         return (
       <div 
+        ref={lockScreenRef}
         role="button"
         tabIndex={0}
         aria-label="向上滑动解锁"
         onPointerDown={(event) => {
           if (event.pointerType === 'mouse' && event.button !== 0) return;
+          if (lockLeavingRef.current) return;
           lockSwipeRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+          setLockDragging(true);
+          setLockDragY(0);
           event.currentTarget.setPointerCapture?.(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          const start = lockSwipeRef.current;
+          if (!start || start.pointerId !== event.pointerId || lockLeavingRef.current) return;
+          setLockDragY(Math.min(0, event.clientY - start.y));
         }}
         onPointerUp={(event) => {
           const start = lockSwipeRef.current;
@@ -991,17 +1060,29 @@ const PhoneShell: React.FC = () => {
           if (!start || start.pointerId !== event.pointerId) return;
           const dx = event.clientX - start.x;
           const dy = event.clientY - start.y;
-          if (dy <= -64 && Math.abs(dy) > Math.abs(dx) * 1.15) unlockFromLockScreen();
+          if (dy <= -64 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+            slideUnlockFromLockScreen();
+            return;
+          }
+          setLockDragging(false);
+          setLockDragY(0);
         }}
-        onPointerCancel={() => { lockSwipeRef.current = null; }}
+        onPointerCancel={() => { lockSwipeRef.current = null; setLockDragging(false); setLockDragY(0); }}
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
-            unlockFromLockScreen();
+            slideUnlockFromLockScreen();
           }
         }}
         className="relative w-full h-full bg-cover bg-center cursor-pointer overflow-hidden group font-light select-none overscroll-none"
-        style={{ backgroundImage: lockBgImageValue, color: contentColor, touchAction: 'none' }}
+        style={{
+          backgroundImage: lockBgImageValue,
+          color: contentColor,
+          touchAction: 'none',
+          transform: lockDragY ? `translate3d(0, ${lockDragY}px, 0)` : undefined,
+          transition: lockDragging ? 'none' : 'transform 220ms cubic-bezier(0.22, 0.75, 0.26, 1)',
+          willChange: lockDragging ? 'transform' : undefined,
+        }}
       >
         {acnhSkin ? (
             <div className="absolute inset-0 transition-all duration-700 group-hover:opacity-0"

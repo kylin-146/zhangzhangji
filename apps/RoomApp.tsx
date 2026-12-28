@@ -1901,7 +1901,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                         {/* 角色网格 */}
                         <div className="relative z-10 flex-1 overflow-y-auto no-scrollbar px-5 pt-4 pb-4">
                             {characters.length === 0 ? (
-                                <div className={`flex flex-col items-center gap-4 text-center text-[12px] py-10 ${th.empty}`}><img src={roomArt} alt="" className="w-44 max-w-[70%] rounded-2xl shadow-2xl" /><span>还没有角色，先去「神经链接」创建一个吧。</span></div>
+                                <div className={`flex flex-col items-center gap-4 text-center text-[12px] py-10 ${th.empty}`}><img src={roomArt} alt="" className="w-44 max-w-[70%] rounded-2xl shadow-2xl" /><span>还没有角色，先去「塑灵」创建一个吧。</span></div>
                             ) : visitChars.length === 0 ? (
                                 <div className={`text-center text-[12px] py-16 ${th.empty}`}>该分组下没有角色</div>
                             ) : (
@@ -2076,7 +2076,7 @@ ${!shouldGenerateTodo ? `(系统: 今日待办已存在，无需生成，请忽�
                     >
                         <Sparkle size={26} className="text-purple-500 mb-3" />
                         <p className="text-sm font-bold text-slate-700">进入捏人</p>
-                        <p className="text-[10px] text-slate-400 mt-1 leading-relaxed">前往神经链接里的手办展示。</p>
+                        <p className="text-[10px] text-slate-400 mt-1 leading-relaxed">前往塑灵里的手办展示。</p>
                     </button>
                 </div>
             </Modal>

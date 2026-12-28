@@ -258,7 +258,7 @@ const Icon: React.FC<{ name: string; size?: number; style?: React.CSSProperties 
         style: { display: 'inline-block', verticalAlign: 'middle', flexShrink: 0, ...style },
     };
     switch (name) {
-        case 'palace': // 记忆宫殿总图标：大脑 + 圆顶
+        case 'palace': // 思链总图标：大脑 + 圆顶
             return (
                 <svg {...p}>
                     <path d="M12 3a7 7 0 0 0-7 7v8h14v-8a7 7 0 0 0-7-7Z" />
@@ -666,7 +666,7 @@ const MemoryWaterlineEditor: React.FC<{
                     <div style={{ padding: '7px 8px', borderRadius: 9, background: '#faf5ff', color: '#6d28d9', fontWeight: 800, textAlign: 'center' }}>
                         较旧　已向量化整理　｜水位线｜　等待整理　·　最近原文　较新
                     </div>
-                    <div style={{ marginTop: 7 }}><b style={{ color: '#7c3aed' }}>水位线前（较旧的一侧）</b>：聊天已经经过向量化，被整理进记忆宫殿。原记录仍在数据库里，没有删除；AI 平时不再整段重读，需要时会从记忆宫殿召回。</div>
+                    <div style={{ marginTop: 7 }}><b style={{ color: '#7c3aed' }}>水位线前（较旧的一侧）</b>：聊天已经经过向量化，被整理进思链。原记录仍在数据库里，没有删除；AI 平时不再整段重读，需要时会从思链召回。</div>
                     <div style={{ marginTop: 4 }}><b style={{ color: '#7c3aed' }}>水位线后（较新的一侧）</b>：聊天暂时保留为原文，包括正在等待整理的内容，以及 AI 每次直接读取的最近原文。</div>
                     <div style={{ marginTop: 4 }}>等待区攒够设定条数后，整批消息都会用于提取记忆。保存成功后，从这批末尾的下一条继续整理。</div>
                     <div style={{ marginTop: 6, padding: '7px 8px', borderRadius: 9, background: '#faf5ff', color: '#6d28d9' }}>
@@ -674,7 +674,7 @@ const MemoryWaterlineEditor: React.FC<{
                     </div>
                     <div style={{ marginTop: 7, padding: '7px 8px', borderRadius: 9, background: '#fff1f7', color: '#9d174d' }}>
                         <b>见面、剧情里的内容也会被整理吗？会。</b><br />
-                        私聊、见面、通话、剧情、主动消息、小屋、彼方，只要其中有可读内容并进入这个角色的上下文时间线，就都会排进这里，之后跨过同一条水位线进入记忆宫殿。不是只有私聊会整理，也不是每个入口各算一条线。
+                        私聊、见面、通话、剧情、主动消息、小屋、彼方，只要其中有可读内容并进入这个角色的上下文时间线，就都会排进这里，之后跨过同一条水位线进入思链。不是只有私聊会整理，也不是每个入口各算一条线。
                     </div>
                 </div>
             )}
@@ -908,7 +908,7 @@ export default function MemoryPalaceApp() {
         if (!char || bootstrapping) return;
         const lightApi = resolveMemoryPalaceLlm(memoryPalaceConfig.lightLLM, apiConfig);
         if (!hasRunnableMemoryPalaceLlm(lightApi)) {
-            setBootstrapStatus('[err]请先在设置中配置主 API 或在记忆宫殿设置中配置副 API');
+            setBootstrapStatus('[err]请先在设置中配置主 API 或在思链设置中配置副 API');
             return;
         }
         setBootstrapping(true);
@@ -924,7 +924,7 @@ export default function MemoryPalaceApp() {
                 onProgress: (done, total) => setBootstrapStatus(`正在整理第 ${done}/${total} 批历史记忆…（请留在本页）`),
             });
             if (result.totalLines === 0) {
-                setBootstrapStatus('记忆宫殿里还没有可立牌的历史');
+                setBootstrapStatus('思链里还没有可立牌的历史');
             } else if (result.complete) {
                 markPlateBootstrapDone(char.id);
                 clearBootstrapResume(char.id);
@@ -1121,7 +1121,7 @@ export default function MemoryPalaceApp() {
     useEffect(() => {
         if (!char || (char as any).personalityStyle) return;
         // 只在 palace 视图里检测；picker 只是选人页，此时 char 还是上个上下文遗留的 activeCharacterId
-        // （比如刚从阿蟑的聊天退出就打开记忆宫殿），在 picker 里跑会把旧角色当前角色拿去检测
+        // （比如刚从阿蟑的聊天退出就打开思链），在 picker 里跑会把旧角色当前角色拿去检测
         if (view !== 'palace') return;
         // 已经尝试过或已确认过，不再重复检测（避免 LLM 偶发重置人格）
         const skipKey = `mp_personality_tried_${char.id}`;
@@ -1164,7 +1164,7 @@ export default function MemoryPalaceApp() {
         if (!char || detectingPersonality) return;
         const llm = resolveMemoryPalaceLlm(memoryPalaceConfig.lightLLM, apiConfig);
         if (!hasRunnableMemoryPalaceLlm(llm)) {
-            addToast('请先在设置中配置主 API 或在记忆宫殿设置中配置副 API', 'error');
+            addToast('请先在设置中配置主 API 或在思链设置中配置副 API', 'error');
             return;
         }
         const detectingCharId = char.id;
@@ -1410,11 +1410,11 @@ export default function MemoryPalaceApp() {
         const lightApi = resolveMemoryPalaceLlm(memoryPalaceConfig.lightLLM, apiConfig);
         const embedding = memoryPalaceConfig.embedding;
         if (!hasRunnableMemoryPalaceLlm(lightApi)) {
-            addToast('请先在设置中配置主 API 或在记忆宫殿设置中配置副 API', 'error');
+            addToast('请先在设置中配置主 API 或在思链设置中配置副 API', 'error');
             return;
         }
         if (!embedding?.baseUrl || !embedding.apiKey || !embedding.model) {
-            addToast('请先在记忆宫殿设置中完整配置 Embedding API', 'error');
+            addToast('请先在思链设置中完整配置 Embedding API', 'error');
             return;
         }
 
@@ -1541,7 +1541,7 @@ export default function MemoryPalaceApp() {
 
     const openRoom = async (room: MemoryRoom) => {
         if (!char) return;
-        trackEvent('打开记忆宫殿房间', { room });
+        trackEvent('打开思链房间', { room });
         const nodes = await MemoryNodeDB.getByRoom(char.id, room);
         nodes.sort((a: MemoryNode, b: MemoryNode) => b.createdAt - a.createdAt);
         scrollPositionsRef.current.room = 0;
@@ -1887,9 +1887,9 @@ export default function MemoryPalaceApp() {
         } else setView(intent.entryId === 'pixelHome' ? 'pixelHome' : intent.entryId === 'settings' ? 'settings' : 'palace');
     });
 
-    // 切换"记忆宫殿"总开关（picker 卡片上）
+    // 切换"思链"总开关（picker 卡片上）
     const handleTogglePalaceFromPicker = (charId: string, on: boolean) => {
-        trackEvent('开启记忆宫殿', { enabled: on ? 'on' : 'off' });
+        trackEvent('开启思链', { enabled: on ? 'on' : 'off' });
         if (on) {
             updateCharacter(charId, { memoryPalaceEnabled: true } as any);
         } else {
@@ -1917,22 +1917,22 @@ export default function MemoryPalaceApp() {
                 contextRangeMode: 'manual',
                 contextRangePolicyVersion: CONTEXT_RANGE_POLICY_VERSION,
             } as any);
-            addToast('已关闭全自动记忆（记忆宫殿仍在正常运行）', 'info');
+            addToast('已关闭全自动记忆（思链仍在正常运行）', 'info');
             return;
         }
 
         if (!(target as any).memoryPalaceEnabled) {
-            addToast('请先启用记忆宫殿再打开全自动记忆', 'error');
+            addToast('请先启用思链再打开全自动记忆', 'error');
             return;
         }
         const mpEmb = memoryPalaceConfig?.embedding;
         const mpLLM = resolveMemoryPalaceLlm(memoryPalaceConfig?.lightLLM, apiConfig);
         if (!mpEmb?.baseUrl || !mpEmb?.apiKey) {
-            addToast('请先在记忆宫殿设置中配置 Embedding API', 'error');
+            addToast('请先在思链设置中配置 Embedding API', 'error');
             return;
         }
         if (!hasRunnableMemoryPalaceLlm(mpLLM)) {
-            addToast('请先在设置中配置主 API 或在记忆宫殿设置中配置副 API', 'error');
+            addToast('请先在设置中配置主 API 或在思链设置中配置副 API', 'error');
             return;
         }
 
@@ -2067,7 +2067,7 @@ export default function MemoryPalaceApp() {
 
                 const newHwm = getMemoryPalaceHighWaterMark(charId);
                 if (newHwm <= curHwm) {
-                    addToast('追平中断：记忆宫殿处理失败，请检查副 API 配置', 'error');
+                    addToast('追平中断：思链处理失败，请检查副 API 配置', 'error');
                     break;
                 }
                 totalProcessed += result?.processedMessages || 0;
@@ -2255,7 +2255,7 @@ export default function MemoryPalaceApp() {
             return;
         }
         if (!hasRunnableMemoryPalaceLlm(llm)) {
-            addToast('请先在设置中配置主 API 或在记忆宫殿设置中配置副 API', 'error');
+            addToast('请先在设置中配置主 API 或在思链设置中配置副 API', 'error');
             return;
         }
 
@@ -2300,7 +2300,7 @@ export default function MemoryPalaceApp() {
 
     const handleMigrate = async () => {
         if (!char || migrating) return;
-        trackEvent('迁移旧记忆到记忆宫殿');
+        trackEvent('迁移旧记忆到思链');
         const emb = memoryPalaceConfig.embedding;
         if (!emb?.baseUrl || !emb?.apiKey) {
             setMigrationResult('[err]请先配置 Embedding API');
@@ -2315,7 +2315,7 @@ export default function MemoryPalaceApp() {
 
         const lightApi = resolveMemoryPalaceLlm(memoryPalaceConfig.lightLLM, apiConfig);
         if (!hasRunnableMemoryPalaceLlm(lightApi)) {
-            setMigrationResult('[err]请先在设置中配置主 API 或在记忆宫殿设置中配置副 API');
+            setMigrationResult('[err]请先在设置中配置主 API 或在思链设置中配置副 API');
             return;
         }
 
@@ -2355,7 +2355,7 @@ export default function MemoryPalaceApp() {
         trackEvent('手动触发认知消化');
         const lightApi = resolveMemoryPalaceLlm(memoryPalaceConfig.lightLLM, apiConfig);
         if (!hasRunnableMemoryPalaceLlm(lightApi)) {
-            setDigestResult('[err]请先在设置中配置主 API 或在记忆宫殿设置中配置副 API');
+            setDigestResult('[err]请先在设置中配置主 API 或在思链设置中配置副 API');
             return;
         }
 
@@ -2515,17 +2515,17 @@ export default function MemoryPalaceApp() {
     };
 
     /** 清除所有已迁移数据 */
-    /** 一键清空记忆宫殿（本地 + 可选云端）。双重确认后执行。 */
+    /** 一键清空思链（本地 + 可选云端）。双重确认后执行。 */
     const handleWipeAll = async (includeRemote: boolean) => {
         const firstPrompt = includeRemote
-            ? '即将清空【本地 + 云端 Supabase】所有记忆宫殿数据，包括：\n\n' +
+            ? '即将清空【本地 + 云端 Supabase】所有思链数据，包括：\n\n' +
               '- 所有角色的记忆节点、向量、关联、事件盒\n- 高水位标记\n- 云端 memory_vectors 全表\n\n' +
               '此操作不可撤销。确定继续？'
-            : '即将清空【本地】所有记忆宫殿数据（云端保留）。\n\n' +
+            : '即将清空【本地】所有思链数据（云端保留）。\n\n' +
               '包括所有角色的记忆节点、向量、关联、事件盒、高水位标记。\n\n' +
               '此操作不可撤销。确定继续？';
         const firstConfirmed = await requestConfirm({
-            title: includeRemote ? '清空本地与云端记忆宫殿？' : '清空本地记忆宫殿？',
+            title: includeRemote ? '清空本地与云端思链？' : '清空本地思链？',
             message: <span className="whitespace-pre-line">{firstPrompt}</span>,
             confirmText: '继续',
             variant: 'danger',
@@ -2574,7 +2574,7 @@ export default function MemoryPalaceApp() {
         }
     };
 
-    /** 导出当前角色的记忆宫殿为 JSON 文件（接入外置记忆库）。
+    /** 导出当前角色的思链为 JSON 文件（接入外置记忆库）。
      *  含记忆节点 / 事件盒 / 期盼，不含向量（向量与 embedding 模型强绑定，外置库无意义）。 */
     const handleExportMemories = async () => {
         if (!char) return;
@@ -2588,20 +2588,20 @@ export default function MemoryPalaceApp() {
             const c = data.characters[0]?.counts;
             const nodeCount = c?.nodes ?? 0;
             if (nodeCount === 0) {
-                setExportResult('[warn]当前角色还没有记忆宫殿节点，没什么可导出的');
+                setExportResult('[warn]当前角色还没有思链节点，没什么可导出的');
                 return;
             }
-            // 导出前明文密钥体检 + 二次确认（记忆宫殿正常不含密钥 → 提示「安全，可分享」）。
+            // 导出前明文密钥体检 + 二次确认（思链正常不含密钥 → 提示「安全，可分享」）。
             if (!(await confirmExportSafety(data))) return;
             const json = JSON.stringify(data, null, 2);
             const safeName = (char.name || 'character').replace(/[\\/:*?"<>|]/g, '_');
-            const fileName = `${safeName}_记忆宫殿_${new Date().toISOString().slice(0, 10)}.json`;
-            const exportDisposition = await saveMemoryPalaceExport(json, fileName, `${char.name}的记忆宫殿`);
+            const fileName = `${safeName}_思链_${new Date().toISOString().slice(0, 10)}.json`;
+            const exportDisposition = await saveMemoryPalaceExport(json, fileName, `${char.name}的思链`);
             if (exportDisposition.kind === 'cancelled') {
                 setExportResult('[warn]已取消分享');
                 return;
             }
-            trackEvent('导出记忆宫殿备份');
+            trackEvent('导出思链备份');
             const vecPart = exportWithVectors ? `、${c.vectors} 条向量` : '';
             const destination = exportDisposition.kind === 'shared' ? '已交给系统分享，请在所选应用中完成保存：' : '已交给浏览器下载：';
             setExportResult(`[ok]${destination}${nodeCount} 条记忆、${c.eventBoxes} 个事件盒、${c.anticipations} 个期盼${vecPart}`);
@@ -2612,7 +2612,7 @@ export default function MemoryPalaceApp() {
         }
     };
 
-    /** 选了导入文件后：解析 JSON → 校验 → 合并进当前角色的记忆宫殿。 */
+    /** 选了导入文件后：解析 JSON → 校验 → 合并进当前角色的思链。 */
     const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const fileObj = e.target.files?.[0];
         // 清空 input，方便重复选同一个文件也能再次触发 onChange
@@ -2624,7 +2624,7 @@ export default function MemoryPalaceApp() {
             const text = await fileObj.text();
             const data = JSON.parse(text);
             if (!isMemoryPalaceExportFile(data)) {
-                setImportResult('[err]这不是 蟑蟑机 记忆宫殿导出文件');
+                setImportResult('[err]这不是 蟑蟑机 思链导出文件');
                 return;
             }
             const totalNodes = data.characters.reduce((s, c) => s + (c.nodes?.length || 0), 0);
@@ -2633,7 +2633,7 @@ export default function MemoryPalaceApp() {
                 title: `导入 ${totalNodes} 条记忆？`,
                 message: (
                     <span className="whitespace-pre-line">
-                        {`即将把文件里的 ${totalNodes} 条记忆合并进【${char.name}】的记忆宫殿。\n\n· 不会覆盖现有记忆，是追加合并（重复导入会得到多份副本）。\n${hadVectors ? '· 文件含向量，将一并导入。' : '· 文件不含向量，导入后这些记忆需重建向量才能被语义检索。'}`}
+                        {`即将把文件里的 ${totalNodes} 条记忆合并进【${char.name}】的思链。\n\n· 不会覆盖现有记忆，是追加合并（重复导入会得到多份副本）。\n${hadVectors ? '· 文件含向量，将一并导入。' : '· 文件不含向量，导入后这些记忆需重建向量才能被语义检索。'}`}
                     </span>
                 ),
                 confirmText: '导入合并',
@@ -2642,7 +2642,7 @@ export default function MemoryPalaceApp() {
             if (!confirmed) return;
 
             const result = await importMemoryPalace(data, char.id);
-            trackEvent('导入记忆宫殿备份');
+            trackEvent('导入思链备份');
             const vecPart = result.vectors > 0 ? `、${result.vectors} 条向量` : '';
             const platePart = result.roomPlateEntries > 0 ? `、${result.roomPlateEntries} 条门牌认知` : '';
             setImportResult(
@@ -2672,11 +2672,11 @@ export default function MemoryPalaceApp() {
         const emb = memoryPalaceConfig.embedding;
         const llm = resolveMemoryPalaceLlm(memoryPalaceConfig.lightLLM, apiConfig);
         if (!emb?.baseUrl || !emb?.apiKey || !emb?.model) {
-            setExternalImportResult('[err]请先在记忆宫殿设置中配置 Embedding API');
+            setExternalImportResult('[err]请先在思链设置中配置 Embedding API');
             return;
         }
         if (!hasRunnableMemoryPalaceLlm(llm)) {
-            setExternalImportResult('[err]请先在设置中配置主 API 或在记忆宫殿设置中配置副 API');
+            setExternalImportResult('[err]请先在设置中配置主 API 或在思链设置中配置副 API');
             return;
         }
 
@@ -2789,10 +2789,10 @@ export default function MemoryPalaceApp() {
                 />
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, position: 'relative', zIndex: 1 }}>
-                    <BackButton onClick={closeApp} aria-label="退出记忆宫殿" className={MP_BACK_CLS} />
+                    <BackButton onClick={closeApp} aria-label="退出思链" className={MP_BACK_CLS} />
                     <div
                         onClick={() => setView('globalSettings')}
-                        title="记忆宫殿全局配置（API 等）"
+                        title="思链全局配置（API 等）"
                         style={{
                             position: 'relative',
                             width: 36, height: 36, borderRadius: 12,
@@ -2867,7 +2867,7 @@ export default function MemoryPalaceApp() {
                             color: '#a78bfa', marginBottom: 10, textTransform: 'uppercase',
                         }}
                     >
-                        Memory Palace
+                        THOUGHT LINK
                     </div>
                     <div
                         style={{
@@ -2879,7 +2879,7 @@ export default function MemoryPalaceApp() {
                             marginBottom: 6,
                         }}
                     >
-                        记忆宫殿
+                        思链
                     </div>
                     <div style={{ fontSize: 12, color: '#8b5cf6', opacity: 0.8, letterSpacing: '0.04em' }}>
                         选择一个角色 · 开启 TA 的七房间思维空间
@@ -3006,7 +3006,7 @@ export default function MemoryPalaceApp() {
 
                                         {/* 开关区 */}
                                         <div data-guide={c.id === GUIDE_SULLY_ID ? 'sully-memory' : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                            {/* 记忆宫殿开关 */}
+                                            {/* 思链开关 */}
                                             <div
                                                 style={{
                                                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -3032,7 +3032,7 @@ export default function MemoryPalaceApp() {
                                                     </div>
                                                     <div style={{ minWidth: 0, flex: 1 }}>
                                                         <div style={{ fontSize: 13, fontWeight: 700, color: '#1f1147' }}>
-                                                            记忆宫殿
+                                                            思链
                                                         </div>
                                                         <div
                                                             style={{
@@ -3351,7 +3351,7 @@ export default function MemoryPalaceApp() {
         </React.Suspense>;
     }
 
-    // ─── 未启用记忆宫殿 ─────────────────────────────────
+    // ─── 未启用思链 ─────────────────────────────────
     // 走到这里时只有全局配置页可能没有 char（上面的 picker 分支兜住了其它 view），
     // 下面各个角色视图都带上 char 判断，免得从选人页直接进全局配置时读空角色崩掉
 
@@ -3366,9 +3366,9 @@ export default function MemoryPalaceApp() {
                     <div style={{ marginBottom: 16, color: '#c4b5fd', display: 'inline-flex' }}>
                         <Icon name="palace" size={56} />
                     </div>
-                    <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>记忆宫殿</div>
+                    <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>思链</div>
                     <div style={{ fontSize: 13, marginBottom: 20 }}>
-                        {char.name} 尚未开启记忆宫殿功能
+                        {char.name} 尚未开启思链功能
                     </div>
                     <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 20 }}>
                         请返回角色选择页开启
@@ -3558,7 +3558,7 @@ export default function MemoryPalaceApp() {
                         <Icon name="settings" size={28} />
                     </div>
                     <div style={{ fontSize: 16, fontWeight: 700 }}>
-                        {isGlobal ? '记忆宫殿 · 全局配置' : `${char?.name ?? ''} 的记忆设置`}
+                        {isGlobal ? '思链 · 全局配置' : `${char?.name ?? ''} 的记忆设置`}
                     </div>
                     <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>
                         {isGlobal ? '所有角色共用同一套 API · 与角色无关' : '仅对当前角色生效'}
@@ -3590,7 +3590,7 @@ export default function MemoryPalaceApp() {
                         <Icon name="warning" size={14} />
                         <span>兼顾记忆质量与费用</span>
                     </div>
-                    记忆宫殿的后台处理（话题切分、记忆提取、关联分析、认知消化）使用下方配置的「副 API」，
+                    思链的后台处理（话题切分、记忆提取、关联分析、认知消化）使用下方配置的「副 API」，
                     模型的理解和整理能力会影响记忆质量。<br/>
                     <b>建议选择比主 API 更便宜、同时能可靠处理记忆的模型</b>，不必只追求最低价格。日常整理按你设置的节奏触发，并不是每条消息都整理一次。<br/>
                     <span style={{ fontSize: 11, color: '#b91c1c' }}>
@@ -3612,7 +3612,7 @@ export default function MemoryPalaceApp() {
                         followButtonLabel="清空并回退主 API"
                         globalScopeNotice="全局共用 · 所有角色的记忆整理共用此配置"
                         helperText="留空时自动回退使用全局主对话 API（会消耗主 API 额度）；想节省主 API 额度可绑定或填写便宜的对话模型。"
-                        meta={{ appId: 'memory_palace', appName: '记忆宫殿' }}
+                        meta={{ appId: 'memory_palace', appName: '思链' }}
                     />
                 </div>
 
@@ -3631,7 +3631,7 @@ export default function MemoryPalaceApp() {
                         <br/>
                         <span style={{ color: '#a16207', fontWeight: 600 }}>
                             注意：Embedding 用的是 <code>/embeddings</code> 端点，和主 API 不通用，因此
-                            <b>不会自动回退</b>。不配置则记忆宫殿的向量化流程无法运行。
+                            <b>不会自动回退</b>。不配置则思链的向量化流程无法运行。
                         </span>
                     </div>
 
@@ -5064,7 +5064,7 @@ export default function MemoryPalaceApp() {
                         <span>导出 / 导入记忆</span>
                     </div>
                     <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 12, lineHeight: 1.6 }}>
-                        把 <b>{char.name}</b> 记忆宫殿里的全部记忆导出成 JSON：含每条记忆的正文、房间、重要性、情绪、标签、时间，
+                        把 <b>{char.name}</b> 思链里的全部记忆导出成 JSON：含每条记忆的正文、房间、重要性、情绪、标签、时间，
                         以及事件盒（整合回忆）、窗台期盼和房间门牌（常驻认知）。
                     </div>
 
@@ -5183,7 +5183,7 @@ export default function MemoryPalaceApp() {
                                 <div><b>会导给谁？</b> 只导入当前选中的【{char?.name || '当前角色'}】，不会串到其他角色。</div>
                                 <div><b>会覆盖旧记忆吗？</b> 不会；只追加新节点，相似内容会在向量阶段去重。</div>
                                 <div><b>会压缩原文吗？</b> 不会；只整理时间、事件边界和第一人称视角，长事件宁可拆多条也不省略。</div>
-                                <div><b>会写到哪里？</b> 同一次清洗结果会双写：一份进记忆宫殿向量库，一份按日期合并进神经链接的角色记忆档案。</div>
+                                <div><b>会写到哪里？</b> 同一次清洗结果会双写：一份进思链向量库，一份按日期合并进神经链接的角色记忆档案。</div>
                                 <div><b>和全自动水位线有什么不同？</b> 双写方式相同；但外部文本没有聊天消息 ID，所以不会推进水位线，也不会隐藏聊天记录。</div>
                                 <div><b>会调用什么？</b> 先用副 API 清洗和分房间，再用 Embedding API 生成向量；宫殿内部仍会建立记忆关联。</div>
                                 <div><b>超过 5 万字怎么办？</b> 页面会在本地计算并建议批数；超限内容不会上传或调用 API。</div>
@@ -5230,7 +5230,7 @@ export default function MemoryPalaceApp() {
                     {/* 结构化导入：把本系统导出的 JSON 合并回当前角色（跨设备迁移 / 恢复） */}
                     <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #dbeafe' }}>
                         <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 10, lineHeight: 1.6 }}>
-                            已经是 蟑蟑机 记忆宫殿 JSON 的文件无需清洗，可直接合并进 <b>{char.name}</b>（追加，不覆盖）。
+                            已经是 蟑蟑机 思链 JSON 的文件无需清洗，可直接合并进 <b>{char.name}</b>（追加，不覆盖）。
                         </div>
 
                         {importResult && (
@@ -5377,7 +5377,7 @@ export default function MemoryPalaceApp() {
                         style={{ fontSize: 18, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
                     >
                         <TokenImg value={char.avatar} alt="" style={{ width: 24, height: 24, borderRadius: 8, objectFit: 'cover' }} />
-                        {char.name} 的记忆宫殿
+                        {char.name} 的思链
                         <span style={{ fontSize: 10, color: '#9ca3af' }}>▼</span>
                     </div>
                     <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>
@@ -6386,7 +6386,7 @@ export default function MemoryPalaceApp() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                     <BackButton
                         onClick={() => { setView(prevView); setSelectedNode(null); setEditing(false); }}
-                        aria-label={`返回${prevView === 'palace' ? '记忆宫殿' : prevView === 'all' ? '全部记忆' : prevView === 'boxes' ? '事件盒' : getRoomLabel(selectedRoom || selectedNode.room, userProfile?.name)}`}
+                        aria-label={`返回${prevView === 'palace' ? '思链' : prevView === 'all' ? '全部记忆' : prevView === 'boxes' ? '事件盒' : getRoomLabel(selectedRoom || selectedNode.room, userProfile?.name)}`}
                         className={MP_BACK_CLS}
                     />
                     {!editing && (

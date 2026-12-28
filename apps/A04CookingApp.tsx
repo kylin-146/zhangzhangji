@@ -52,10 +52,10 @@ const A04CookingApp: React.FC = () => {
         setStage('served');
     };
     return <div className="a04-cooking" data-testid="a04-cooking-app">
-        <header className="a04-header"><BackButton onClick={character ? leave : closeApp} /><img src={cookingIcon} alt="" className="a04-header-icon" /><h1>{character ? `${character.name}的厨房` : '做饭'}</h1></header>
-        {!character ? <main className="a04-body"><img src={cookingArt} alt="" className="a04-hero" /><h2>和谁一起做饭？</h2><div className="a04-people">{characters.map(item => <button type="button" key={item.id} onClick={() => { reset(); setCharacterId(item.id); }}>
-            {item.avatar && <TokenImg value={item.avatar} alt="" />}<span>{item.name}</span></button>)}</div>{!characters.length && <p>还没有角色，请先到神经链接添加角色。</p>}</main> : <main className="a04-body">
-            <div className="a04-progress" aria-label="做饭进度">{steps.map((step, index) => <span key={step} className={steps.indexOf(stage) >= index ? 'active' : ''}>{stageNames[index]}</span>)}</div>
+        <header className="a04-header"><BackButton onClick={character ? leave : closeApp} /><img src={cookingIcon} alt="" className="a04-header-icon" /><h1>{character ? `${character.name}的厨房` : '-伴餐链路'}</h1></header>
+        {!character ? <main className="a04-body"><img src={cookingArt} alt="" className="a04-hero" /><h2>和谁一起开始伴餐？</h2><div className="a04-people">{characters.map(item => <button type="button" key={item.id} onClick={() => { reset(); setCharacterId(item.id); }}>
+            {item.avatar && <TokenImg value={item.avatar} alt="" />}<span>{item.name}</span></button>)}</div>{!characters.length && <p>还没有角色，请先到塑灵添加角色。</p>}</main> : <main className="a04-body">
+            <div className="a04-progress" aria-label="伴餐进度">{steps.map((step, index) => <span key={step} className={steps.indexOf(stage) >= index ? 'active' : ''}>{stageNames[index]}</span>)}</div>
             <section className="a04-board" data-stage={stage} aria-live="polite"><div className="a04-plate-illustration">{stage === 'select' ? <CookingPot weight="thin" /> : stage === 'cooking' ? <CookingPot weight="fill" /> : stage === 'cooked' ? <CookingPot weight="duotone" /> : stage === 'plated' ? <ForkKnife weight="duotone" /> : <ForkKnife weight="duotone" />}</div>
                 <h2>{dish?.name ?? '今天做什么？'}</h2>{dish && <p>{dish.description}</p>}{stage === 'served' && dish && <p className="a04-feedback"><CheckCircle weight="fill" />{character.name}：{dish.feedback}</p>}</section>
             {stage === 'select' && <><section className="a04-options"><h3>食材</h3><div className="a04-chips">{INGREDIENTS.map(([id, label]) => <button type="button" key={id} aria-pressed={ingredients.includes(id)} onClick={() => toggle(id, setIngredients)}>{ingredientArt[id] && <img src={ingredientArt[id]} alt="" className="a04-chip-art" aria-hidden="true" />}{label}</button>)}</div></section>

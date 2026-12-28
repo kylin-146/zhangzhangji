@@ -69,10 +69,10 @@ import {
     getExternalMemoryOverLimitMessage,
 } from '../utils/memoryPalace/externalMemory';
 
-// ── 神经链接 · 列表页视觉件（主题色留白风）────────────────────
+// ── 塑灵 · 列表页视觉件（主题色留白风）────────────────────
 // 之前的「星点 + 玻璃饰带 + 华丽头像框」看久了眼花、低端机也重绘卡。
 // 改成留白为主的干净版：主题色淡底、圆角方钮、朴素圆头像、素白卡片。
-// 神经链接是系统界面，强调色一律用主题色 token（底色按主题色相调淡），不写死紫色，用户换主题色时整页跟着变。
+// 塑灵是系统界面，强调色一律用主题色 token（底色按主题色相调淡），不写死紫色，用户换主题色时整页跟着变。
 // 无常驻动画 / 无 filter / 无大模糊阴影，既清爽又省电。仅列表页，编辑页不动。
 
 const CharacterCard: React.FC<{
@@ -120,7 +120,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
   const { requestConfirm, confirmDialog } = useConfirmDialog({ portal: true });
   const launchIntent = profileCharacterId ? null : characterLaunch.peek();
   const [view, setView] = useState<'list' | 'detail'>(() => profileCharacterId || launchIntent ? 'detail' : 'list');
-  // 主界面栏目：进入神经链接先看「角色」，从详情返回时保留当前栏目。
+  // 主界面栏目：进入塑灵先看「角色」，从详情返回时保留当前栏目。
   const [listTab, setListTab] = useState<CharacterListTab>('characters');
   const listScrollRef = useRef<HTMLDivElement>(null);
   const roleCharacters = useMemo(() => charactersForListTab(characters, 'characters'), [characters]);
@@ -417,13 +417,13 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
   const openSettings = () => {
       closeSearch();
       setShowSettingsModal(true);
-      trackEvent('打开神经链接设置');
+      trackEvent('打开塑灵设置');
   };
 
   const openCreateMenu = () => {
       closeSearch();
       setShowCreateMenu(true);
-      trackEvent('打开神经链接新建菜单');
+      trackEvent('打开塑灵新建菜单');
   };
 
   const chooseCreate = (kind: 'character' | 'npc' | 'batch') => {
@@ -663,7 +663,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
                   ],
                   temperature: 0.3,
               })
-          }, 0, 0, { appId: 'character', appName: '神经链接', charId: targetId, charName: formData.name, purpose: '月度核心记忆提炼' });
+          }, 0, 0, { appId: 'character', appName: '塑灵', charId: targetId, charName: formData.name, purpose: '月度核心记忆提炼' });
           const dt = Math.round(performance.now() - t0);
           const summary = extractContent(data);
           if (!summary) {
@@ -756,7 +756,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
               headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiConfig.apiKey}` },
               body: JSON.stringify({ model: apiConfig.model, messages: (await ContextBuilder.buildCharacterRequest({ ...characterContextInput, scene: 'memory.summary' }, [{ role: 'user', content: prompt }])), temperature: 0.5, max_tokens: 8000, stream: false }),
               __sullyFixedOutputLimit: true,
-          }, 0, 0, { appId: 'character', appName: '神经链接', charId: targetId, charName: formData.name, purpose: '单日记忆强制归档' });
+          }, 0, 0, { appId: 'character', appName: '塑灵', charId: targetId, charName: formData.name, purpose: '单日记忆强制归档' });
           // 半句摘要不存：存成记忆之后补不回来，原来那条也会被它替换掉
           if (isTruncatedCompletionAtOutputLimit(data)) throw new Error(outputLimitIncompleteMessage(true));
           let summary = extractContent(data).replace(/^["']|["']$/g, '');
@@ -950,7 +950,7 @@ const Character: React.FC<{ profileCharacterId?: string }> = ({ profileCharacter
                             temperature: 0.5
                         }),
                         __sullyFixedOutputLimit: true,
-                    }, 0, 0, { appId: 'character', appName: '神经链接', charId: targetId, charName: formData.name, purpose: '批量记忆总结' });
+                    }, 0, 0, { appId: 'character', appName: '塑灵', charId: targetId, charName: formData.name, purpose: '批量记忆总结' });
                 } catch (e) {
                     // 单天失败软跳过，继续后面的日期（与原 if(response.ok) 的语义一致）；输出上限的原因记下来最后说
                     if (isOutputLimitError(e)) hitOutputLimit = true;
@@ -1149,7 +1149,7 @@ ${isInitialGeneration ? `
                   // 流式响应由 safeResponseJson 拼回完整对象，下游 extractContent 无需改动。
                   stream: apiConfig.stream === true
               })
-          }, 0, 0, { appId: 'character', appName: '神经链接', charId: targetId, charName, purpose: '生成用户印象档案' });
+          }, 0, 0, { appId: 'character', appName: '塑灵', charId: targetId, charName, purpose: '生成用户印象档案' });
           const parsed = parseGeneratedImpression(data);
 
           if (editingIdRef.current === targetId) {
@@ -1340,12 +1340,12 @@ ${isInitialGeneration ? `
                     </button>
                     <div className="pointer-events-none flex min-w-0 items-center justify-center gap-2">
                         <span className="character-neu-spark text-[12px]">✦</span>
-                        <h1 className="truncate font-serif text-[22px] font-semibold tracking-[0.12em] text-[#f4e8ed]">神经链接</h1>
+                        <h1 className="truncate font-serif text-[22px] font-semibold tracking-[0.12em] text-[#f4e8ed]">塑灵</h1>
                         <span className="character-neu-spark text-[12px]">✦</span>
                     </div>
                     <button type="button" aria-label="打开人物关系" onClick={() => openApp(AppID.Relationships)} className="character-neu-relation h-9 shrink-0 rounded-full border border-[#e7a0ab]/35 bg-[#e7a0ab]/[0.07] px-3.5 text-[12px] font-medium text-[#f0b4bf] active:bg-[#e7a0ab]/[0.15]">人物关系</button>
                 </header>
-                <div role="tablist" aria-label="神经链接栏目" className="character-neu-tabs relative z-10 mx-4 grid shrink-0 grid-cols-2 gap-1 rounded-[22px] border border-white/[0.06] bg-[#15141c]/90 p-1.5">
+                <div role="tablist" aria-label="塑灵栏目" className="character-neu-tabs relative z-10 mx-4 grid shrink-0 grid-cols-2 gap-1 rounded-[22px] border border-white/[0.06] bg-[#15141c]/90 p-1.5">
                     {CHARACTER_LIST_TABS.map(tab => {
                         const active = !searchActive && listTab === tab.id;
                         const count = tab.id === 'npc' ? npcCharacters.length : roleCharacters.length;
@@ -1395,7 +1395,7 @@ ${isInitialGeneration ? `
                         <button type="button" aria-label={neuralLayout === 'grid' ? '切换到角色轮播' : '切换到网格视图'} aria-pressed={neuralLayout === 'grid'} title={neuralLayout === 'grid' ? '切换角色轮播' : '切换网格视图'} onClick={() => { const next = neuralLayout === 'grid' ? 'stage' : 'grid'; setNeuralLayout(next); try { localStorage.setItem('os_character_neural_layout', next); } catch {} }} className={`character-neu-icon grid h-9 w-9 place-items-center rounded-[13px] border active:bg-white/[0.1] ${neuralLayout === 'grid' ? 'border-[#efb3bf]/40 bg-[#efb3bf]/10 text-[#f2c0c9]' : 'border-white/[0.08] bg-white/[0.045] text-[#d9cbd3]'}`}>
                             <SquaresFour className="h-[18px] w-[18px]" weight={neuralLayout === 'grid' ? 'fill' : 'regular'} />
                         </button>
-                        <button type="button" aria-label="神经链接设置" title="神经链接设置" onClick={openSettings} className="character-neu-icon grid h-9 w-9 place-items-center rounded-[13px] border border-white/[0.08] bg-white/[0.045] text-[#d9cbd3] active:bg-white/[0.1]">
+                        <button type="button" aria-label="塑灵设置" title="塑灵设置" onClick={openSettings} className="character-neu-icon grid h-9 w-9 place-items-center rounded-[13px] border border-white/[0.08] bg-white/[0.045] text-[#d9cbd3] active:bg-white/[0.1]">
                             <GearSix className="h-[19px] w-[19px]" weight="regular" />
                         </button>
                     </div>
@@ -1698,7 +1698,7 @@ ${isInitialGeneration ? `
                                     <button type="button" aria-pressed={!!formData.isNpc} onClick={() => { if (!formData.isNpc) handleChange('isNpc', true); }}
                                         className={`min-h-10 rounded-xl px-4 text-sm font-medium transition-colors ${formData.isNpc ? 'bg-primary text-white shadow-sm' : 'text-slate-500 hover:text-primary/70'}`}>NPC</button>
                                 </div>
-                                <p className="mt-1.5 text-[10px] text-slate-400">只影响神经链接主界面的栏目归类，聊天、记忆与人物关系保持不变。</p>
+                                <p className="mt-1.5 text-[10px] text-slate-400">只影响塑灵主界面的栏目归类，聊天、记忆与人物关系保持不变。</p>
                             </div>
 
                             <div>
@@ -2451,8 +2451,8 @@ ${isInitialGeneration ? `
             </div>
         </Modal>
 
-        {/* 神经链接设置：分组、删除角色 / NPC、导入角色卡 */}
-        <Modal isOpen={showSettingsModal} title="神经链接设置" onClose={() => { setShowSettingsModal(false); setNewGroupName(''); }}>
+        {/* 塑灵设置：分组、删除角色 / NPC、导入角色卡 */}
+        <Modal isOpen={showSettingsModal} title="塑灵设置" onClose={() => { setShowSettingsModal(false); setNewGroupName(''); }}>
             <div className="space-y-5">
                 <section aria-label="分组管理" className="space-y-2.5">
                     <div>

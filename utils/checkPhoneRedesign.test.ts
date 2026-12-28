@@ -52,7 +52,7 @@ it('入口页是参考图的三个模式，并保留搜索和 API 设置', () =>
     expect(host.textContent).toContain('让TA查我');
     expect(host.textContent).toContain('捡手机');
     expect(host.querySelector('input[aria-label="搜索角色"]')).not.toBeNull();
-    expect(host.querySelector('button[aria-label="查手机 API 设置"]')).not.toBeNull();
+    expect(host.querySelector('button[aria-label="信号寻回 API 设置"]')).not.toBeNull();
     expect(host.querySelectorAll('button[aria-label^="查看"][aria-label$="的手机"]')).toHaveLength(2);
 });
 

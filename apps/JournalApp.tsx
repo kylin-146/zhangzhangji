@@ -140,17 +140,10 @@ const JournalApp: React.FC = () => {
     // --- Data Loading ---
 
     useEffect(() => {
-        if (characters.length > 0 && activeCharacterId) {
-            const initial = characters.find(c => c.id === activeCharacterId);
-            if (initial) {
-                setSelectedChar(initial);
-                setMode('calendar');
-                loadDiaries(initial.id);
-            }
-        }
-        // Load custom stickers from new journal store
+        // 进入交换日记先落在日记本选择页；只有点选某本日记，或从带角色参数的快捷入口进来，
+        // 才进入它的日历页。这里不再因为当前激活角色而自动跳过选择页。
         DB.getJournalStickers().then(setCustomStickers);
-    }, [activeCharacterId]);
+    }, []);
 
     const loadDiaries = async (charId: string) => {
         const list = await DB.getDiariesByCharId(charId);

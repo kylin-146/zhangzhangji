@@ -29,7 +29,7 @@ describe('神经链接 角色 / NPC 归类', () => {
         expect(CHARACTER_LIST_TABS.map(tab => tab.label)).toEqual(['角色', 'NPC']);
         const source = read('../apps/Character.tsx');
         expect(source).toContain("useState<CharacterListTab>('characters')");
-        expect(source).toContain('role="tablist" aria-label="神经链接栏目"');
+        expect(source).toContain('role="tablist" aria-label="塑灵栏目"');
         expect(source).toContain('character-neu-tabs');
         expect(source).toContain('<CharacterNeuralStage');
         expect(source).toContain('const [neuralLayout, setNeuralLayout]');

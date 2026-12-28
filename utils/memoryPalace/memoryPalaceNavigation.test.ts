@@ -180,15 +180,15 @@ describe('MemoryPalaceApp list scroll preservation and return sync', () => {
             findClickableByText('便利贴里的约定事项').click();
         });
 
-        expect(host.querySelector('button[aria-label="返回记忆宫殿"]')).not.toBeNull();
+        expect(host.querySelector('button[aria-label="返回思链"]')).not.toBeNull();
         await act(async () => {
-            host.querySelector<HTMLElement>('button[aria-label="返回记忆宫殿"]')!.click();
+            host.querySelector<HTMLElement>('button[aria-label="返回思链"]')!.click();
         });
 
         const restoredPalace = host.querySelector<HTMLDivElement>('[data-mp-scroll-view="palace"]');
         expect(restoredPalace).not.toBeNull();
         expect(restoredPalace!.scrollTop).toBe(260);
-        expect(host.textContent).toContain('阿泽 的记忆宫殿');
+        expect(host.textContent).toContain('阿泽 的思链');
     });
 });
 
@@ -203,7 +203,7 @@ it('远程设置保留上传进度、错误原因和未尝试数量，统计只�
     const http = vi.fn().mockResolvedValueOnce(new Response(null, { status: 201 })).mockReturnValueOnce(pendingPage);
     vi.stubGlobal('fetch', http);
     await act(async () => { root.render(React.createElement(MemoryPalaceApp)); });
-    act(() => host.querySelector<HTMLElement>('[title="记忆宫殿全局配置（API 等）"]')!.click());
+    act(() => host.querySelector<HTMLElement>('[title="思链全局配置（API 等）"]')!.click());
     act(() => findClickableByText('同步本地向量到远程').click());
     await act(async () => { await vi.waitFor(() => expect(http).toHaveBeenCalledTimes(2)); });
     expect(host.querySelector('[role="status"]')?.textContent).toContain('成功 50 · 失败 0 · 上传中 50 · 尚未尝试 1');

@@ -43,7 +43,7 @@ it.each(['detail', 'menu'])('%s 入口有旧同步编号也允许补发，不依
     expect(sync).toBeDefined(); expect(sync.disabled).toBe(false);
     await act(async () => sync.click());
     expect(mocks.sync).toHaveBeenCalledWith('c', 'r', '淘宝');
-    expect(mocks.toast).toHaveBeenCalledWith('已把这条查手机记录同步到私聊', 'success');
+        expect(mocks.toast).toHaveBeenCalledWith('已把这条信号寻回记录同步到私聊', 'success');
 });
 
 it('同步期间防连点，已有卡片给出提示，失败后仍可再试', async () => {

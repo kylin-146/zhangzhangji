@@ -173,7 +173,7 @@ const TAVERN_STYLES: TavernStyle[] = [
 //   on every render, which remounted whole sub-app subtrees → list items kept
 //   re-playing their entrance animation (闪烁) and chat scroll snapped back.)
 // ============================================================
-// 查手机深色页面的顶部留白：让开安全区和 蟑蟑机 状态栏。不画时间电量，免得和系统状态栏叠成两条、时间对不上。
+// 信号寻回深色页面的顶部留白：让开安全区和 蟑蟑机 状态栏。不画时间电量，免得和系统状态栏叠成两条、时间对不上。
 const StatusStrip: React.FC = () => (
     <div className="shrink-0" data-statusbar-tone="light" style={{ height: 'calc(var(--chrome-top) + 0.5rem)' }} />
 );
@@ -412,7 +412,7 @@ const CheckPhone: React.FC = () => {
         onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); lpFired.current = true; onLong(); },
     });
 
-    // 人格模拟：演出脚本在全局 store 后台生成，生成期间用户可离开查手机/切到别的 OS App
+    // 人格模拟：演出脚本在全局 store 后台生成，生成期间用户可离开信号寻回/切到别的 OS App
     const sim = usePersonaSim(targetChar?.id ?? '');
     const simDeepLink = usePersonaSimDeepLink();
     const [showInner, setShowInner] = useState(false);
@@ -604,14 +604,14 @@ const CheckPhone: React.FC = () => {
         setActiveAppId('home');
     };
 
-    // 切换「查手机内容是否同步到私聊」（默认开）
+    // 切换「信号寻回内容是否同步到私聊」（默认开）
     const toggleSendToChat = () => {
         if (!targetChar) return;
         const next = !(targetChar.phoneState?.sendToChat !== false);
         updateCharacter(targetChar.id, {
             phoneState: { ...targetChar.phoneState, records: targetChar.phoneState?.records || [], sendToChat: next },
         });
-        addToast(next ? '已开启 · 查手机内容会同步到私聊' : '已关闭 · 查手机内容仅本地可见', 'info');
+        addToast(next ? '已开启 · 信号寻回内容会同步到私聊' : '已关闭 · 信号寻回内容仅本地可见', 'info');
     };
 
     // 打开 Messages：把已读时间戳推到现在 → 清掉未读红点
@@ -951,7 +951,7 @@ ${realCharRule}
                 }),
                 __sullyMeta: {
                     appId: 'checkphone',
-                    appName: '查手机',
+                    appName: '信号寻回',
                     charId: targetChar.id,
                     charName: targetChar.name,
                     purpose: purposeLabel,
@@ -1062,7 +1062,7 @@ ${realCharRule}
     // ============================================================
 
     // 裸 LLM 调用（智能体生成 / 互动续写共用）
-    const callLLM = async (prompt: string, temperature = 0.85, withCharacter = true, purpose = '查手机AI生成'): Promise<string> => {
+    const callLLM = async (prompt: string, temperature = 0.85, withCharacter = true, purpose = '信号寻回AI生成'): Promise<string> => {
         const recent = withCharacter && targetChar ? await loadCharacterContextMessages(targetChar) : [];
         const messages = withCharacter && targetChar ? (await ContextBuilder.buildCharacterRequest({
             scene: 'apps.checkPhone',
@@ -1074,7 +1074,7 @@ ${realCharRule}
             body: JSON.stringify({ model: effectiveApiConfig.model, messages, temperature }),
             __sullyMeta: {
                 appId: 'checkphone',
-                appName: '查手机',
+                appName: '信号寻回',
                 ...(targetChar ? { charId: targetChar.id, charName: targetChar.name } : {}),
                 purpose,
             },
@@ -1202,7 +1202,7 @@ ${AI_VENDOR_LORE}
 
             if (!newSessions.length) { addToast('没抓到内容，再试一次', 'error'); return; }
 
-            // 漏风：跟随查手机全局 sendToChat —— 开则往私聊塞一张卡片。
+            // 漏风：跟随信号寻回全局 sendToChat —— 开则往私聊塞一张卡片。
             // 措辞同样是「你自己手机上的 AI 记录」，第二人称，不暗示用户在偷看。
             if (pushToChat) {
                 for (const sess of newSessions) {
@@ -2208,8 +2208,8 @@ ${olderText}
             const app = record.type === 'chat' ? '聊天软件' : appLabel(record.type);
             const { inserted } = await DB.syncPhoneEvidenceToChat(targetChar.id, record.id, app);
             setEvidenceMenu(current => current?.record === record ? null : current);
-            addToast(inserted ? '已把这条查手机记录同步到私聊' : '私聊中已有这条记录，无需重复同步', inserted ? 'success' : 'info');
-            if (inserted) trackEvent('事后同步查手机记录到私聊', { kind: record.type });
+            addToast(inserted ? '已把这条信号寻回记录同步到私聊' : '私聊中已有这条记录，无需重复同步', inserted ? 'success' : 'info');
+            if (inserted) trackEvent('事后同步信号寻回记录到私聊', { kind: record.type });
         } catch (error: any) {
             addToast(error?.message || '同步失败，请重试', 'error');
         } finally {
@@ -3524,7 +3524,7 @@ ${olderText}
             )}
 
             {/* Persona simulation hero */}
-            <button onClick={() => { setActiveAppId('persona'); trackEvent('打开查手机子应用', { subApp: 'persona' }); }}
+            <button onClick={() => { setActiveAppId('persona'); trackEvent('打开信号寻回子应用', { subApp: 'persona' }); }}
                 className="relative w-full rounded-[24px] p-5 mb-3.5 text-left overflow-hidden border border-white/[0.09] active:scale-[0.98] transition-transform"
                 style={{ background: 'linear-gradient(115deg, rgba(184,155,255,0.22), rgba(120,90,214,0.08) 55%, rgba(20,18,30,0.4))' }}>
                 <div className="absolute -top-10 -right-6 w-40 h-40 rounded-full blur-3xl pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(184,155,255,0.55), transparent 70%)' }} />
@@ -3544,17 +3544,17 @@ ${olderText}
             {/* App cards —— 「联系人」占据原 Message 的主位（Message 已废弃，收进联系人里做不起眼入口） */}
             <div className="grid grid-cols-2 gap-3.5 mb-3.5">
                 <HomeCard icon={<UsersThree size={24} weight="light" />} label="联系人" sub={contactsSub} accent="#f472b6"
-                    onClick={() => { setActiveAppId('contacts'); trackEvent('打开查手机子应用', { subApp: 'contacts' }); }} />
+                    onClick={() => { setActiveAppId('contacts'); trackEvent('打开信号寻回子应用', { subApp: 'contacts' }); }} />
                 <HomeCard icon={<ImagesSquare size={24} weight="light" />} label="朋友圈" sub={momentsSub} accent="#c084fc"
-                    onClick={() => { setActiveAppId('social'); trackEvent('打开查手机子应用', { subApp: 'social' }); }} />
+                    onClick={() => { setActiveAppId('social'); trackEvent('打开信号寻回子应用', { subApp: 'social' }); }} />
                 <HomeCard icon={<Hamburger size={24} weight="light" />} label="外卖" sub={foodSub} accent="#fbbf24"
-                    onClick={() => { setActiveAppId('waimai'); trackEvent('打开查手机子应用', { subApp: 'waimai' }); }} />
+                    onClick={() => { setActiveAppId('waimai'); trackEvent('打开信号寻回子应用', { subApp: 'waimai' }); }} />
                 <HomeCard icon={<ShoppingBag size={24} weight="light" />} label="淘宝" sub={taobaoSub} accent="#ff7a45"
-                    onClick={() => { setActiveAppId('taobao'); trackEvent('打开查手机子应用', { subApp: 'taobao' }); }} />
+                    onClick={() => { setActiveAppId('taobao'); trackEvent('打开信号寻回子应用', { subApp: 'taobao' }); }} />
             </div>
 
             {/* 智能体：偷看「TA 的蟑蟑机」 —— 给个抢眼的横条入口 */}
-            <button onClick={() => { setActiveAppId('aiagent'); trackEvent('打开查手机子应用', { subApp: 'aiagent' }); }}
+            <button onClick={() => { setActiveAppId('aiagent'); trackEvent('打开信号寻回子应用', { subApp: 'aiagent' }); }}
                 className="relative w-full rounded-[24px] p-4 mb-3.5 text-left overflow-hidden border border-white/[0.09] active:scale-[0.98] transition-transform flex items-center gap-3.5"
                 style={{ background: 'linear-gradient(115deg, rgba(52,211,153,0.20), rgba(16,185,129,0.06) 55%, rgba(12,20,18,0.4))' }}>
                 <div className="absolute -top-10 -right-6 w-36 h-36 rounded-full blur-3xl pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(52,211,153,0.45), transparent 70%)' }} />
@@ -3759,9 +3759,9 @@ ${olderText}
     //  CHECK-PHONE SHELL · reference-video first pass
     // ============================================================
     const renderPhoneApiModal = () => (
-        <Modal isOpen={showApiSettings} title="查手机 · API 设置" onClose={() => setShowApiSettings(false)}>
+        <Modal isOpen={showApiSettings} title="信号寻回 · API 设置" onClose={() => setShowApiSettings(false)}>
             <ApiSlotEditor
-                slotName="查手机"
+                slotName="信号寻回"
                 value={rawPhoneSlot}
                 onCommit={(next) => {
                     setCheckPhoneApi(next ?? null);
@@ -3769,8 +3769,8 @@ ${olderText}
                     setPhoneApiOverride(getCheckPhoneApi());
                 }}
                 followButtonLabel="跟随聊天默认"
-                helperText="查手机与人格模拟共用此设置；未单独设置时跟随角色或全局聊天默认 API。"
-                meta={{ appId: 'check_phone', appName: '查手机' }}
+                helperText="信号寻回与人格模拟共用此设置；未单独设置时跟随角色或全局聊天默认 API。"
+                meta={{ appId: 'check_phone', appName: '信号寻回' }}
             />
         </Modal>
     );
@@ -4210,11 +4210,11 @@ ${olderText}
 
     const renderPhoneSettings = () => (
         <SubAppShell>
-            <TermHeader title="设置" sub="查手机" accent="#c4b5fd" onBack={() => setActiveAppId('home')} />
+            <TermHeader title="设置" sub="信号寻回" accent="#c4b5fd" onBack={() => setActiveAppId('home')} />
             <div className="flex-1 overflow-y-auto px-4 pt-2 pb-28 no-scrollbar overscroll-contain space-y-3">
                 <button type="button" onClick={toggleSendToChat} className="flex w-full items-center justify-between gap-3 rounded-[22px] border border-white/10 bg-white/[0.05] px-4 py-4 text-left active:scale-[0.99]">
                     <span>
-                        <span className="block text-[13px] font-semibold text-white/90">同步查手机内容到私聊</span>
+                        <span className="block text-[13px] font-semibold text-white/90">同步信号寻回内容到私聊</span>
                         <span className="mt-1 block text-[11px] text-white/40">查到的新记录会同步成一份消息卡片</span>
                     </span>
                     <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${sendToChat ? 'bg-emerald-400/15 text-emerald-300' : 'bg-white/10 text-white/40'}`}>
@@ -4223,7 +4223,7 @@ ${olderText}
                 </button>
                 <button type="button" onClick={() => setShowApiSettings(true)} className="flex w-full items-center justify-between gap-3 rounded-[22px] border border-white/10 bg-white/[0.05] px-4 py-4 text-left active:scale-[0.99]">
                     <span>
-                        <span className="block text-[13px] font-semibold text-white/90">查手机 API 设置</span>
+                        <span className="block text-[13px] font-semibold text-white/90">信号寻回 API 设置</span>
                         <span className="mt-1 block text-[11px] text-white/40">{phoneApiFollowsDefault ? '当前跟随聊天默认 API' : '已设置独立 API'}</span>
                     </span>
                     <GearSix size={18} className="text-white/50" />
@@ -4233,8 +4233,8 @@ ${olderText}
         </SubAppShell>
     );
 
-    // 查手机内部的返回层级：浮层 → 子应用详情 → 子应用首页 → 机主桌面 → 角色选择。
-    // 微聊、捡手机偷看层和通用 Modal 各自在更高层处理自己的返回，这里只兜住查手机外壳。
+    // 信号寻回内部的返回层级：浮层 → 子应用详情 → 子应用首页 → 机主桌面 → 角色选择。
+    // 微聊、捡手机偷看层和通用 Modal 各自在更高层处理自己的返回，这里只兜住信号寻回外壳。
     useLocalBackHandler(() => {
         if (showInner) { setShowInner(false); return true; }
         if (showTavernStyle) { setShowTavernStyle(false); return true; }
@@ -4300,7 +4300,7 @@ ${olderText}
                         className="grid h-9 w-9 -ml-1 place-items-center rounded-full text-white/85 active:opacity-60">
                         <CaretLeft size={21} weight="bold" />
                     </button>
-                    <button type="button" aria-label="查手机 API 设置" onClick={() => setShowApiSettings(true)}
+                    <button type="button" aria-label="信号寻回 API 设置" onClick={() => setShowApiSettings(true)}
                         className="relative grid h-9 w-9 place-items-center rounded-full bg-white/[0.05] text-white/65 active:scale-90">
                         <GearSix size={17} weight={phoneApiFollowsDefault ? 'regular' : 'fill'} />
                         {!phoneApiFollowsDefault && <span className="absolute bottom-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-violet-400 shadow-[0_0_6px_#a78bfa]" />}
@@ -4471,13 +4471,13 @@ ${olderText}
                 </div>
             )}
 
-            {/* 查手机记录 · 长按后可事后补同步到私聊 */}
+            {/* 信号寻回记录 · 长按后可事后补同步到私聊 */}
             {evidenceMenu && (
                 <div className="fixed inset-0 z-[120] flex items-end justify-center animate-fade-in" onClick={() => setEvidenceMenu(null)}>
                     <div className="absolute inset-0 bg-black/50" />
                     <div className="relative w-full max-w-sm m-3 mb-6 space-y-2" onClick={event => event.stopPropagation()}>
                         <div className="rounded-2xl overflow-hidden bg-[#1c1d22] border border-white/10">
-                            <div className="px-4 py-2.5 text-[12px] text-white/50 border-b border-white/10 truncate">查手机记录：{evidenceMenu.record.title}</div>
+                            <div className="px-4 py-2.5 text-[12px] text-white/50 border-b border-white/10 truncate">信号寻回记录：{evidenceMenu.record.title}</div>
                             <button
                                 onClick={() => void syncEvidenceRecordToChat(evidenceMenu.record)}
                                 disabled={evidenceSyncBusy}
@@ -4675,7 +4675,7 @@ ${olderText}
                 </div>
             </Modal>
 
-            {/* 新建联系人：查手机通体深色，这里用 App 自己的深色面板（同长按菜单），不用白底通用 Modal；底部「取消」是出口 */}
+            {/* 新建联系人：信号寻回通体深色，这里用 App 自己的深色面板（同长按菜单），不用白底通用 Modal；底部「取消」是出口 */}
             {showContactModal && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 animate-fade-in">
                     <div className="absolute inset-0 bg-black/40" onClick={() => setShowContactModal(false)} />

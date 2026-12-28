@@ -36,7 +36,7 @@ const A02DiningApp: React.FC = () => {
     return <div className="a02-app" data-testid="a02-dining-app">
         <header className="a02-header"><BackButton onClick={character ? leave : closeApp} className="a02-back" /><h1>{character ? `和${character.name}一起吃饭` : '一起吃饭'}</h1></header>
         {!character ? <div className="a02-list">{characters.length ? characters.map(item => <button type="button" key={item.id} onClick={() => choose(item)}>
-            {scenePortrait(item) && <TokenImg value={scenePortrait(item)} alt="" />}<span>{item.name}</span></button>) : <p>还没有角色，请先到神经链接添加角色。</p>}</div> :
+            {scenePortrait(item) && <TokenImg value={scenePortrait(item)} alt="" />}<span>{item.name}</span></button>) : <p>还没有角色，请先到塑灵添加角色。</p>}</div> :
         <main className="a02-content">
             <div className="a02-stage a02-stage-dining"><CharacterScene character={character} /></div>
             <div className="a02-seats"><span>{character.name}</span><span>你</span></div>

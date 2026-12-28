@@ -1486,7 +1486,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
         visibleCountRef.current = visibleCount;
     }, [visibleCount]);
 
-    // （旧的"首次自动归档 banner"已移除，自动归档改为用户在神经链接里显式 opt-in）
+    // （旧的"首次自动归档 banner"已移除，自动归档改为用户在塑灵里显式 opt-in）
 
     // buff 同步已上移到 OSContext 的 App 级 'emotion-updated' 监听 (无条件按事件 charId 更新内存,
     // 不再受"当前是否开着该角色聊天页"限制). 之前这里有个 `charId === activeCharacterId` 守卫的
@@ -3813,7 +3813,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
                     ? current.memories
                     : mergePalaceFragmentsIntoMemories(current.memories || [], [palaceFragment]),
             }));
-            return `已把这次协作的一条总结同时存入 ${char.name} 的记忆宫殿和神经链接`;
+            return `已把这次协作的一条总结同时存入 ${char.name} 的记忆宫殿和塑灵`;
         }
 
         const archiveFragment: MemoryFragment = {
@@ -3827,7 +3827,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
                 ? current.memories
                 : [...(current.memories || []), archiveFragment],
         }));
-        return `已把这次协作的一条总结存入 ${char.name} 的神经链接`;
+        return `已把这次协作的一条总结存入 ${char.name} 的塑灵`;
     }, [apiConfig, apiPresets, char, memoryPalaceConfig.embedding, memoryPalaceConfig.lightLLM, updateCharacter, userProfile.name]);
 
     const handleCollaborationInstall = useCallback(async (
@@ -4110,8 +4110,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps;floatingChat?:HomePhoneChatP
             <div className="flex flex-col items-center justify-center h-full bg-[#f1f5f9] text-center px-8 gap-3">
                 <div className="text-4xl">💤</div>
                 <div className="text-slate-600 text-sm font-medium">暂时没有可用的角色</div>
-                <div className="text-slate-400 text-xs leading-relaxed">当前用户空间还没有角色，可以前往神经链接创建、导入或继承角色。</div>
-                <button onClick={() => openApp(AppID.Character)} className="mt-2 px-4 py-2 rounded-full bg-slate-800 text-white text-xs">前往神经链接</button>
+                <div className="text-slate-400 text-xs leading-relaxed">当前用户空间还没有角色，可以前往塑灵创建、导入或继承角色。</div>
+                <button onClick={() => openApp(AppID.Character)} className="mt-2 px-4 py-2 rounded-full bg-slate-800 text-white text-xs">前往塑灵</button>
                 <button onClick={homePhone?.onBack ?? floatingChat?.onBack ?? wechatChat?.onBack ?? closeApp} className="px-4 py-2 text-slate-500 text-xs">{homePhone || floatingChat || wechatChat ? '返回' : '返回桌面'}</button>
             </div>
         );

@@ -531,7 +531,7 @@ export default function DesktopPetApp() {
                                     <button type="button" onClick={()=>setMore('stickers')} aria-haspopup="dialog"><TideIcon name="stickers"/>表情工坊</button>
                                     <button type="button" disabled={!!voiceChar} onClick={()=>openVoice(char.id)}><TideIcon name="voice"/>语料工坊</button>
                                 </div>
-                            </> : <button className="pet-tide-create" type="button" onClick={()=>os.openApp(AppID.Character)}>前往神经链接</button>}
+                            </> : <button className="pet-tide-create" type="button" onClick={()=>os.openApp(AppID.Character)}>前往塑灵</button>}
                             <div className="pet-tide-line"/>
                             <div className="pet-tide-lineup">
                                 <div className="pet-tide-slots">
