@@ -1,0 +1,197 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useOS } from '../../context/OSContext';
+import { useModalOpenMarker } from '../../utils/modalOpenMarker';
+import ControlCenterPanel from './ControlCenterPanel';
+import NotificationCenterPanel from './NotificationCenterPanel';
+import './systemPanels.css';
+import { trackEvent } from '../../utils/analytics';
+
+type PanelKind = 'control' | 'notifications';
+
+interface EdgeGesture {
+    kind: PanelKind;
+    pointerId: number;
+    startY: number;
+    lastY: number;
+    startedAt: number;
+}
+
+function topEdgeBand(): number {
+    try {
+        const statusBar = document.querySelector('.sully-statusbar');
+        const statusBottom = statusBar?.getBoundingClientRect().bottom ?? 0;
+        return Math.max(38, Math.min(90, statusBottom > 0 ? statusBottom + 6 : 38));
+    } catch {
+        return 38;
+    }
+}
+
+/**
+ * 全局系统边缘手势：
+ *   屏幕顶部右侧向下滑 → 控制中心
+ *   屏幕顶部左侧向下滑 → 消息通知
+ * 不管当前在哪个 App，这两个入口都在 PhoneShell 的顶层。拖到一半松手不够远会弹回。
+ */
+export default function SystemEdgePanels() {
+    const { isLocked } = useOS();
+    const [kind, setKind] = useState<PanelKind | null>(null);
+    const [open, setOpen] = useState(false);
+    const [dragging, setDragging] = useState(false);
+    const [reveal, setReveal] = useState(0);
+    const kindRef = useRef<PanelKind | null>(null);
+    const openRef = useRef(false);
+    const isLockedRef = useRef(isLocked);
+    const dragRef = useRef<EdgeGesture | null>(null);
+    const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    kindRef.current = kind;
+    openRef.current = open;
+    isLockedRef.current = isLocked;
+    useModalOpenMarker(kind !== null);
+
+    useEffect(() => {
+        if (typeof document === 'undefined') return;
+        const root = document.documentElement;
+        if (kind) root.setAttribute('data-system-panel-open', 'true');
+        else root.removeAttribute('data-system-panel-open');
+        return () => { root.removeAttribute('data-system-panel-open'); };
+    }, [kind]);
+
+    const clearCloseTimer = useCallback(() => {
+        if (closeTimer.current) clearTimeout(closeTimer.current);
+        closeTimer.current = undefined;
+    }, []);
+
+    const hideAfterSlide = useCallback(() => {
+        clearCloseTimer();
+        closeTimer.current = setTimeout(() => {
+            closeTimer.current = undefined;
+            setKind(null);
+        }, 340);
+    }, [clearCloseTimer]);
+
+    const requestClose = useCallback(() => {
+        dragRef.current = null;
+        setDragging(false);
+        setReveal(0);
+        setOpen(false);
+        if (kindRef.current) hideAfterSlide();
+        else setKind(null);
+    }, [hideAfterSlide]);
+
+    useEffect(() => {
+        if (isLocked) {
+            dragRef.current = null;
+            clearCloseTimer();
+            setKind(null);
+            setOpen(false);
+            setDragging(false);
+            setReveal(0);
+            return;
+        }
+
+        const onPointerDown = (event: PointerEvent) => {
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            if (openRef.current || kindRef.current || dragRef.current) return;
+            if (event.clientY < 0 || event.clientY > topEdgeBand()) return;
+            if (event.clientX < 0 || event.clientX > window.innerWidth) return;
+            const target = event.target as Element | null;
+            if (target?.closest('input,textarea,select,[contenteditable="true"]')) return;
+
+            const nextKind: PanelKind = event.clientX < window.innerWidth / 2 ? 'notifications' : 'control';
+            dragRef.current = {
+                kind: nextKind, pointerId: event.pointerId, startY: event.clientY,
+                lastY: event.clientY, startedAt: performance.now(),
+            };
+            clearCloseTimer();
+            setKind(nextKind);
+            setOpen(false);
+            setDragging(true);
+            setReveal(0);
+            event.preventDefault();
+            event.stopPropagation();
+        };
+
+        const onPointerMove = (event: PointerEvent) => {
+            const drag = dragRef.current;
+            if (!drag || drag.pointerId !== event.pointerId) return;
+            drag.lastY = event.clientY;
+            const distance = Math.max(0, event.clientY - drag.startY);
+            setReveal(distance);
+            if (distance > 4) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        };
+
+        const finish = (event: PointerEvent, cancelled: boolean) => {
+            const drag = dragRef.current;
+            if (!drag || drag.pointerId !== event.pointerId) return;
+            dragRef.current = null;
+            const distance = Math.max(0, event.clientY - drag.startY);
+            const elapsed = Math.max(1, performance.now() - drag.startedAt);
+            const velocity = (drag.lastY - drag.startY) / elapsed;
+            const threshold = Math.min(110, Math.max(68, window.innerHeight * 0.1));
+            const shouldOpen = !cancelled && (distance >= threshold || (distance >= 28 && velocity >= 0.45));
+            setDragging(false);
+            setReveal(0);
+            if (shouldOpen) {
+                setKind(drag.kind);
+                setOpen(true);
+                trackEvent(drag.kind === 'control' ? '打开控制中心' : '打开消息通知');
+            } else {
+                setOpen(false);
+                hideAfterSlide();
+            }
+            if (distance > 4) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        };
+        const onPointerUp = (event: PointerEvent) => finish(event, false);
+        const onPointerCancel = (event: PointerEvent) => finish(event, true);
+
+        window.addEventListener('pointerdown', onPointerDown, { capture: true, passive: false });
+        window.addEventListener('pointermove', onPointerMove, { capture: true, passive: false });
+        window.addEventListener('pointerup', onPointerUp, { capture: true, passive: false });
+        window.addEventListener('pointercancel', onPointerCancel, { capture: true, passive: false });
+        return () => {
+            window.removeEventListener('pointerdown', onPointerDown, { capture: true } as EventListenerOptions);
+            window.removeEventListener('pointermove', onPointerMove, { capture: true } as EventListenerOptions);
+            window.removeEventListener('pointerup', onPointerUp, { capture: true } as EventListenerOptions);
+            window.removeEventListener('pointercancel', onPointerCancel, { capture: true } as EventListenerOptions);
+        };
+    }, [clearCloseTimer, hideAfterSlide, isLocked]);
+
+    useEffect(() => {
+        if (!kind) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') requestClose();
+        };
+        window.addEventListener('keydown', onKeyDown, true);
+        return () => window.removeEventListener('keydown', onKeyDown, true);
+    }, [kind, requestClose]);
+
+    useEffect(() => () => clearCloseTimer(), [clearCloseTimer]);
+
+    if (!kind) return null;
+    const offset = open ? 0 : reveal;
+    return (
+        <div
+            className={`system-panel-layer ${open ? 'is-open' : ''} ${dragging ? 'is-dragging' : ''}`}
+            data-system-panel-layer={kind}
+            data-system-panel-open={open ? 'true' : 'false'}
+            style={{
+                transform: open ? 'translate3d(0, 0, 0)' : `translate3d(0, calc(-100% + ${offset}px), 0)`,
+                transition: dragging ? 'none' : 'transform 340ms cubic-bezier(0.22, 0.78, 0.25, 1)',
+            }}
+            onTransitionEnd={event => {
+                if (event.target !== event.currentTarget || open) return;
+                setKind(null);
+            }}
+        >
+            {kind === 'control'
+                ? <ControlCenterPanel onClose={requestClose} />
+                : <NotificationCenterPanel onClose={requestClose} />}
+        </div>
+    );
+}

@@ -1322,6 +1322,18 @@ iOS 安装包里没有美化投稿：分享方式里没有「码分享」，也�
 ### 显示异常
 换装后看不清字或输入框被挡 → 先在受影响的角色上检查背景、换回默认部件对照。使用全体白框还原前核对范围，它影响所有角色。
 
+## 控制中心 | 消息通知 | 通知中心 | 快捷组件 | 功能组件 | 应用快捷方式 | 顶栏下拉
+能力：右侧顶栏下划控制中心、左侧顶栏下划消息通知、自定义快捷组件、注入应用快捷方式、清空通知
+核对：[SystemEdgePanels.tsx](../components/os/SystemEdgePanels.tsx)、[ControlCenterPanel.tsx](../components/os/ControlCenterPanel.tsx)、[NotificationCenterPanel.tsx](../components/os/NotificationCenterPanel.tsx)
+
+### 控制中心
+从屏幕顶部右侧向下滑，松手打开控制中心；拖得不够远会弹回。点底部向下箭头或按 Esc（电脑）收起。上方连接组有飞行模式、蜂窝、Wi-Fi、蓝牙、个人热点和 VPN，点一下切换颜色；右侧音乐卡会显示正在播放的歌，能点上一首、播放暂停、下一首。中间可选方向锁定、屏幕镜像、专注模式，拖动亮度或音量竖条调整数值。
+「快捷组件」默认有手电筒、屏幕录制、低电量模式、计时器，以及塑灵、交换日记、设置的快捷方式。点「编辑」或左上角＋：点已添加的组件可移除；从「功能组件」或搜索应用后点一下，就能把功能组件或应用快捷方式加进来。点「恢复默认」还原；点应用快捷方式会关闭控制中心并打开那个 App。右上角电源键回到锁屏。这些开关是模拟状态，不控制真实手机硬件；设置只保存在当前设备，不随备份走。
+
+### 消息通知
+从屏幕顶部左侧向下滑，打开消息通知；面板显示日期、当前时间和最近的通知卡片。点一条角色消息会进入该角色私聊，点应用提醒会打开对应 App。底部大 × 清空全部通知；点顶部空白、向上滑或点「收起」退出。打开通知中心后未读会标为已读。
+角色在定时消息到点、主动消息、私聊回复时产生的新消息都会记进来，即使你当时正看着那个聊天；同一角色 10 分钟内连续发来的消息会合成一条并累计条数。手机里的全局提示也会记成系统提醒。通知只留在当前设备，最多最近 80 条。
+
 ## 设置 | 决策模型 | 备份 | 自动备份 | 导出 | 导入备份 | 导出不带密钥 | 使用情况 | 存储用量 | 存储空间 | 代理 | canary | 抢先体验 | 测试版 | 使用提醒 | 应用锁 | 被锁 | 锁住 | 打不开 | 解锁 | 一键解除 | 版本信息 | 原作糯米机 | 角色消息 | 主动回复 | 自动回复 | 回复速度 | 真人模式 | 主动度 | 退让程度 | 主动来找你
 能力：测试模型连接、复制或删除 API 预设、换模型、决策模型、API 调用记录、备份恢复、iOS 安装包的自动备份、使用情况与存储用量、MCP 接入、加入或退出 canary、连续使用提醒、应用锁的可锁名单与一键解除、被锁时怎么办、角色消息（按角色主动回复、回复速度自动判断、让角色主动来找你）、版本信息与底部落款
 核对：[Settings.tsx](../apps/Settings.tsx)、[decision-model.md](decision-model.md)、[auto-backup.md](auto-backup.md)、[自动备份设置](../components/settings/AutoBackupSettings.tsx)、[UsageStatsPage.tsx](../components/settings/UsageStatsPage.tsx)、[year-review.md](year-review.md)、[storage-usage.md](storage-usage.md)、[app-lock.md](app-lock.md)、[应用锁设置](../components/settings/AppLockSettingsSection.tsx)、[遮罩页](../components/os/AppLockScreen.tsx)、[mcp-user-guide.md](mcp-user-guide.md)、[taskTrace.ts](../utils/taskTrace.ts)、[canary-channel.md](canary-channel.md)、[in-use-notices.md](in-use-notices.md)、[usageReminder.ts](../utils/usageReminder.ts)、[UsageReminder.tsx](../components/os/UsageReminder.tsx)、[legal-consent.md](legal-consent.md)

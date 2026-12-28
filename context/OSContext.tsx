@@ -154,6 +154,7 @@ import { evaluateEmotionBackground } from '../hooks/useChatAI';
 import {HOME_SECRETS_UPDATED} from '../utils/homeSecrets';
 import { CHAT_GEN_EVENTS, setChatViewSnapshot, isEmbeddedChatVisible } from '../utils/chatGenEvents';
 import { pushMessageNotice } from '../utils/messageNotice';
+import { pushSystemNotification } from '../utils/systemNotificationCenter';
 import { findAppLock, readAppLocks, readAppLockSettings, subscribeAppLocks, writeAppLockSettings } from '../utils/appLock';
 import { isViewingChatWith } from '../utils/appLockChatVisibility';
 import { runLocalAwayMessages } from '../utils/awayMessage';
@@ -438,6 +439,8 @@ interface OSContextType {
   updateApiConfig: (updates: Partial<APIConfig>) => void;
   isLocked: boolean;
   unlock: () => void;
+  /** 控制中心右上角电源键的模拟锁屏动作。 */
+  lock?: () => void;
   isDataLoaded: boolean;
   
   characters: CharacterProfile[];
@@ -958,6 +961,24 @@ const OSContext = import.meta.env.DEV
 
 // Static previews supply fictional state without mounting the live provider or its effects.
 export const OSPreviewProvider = OSContext.Provider;
+
+/**
+ * 每条角色新消息都记入通知中心，即使此刻正看着该会话也不例外；
+ * 是否弹顶部单槽横幅、是否加未读仍由下面各自的原有逻辑决定。
+ */
+function recordIncomingPhoneMessage(charId: string, charName: string | undefined, preview?: string) {
+    const chatAppName = INSTALLED_APPS.find(a => a.id === AppID.Chat)?.name ?? '消息';
+    pushSystemNotification({
+        kind: 'message',
+        appId: AppID.Chat,
+        appName: chatAppName,
+        charId,
+        title: charName?.trim() || '角色',
+        body: preview?.trim() || '发来了一条新消息',
+        tone: 'message',
+        dedupeKey: `char:${charId}`,
+    });
+}
 
 export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // ... (State declarations same as before) ...
@@ -2576,6 +2597,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
                       hasNewMessage = true;
                       // Use refs for latest state (avoids stale closure & unnecessary deps)
                       const isChattingWithThisChar = isViewingChatWith({ activeApp: activeAppRef.current, activeCharId: activeCharIdScheduleRef.current }, char.id, readAppLocks(), Date.now());
+                      recordIncomingPhoneMessage(char.id, char.name, dueMessages[dueMessages.length - 1]?.content);
 
                       // If not chatting specifically with this char right now, mark as unread
                       if (!isChattingWithThisChar) {
@@ -2642,6 +2664,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
           setLastMsgTimestamp(Date.now());
 
           const isChattingWithThisChar = isViewingChatWith({ activeApp: activeAppRef.current, activeCharId: activeCharIdScheduleRef.current }, charId, readAppLocks(), Date.now()) || isEmbeddedChatVisible(charId);
+          recordIncomingPhoneMessage(charId, charName, body);
           if (!isChattingWithThisChar) {
               const isVisible = document.visibilityState === 'visible';
               if (isVisible) {
@@ -2750,6 +2773,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
           if (!charId) return;
           setLastMsgTimestamp(Date.now());
           const isChattingWithThisChar = isViewingChatWith({ activeApp: activeAppRef.current, activeCharId: activeCharIdScheduleRef.current }, charId, readAppLocks(), Date.now()) || isEmbeddedChatVisible(charId);
+          recordIncomingPhoneMessage(charId, charName, '回复了消息');
           if (!isChattingWithThisChar) {
               setUnreadMessages(prev => ({ ...prev, [charId]: (prev[charId] || 0) + 1 }));
               if (document.visibilityState === 'visible') {
@@ -4224,7 +4248,19 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
       else await DB.deleteAsset(`icon_${appId}`);
   };
   // 整段的输出上限说明换成一句短的：提示条停三秒读不完，完整说明在「查看报错」
-  const addToast = (rawMessage: string, type: Toast['type'] = 'info') => { const message = shortenOutputLimitText(rawMessage); const id = Date.now().toString(); setToasts(prev => [...prev, { id, message, type }]); setTimeout(() => { setToasts(prev => prev.filter(t => t.id !== id)); }, 3000); };
+  const addToast = (rawMessage: string, type: Toast['type'] = 'info') => {
+      const message = shortenOutputLimitText(rawMessage);
+      const id = Date.now().toString();
+      setToasts(prev => [...prev, { id, message, type }]);
+      // 通知中心保留可回看的提醒；同一应用短时间重复的提醒合并在一条里。
+      const toastAppId = activeAppRef.current;
+      const toastAppName = INSTALLED_APPS.find(a => a.id === toastAppId)?.name ?? HIDDEN_APP_NAMES[toastAppId] ?? '手机提醒';
+      pushSystemNotification({
+          kind: 'system', appId: toastAppId, appName: toastAppName, title: toastAppName,
+          body: message, tone: type, dedupeKey: `toast:${toastAppId}:${message.slice(0, 100)}`,
+      });
+      setTimeout(() => { setToasts(prev => prev.filter(t => t.id !== id)); }, 3000);
+  };
   const showError = (title: string, details: string, endpoint?: {baseUrl:string; model:string}) => {
       const explicitStatus = Number(details.match(/(?:API Error|HTTP)\s+(\d{3})/i)?.[1]);
       const inferredStatus = explicitStatus
@@ -6281,6 +6317,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   };
   const consumeAppManagerFocus = () => { setAppManagerFocusId(null); setAppManagerInstallPackage(null); setAppManagerInstallLink(null); };
   const unlock = () => setIsLocked(false);
+  const lockDevice = () => setIsLocked(true);
 
   const suspendCall = (info: { charId: string; charName: string; charAvatar?: string; startedAt: number; bubbles?: any[]; sessionId?: string; elapsedSeconds?: number; voiceLang?: string; pendingAvatarTouches?: AvatarTouchRecord[] }) => {
     setSuspendedCall(info);
@@ -6340,6 +6377,7 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     updateApiConfig,
     isLocked,
     unlock,
+    lock: lockDevice,
     isDataLoaded,
     characters,
     activeCharacterId,

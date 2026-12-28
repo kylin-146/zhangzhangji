@@ -1,0 +1,54 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const read = (path: string) => readFileSync(path, 'utf8');
+
+describe('全局控制中心与消息通知', () => {
+    const phoneShell = read('components/PhoneShell.tsx');
+    const edges = read('components/os/SystemEdgePanels.tsx');
+    const control = read('components/os/ControlCenterPanel.tsx');
+    const notifications = read('components/os/NotificationCenterPanel.tsx');
+    const css = read('components/os/systemPanels.css');
+    const os = read('context/OSContext.tsx');
+
+    it('挂载在 PhoneShell 顶层，从左右顶栏分区下拉并支持回弹', () => {
+        expect(phoneShell).toContain("import SystemEdgePanels from './os/SystemEdgePanels'");
+        expect(phoneShell).toContain('<SystemEdgePanels />');
+        expect(edges).toContain("event.clientX < window.innerWidth / 2 ? 'notifications' : 'control'");
+        expect(edges).toContain('event.clientY < 0 || event.clientY > topEdgeBand()');
+        expect(edges).toContain("window.addEventListener('pointermove', onPointerMove");
+        expect(edges).toContain('const shouldOpen = !cancelled && (distance >= threshold');
+        expect(edges).toContain("setOpen(false);");
+        expect(css).toContain('backdrop-filter: blur(38px)');
+    });
+
+    it('控制中心有连接组、音乐/亮度音量、功能开关与自定义编辑', () => {
+        expect(control).toContain("data-system-control-center");
+        expect(control).toContain('cc-connect-card');
+        expect(control).toContain('cc-music-card');
+        expect(control).toContain('CCVerticalSlider');
+        expect(control).toContain('自定义控制中心');
+        expect(control).toContain('添加应用 ${app.name}');
+        expect(control).toContain('cc-app-search');
+        expect(control).toContain('saveControlCenterSettings(next)');
+        expect(control).toContain('const { current, playing, togglePlay, nextSong, prevSong } = useMusic();');
+        expect(control).toContain('launchApp(item.id)');
+    });
+
+    it('通知中心读取全局时间线并支持点击、清空和收起', () => {
+        expect(notifications).toContain('data-system-notification-center');
+        expect(notifications).toContain('useSyncExternalStore(subscribeSystemNotifications, getSystemNotifications');
+        expect(notifications).toContain('markSystemNotificationsRead()');
+        expect(notifications).toContain('clearSystemNotifications()');
+        expect(notifications).toContain('openApp(AppID.Chat)');
+        expect(notifications).toContain('formatSystemNotificationTime');
+    });
+
+    it('三条角色消息入口都会写入通知中心，addToast 也保留可回看的提醒', () => {
+        expect((os.match(/recordIncomingPhoneMessage\(/g) || []).length).toBe(4); // 1 个定义 + 3 个入口
+        expect(os).toContain("dedupeKey: `char:${charId}`");
+        expect(os).toContain('pushSystemNotification({');
+        expect(os).toContain("kind: 'system', appId: toastAppId, appName: toastAppName, title: toastAppName");
+        expect(os).toContain('const lockDevice = () => setIsLocked(true);');
+    });
+});

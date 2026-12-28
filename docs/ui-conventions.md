@@ -46,6 +46,7 @@
 ## 四、弹窗
 
 1. **遮罩统一。** 通用弹窗的遮罩是 `bg-black/40` 压暗，不另做毛玻璃。同一个 App 里不出现一会儿模糊一会儿不模糊。
+   - **系统级下拉面板例外：** 顶栏右侧下划的「控制中心」和左侧下划的「消息通知」（`components/os/SystemEdgePanels.tsx`）模仿手机系统层，用全屏磨砂玻璃而不是 App 内模态的纯色压暗；这是外壳级例外，App 内弹窗仍按上面的统一遮罩。它们打开时同样用 `useModalOpenMarker` 让悬浮球让开。
 2. **弹窗打开时，悬浮球不能点。** 快捷导航悬浮球和音乐悬浮球挂在 App 容器外面，层级天然比 App 里的弹窗高。所以通用弹窗（`Modal`、`ConfirmDialog`、`BeautyConfirmDialog`）打开时会在根节点上挂 `data-sully-modal-open`，悬浮球据此压暗并关掉点击。自己手写的全屏弹窗，用 `utils/modalOpenMarker.ts` 的 `useModalOpenMarker(open)` 挂同一个标记。
    悬浮球默认位置压住页面内容不算问题：用户可以把它拖走。
 3. **尺寸跟内容走。** 内容只有一两行的确认框，用 `ConfirmDialog` 那种紧凑排版（按钮靠右、`px-4 py-2`），不要用整宽的大按钮和大圆角卡片把两行字撑成半屏。设置类弹窗里的卡片 padding、按钮高度也和里面的字号匹配。

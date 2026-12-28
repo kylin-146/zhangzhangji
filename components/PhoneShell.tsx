@@ -30,6 +30,7 @@ import { isUserSpaceArrival, finishUserSpaceTransition } from '../utils/userSpac
 import { installDeviceAppearanceListeners, readDeviceAppearance } from '../utils/deviceAppearance';
 import { useLocalTestMouseGestures } from '../hooks/useLocalTestMouseGestures';
 import './os/lockScreenTransition.css';
+import SystemEdgePanels from './os/SystemEdgePanels';
 
 // 按需懒加载各 App —— 切到对应 App 时才下载/解析其代码块，首屏只加载首屏入口与外壳，
 // 大体积 App（MemoryPalace / VRWorld / Songwriting 等）不再压在主包里。
@@ -1402,6 +1403,9 @@ const PhoneShell: React.FC = () => {
               ))}
            </div>
        </div>
+
+       {/* 全局边缘手势：顶部右侧下拉控制中心，顶部左侧下拉消息通知。 */}
+       <SystemEdgePanels />
 
        {/* Global error dialog (长报错走它, 替代单行 toast) */}
        <RecalledSoundNotice />
