@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowsInSimple, ArrowsOutSimple, ChatCircleDots, Minus, X } from '@phosphor-icons/react';
 import { useOS } from '../../context/OSContext';
 import { useLocalBackHandler } from '../../hooks/useLocalBackHandler';
@@ -26,6 +26,8 @@ const MIN_HEIGHT = 260;
 /** 比旧的单聊悬浮窗（320×460）更紧凑，整个微信仍能看全底部四个页签。 */
 const DEFAULT_WIDTH = 280;
 const DEFAULT_HEIGHT = 380;
+/** 悬浮窗内容按手机设计宽度渲染，再整体等比例缩放到窗口尺寸。 */
+const DESIGN_WIDTH = 390;
 
 function clamp(value: number, min: number, max: number) {
     return Math.min(Math.max(value, min), max);
@@ -95,6 +97,28 @@ export default function FloatingWeChatHost() {
     const bubbleRef = useRef<HTMLButtonElement>(null);
     const bubbleDragRef = useRef<{ pointerId: number; offsetX: number; offsetY: number; startX: number; startY: number; moved: boolean } | null>(null);
     const blockBubbleClickRef = useRef(false);
+    const bodyRef = useRef<HTMLDivElement>(null);
+    const [bodySize, setBodySize] = useState({ width: DESIGN_WIDTH, height: DEFAULT_HEIGHT });
+
+    // 悬浮窗内容按 DESIGN_WIDTH 布局，再整体缩放到 body 的实际尺寸；窗口缩放/切换形态时重算。
+    useLayoutEffect(() => {
+        const element = bodyRef.current;
+        if (!element) return;
+        const update = () => {
+            const { clientWidth, clientHeight } = element;
+            if (clientWidth > 0 && clientHeight > 0) {
+                setBodySize({ width: clientWidth, height: clientHeight });
+            }
+        };
+        update();
+        if (typeof ResizeObserver !== 'undefined') {
+            const observer = new ResizeObserver(update);
+            observer.observe(element);
+            return () => observer.disconnect();
+        }
+        window.addEventListener('resize', update);
+        return () => window.removeEventListener('resize', update);
+    }, [session?.mode]);
 
     useEffect(() => {
         const onResize = () => {
@@ -123,6 +147,17 @@ export default function FloatingWeChatHost() {
     const visible = !isLocked && activeApp !== AppID.WeChat;
     const windowHidden = !visible || mode === 'minimized';
     const bubbleHidden = !visible || mode !== 'minimized';
+    const isFullscreen = mode === 'fullscreen';
+    // 窗口形态下的内容按手机设计宽度整体缩放；全屏时按原生尺寸铺满，不再缩放。
+    const windowedScale = isFullscreen || bodySize.width <= 0 ? 1 : bodySize.width / DESIGN_WIDTH;
+    const canvasStyle: React.CSSProperties = isFullscreen
+        ? {}
+        : {
+            width: DESIGN_WIDTH,
+            height: bodySize.height / windowedScale,
+            transform: `scale(${windowedScale})`,
+            transformOrigin: 'top left',
+        };
 
     const startMove = (event: React.PointerEvent<HTMLDivElement>) => {
         if (mode !== 'windowed') return;
@@ -307,10 +342,12 @@ export default function FloatingWeChatHost() {
                             </button>
                         </div>
                     </div>
-                    <div className="floating-wechat-body">
-                        <Suspense fallback={<div className="floating-wechat-loading">正在打开微信…</div>}>
-                            <WeChatApp floating floatingFullscreen={mode === 'fullscreen'} />
-                        </Suspense>
+                    <div ref={bodyRef} className="floating-wechat-body">
+                        <div className="floating-wechat-canvas" style={canvasStyle}>
+                            <Suspense fallback={<div className="floating-wechat-loading">正在打开微信…</div>}>
+                                <WeChatApp floating floatingFullscreen={isFullscreen} />
+                            </Suspense>
+                        </div>
                     </div>
                     {mode === 'windowed' && resizeHandles.map(edge => (
                         <div

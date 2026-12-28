@@ -117,6 +117,20 @@ describe('整机微信悬浮窗宿主', () => {
         expect(container.querySelector('[data-testid="fake-wechat-app"]')).toBeNull();
     });
 
+    it('窗口形态下把微信放进等比例缩放画布，全屏时不再缩放', async () => {
+        await renderHost();
+        await openSession();
+        const canvas = container.querySelector<HTMLElement>('.floating-wechat-canvas')!;
+        expect(canvas).not.toBeNull();
+        expect(canvas.contains(app())).toBe(true);
+        expect(canvas.style.transform).toContain('scale(');
+        expect(canvas.style.transformOrigin).toBe('top left');
+
+        await act(async () => { expandFloatingWeChat(); });
+        expect(mode()).toBe('fullscreen');
+        expect(container.querySelector('.floating-wechat-canvas')?.style.transform).toBe('');
+    });
+
     it('关闭时应用如果是全屏微信，不把悬浮窗盖在全屏微信上', async () => {
         await renderHost();
         osState.activeApp = AppID.WeChat;

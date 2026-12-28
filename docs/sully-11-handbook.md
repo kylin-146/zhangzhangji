@@ -610,9 +610,12 @@ iOS 安装包里，在群聊输入框打出明确的轻生或自伤意图，聊�
 ### 人格模拟与续播
 用 TA 的手机活一次 → 生成人格模拟 → 生成即归档；从生活记录选该次体验 → 继续上次进度或从头播放。关闭通知后仍可从记录进入，首次看到结尾才结算情绪效果。
 
-## 微信 | 置顶聊天 | 折叠置顶 | 零钱 | 微信钱包
-能力：微信主界面的置顶会话单独成组，可收起或展开；我 → 服务打开独立的微信零钱，只显示自己的微信账户余额和收支。
-核对：[WeChatApp.tsx](../apps/WeChatApp.tsx)、[wechatConversationPrefs.ts](../utils/wechatConversationPrefs.ts)、[WeChatWallet.tsx](../apps/WeChatWallet.tsx)、[wechatWalletView.ts](../utils/wechatWalletView.ts)
+## 微信 | 置顶聊天 | 折叠置顶 | 零钱 | 微信钱包 | 微信悬浮窗 | 悬浮窗
+能力：微信主界面的置顶会话单独成组，可收起或展开；我 → 服务打开独立的微信零钱，只显示自己的微信账户余额和收支；整机微信可缩成等比例缩放的悬浮窗。
+核对：[WeChatApp.tsx](../apps/WeChatApp.tsx)、[wechatConversationPrefs.ts](../utils/wechatConversationPrefs.ts)、[WeChatWallet.tsx](../apps/WeChatWallet.tsx)、[wechatWalletView.ts](../utils/wechatWalletView.ts)、[FloatingWeChatHost.tsx](../components/wechat/FloatingWeChatHost.tsx)、[floatingWeChatWindow.ts](../utils/floatingWeChatWindow.ts)
+
+### 微信悬浮窗
+点微信顶栏的「缩成悬浮窗」，整个微信会缩成一个悬浮窗：窗口按手机设计宽度整体等比例缩放，拖动窗头可移动，拖四角或边缘可调整大小，页面随窗口大小一起缩放。窗口里就是完整的微信，四个页签、通讯录、发现、我都照常用；在悬浮窗里点开角色聊天不会跳回全屏，而是继续在悬浮窗内缩放显示，左上角返回回到微信聊天列表。窗头「收起」缩成气泡、「全屏」铺满整个屏幕、「关闭」退出悬浮微信。全屏时微信按原生尺寸显示，不再缩放。
 
 ### 置顶、收起与展开
 在聊天列表里左滑会话 →「置顶」，置顶会话会排到「置顶聊天」分组。点分组标题右侧的「收起」可折叠，点「展开」恢复；折叠状态会记住，重新打开也保持。折叠时搜索仍会显示匹配的置顶聊天；重新置顶一条聊天会自动展开分组，全部取消置顶后分组标题消失。

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
     AddressBook, CaretDown, CaretLeft, ChatCircleDots, Compass, MagnifyingGlass, PictureInPicture, Plus, Star, UserCircle, UserPlus, UsersThree, X,
 } from '@phosphor-icons/react';
@@ -27,6 +27,8 @@ import { acceptWeChatFriend, blockWeChatFriend, getWeChatChatGate, migrateLegacy
 import { loadWeChatExperienceGlobal, resolveWeChatExperienceSettings, type WeChatExperienceGlobal } from '../utils/wechatExperienceSettings';
 import { DEFAULT_WECHAT_EXPERIENCE_GLOBAL } from '../utils/wechatExperienceSettings';
 import { getWeChatInteractionStats, loadWeChatInteractionIcons, resolveWeChatInteractionBadges, type WeChatInteractionBadge } from '../utils/wechatInteraction';
+
+const Chat = lazy(() => import('./Chat'));
 
 type Tab = 'chats' | 'contacts' | 'discover' | 'me';
 const TAB_KEY = 'xiaoshouji_wechat_tab_v1';
@@ -163,6 +165,7 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
   const [searchOpen, setSearchOpen] = useState(false);
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
   const [roleChatRoute, setRoleChatRoute] = useState<{ mode: 'picker' } | { mode: 'pair'; pair: RoleChatPair } | null>(null);
+  const [chatRoute, setChatRoute] = useState<{ kind: 'char'; characterId: string } | null>(null);
   const [walletOpen, setWalletOpen] = useState(false);
   const [conversationVersion, setConversationVersion] = useState(0);
   const [statusTone, setStatusTone] = useState<'light' | 'dark'>(() => tab === 'discover' ? 'light' : 'dark');
@@ -314,7 +317,9 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
         return;
       }
       setActiveCharacterId(character.id);
-      openWeChatDestination(AppID.Chat);
+      // 悬浮窗里的微信点开角色聊天时留在窗口内（等比例缩放），不跳去全屏 Chat。
+      if (floating) setChatRoute({ kind: 'char', characterId: character.id });
+      else openWeChatDestination(AppID.Chat);
     } catch { addToast('联系人状态读取失败，请重试', 'error'); }
   };
   const changeRelation = async (character: CharacterProfile, action: 'request' | 'accept' | 'remove' | 'block' | 'unblock' | 'lock' | 'unlock') => {
@@ -403,11 +408,12 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
 
   // FriendFeed 自己的页面层级（详情、评论、设置）用更高优先级处理；这里只负责微信页签这一级。
   useLocalBackHandler(() => {
+    if (chatRoute) { setChatRoute(null); return true; }
     if (searchOpen) { closeSearch(); return true; }
     if (plusMenuOpen) { setPlusMenuOpen(false); return true; }
     if (tab !== 'chats') { changeTab('chats'); return true; }
     return false;
-  }, 20, !roleChatRoute && (searchOpen || plusMenuOpen || tab !== 'chats'));
+  }, 20, !!chatRoute || (!roleChatRoute && (searchOpen || plusMenuOpen || tab !== 'chats')));
 
   const renderChats = () => {
     if (loading) return <div className="py-16 text-center text-sm text-slate-400">正在读取聊天…</div>;
@@ -520,6 +526,19 @@ const WeChatApp: React.FC<{ floating?: boolean; floatingFullscreen?: boolean }> 
         autoStartNew={roleChatRoute.mode === 'picker'}
         onBack={closeRoleChat}
       />
+    </div>;
+  }
+
+  if (chatRoute) {
+    const floatingChat = {
+      characterId: chatRoute.characterId,
+      getContext: () => '【悬浮微信】你们正在用悬浮窗里的微信私聊；缩小或拖动窗口，聊天仍是同一段。',
+      onBack: () => setChatRoute(null),
+    };
+    return <div className="h-full w-full">
+      <Suspense fallback={<div className="py-16 text-center text-sm text-slate-400">正在打开聊天…</div>}>
+        <Chat floatingChat={floatingChat} chatWindowActive />
+      </Suspense>
     </div>;
   }
 
