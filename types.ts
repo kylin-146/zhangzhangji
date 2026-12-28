@@ -3312,6 +3312,22 @@ export interface WeChatChatSettings {
     proactiveReply?: boolean;
 }
 
+/** 角色主动来找你：本机按角色调节主动搭话的倾向。见 docs/proactive-message.md */
+export type ProactiveMessageLevel = 'low' | 'normal' | 'high';
+export interface ProactiveMessageSettings {
+    /** 主动频率档位（低/中/高）：决定固定的等待间隔。 */
+    level?: ProactiveMessageLevel;
+    /** 真人模式：忽略固定间隔，由角色人设动态决定何时主动来找你。 */
+    realPersonMode?: boolean;
+    /** 退让程度：你不回时的退让程度（低调 / 普通 / 热情）。 */
+    backoff?: ProactiveMessageLevel;
+    /** 主动度：在基于人设的阈值上额外增加或减少，-40 到 40，步进 20。 */
+    initiative?: number;
+    /** 限制主动次数：开启后每天最多主动来找你 limitPerDay 次。 */
+    limitEnabled?: boolean;
+    limitPerDay?: number;
+}
+
 export interface WeChatExperienceSettings {
   scene?: Partial<Record<'onlineAction' | 'npcLink' | 'autoRoleChat' | 'privateToGroup' | 'phoneFollowsChat' | 'offlineInvitation' | 'sendCard' | 'subtext', boolean>> & { npcMode?: 'merged' | 'independent' };
   autonomy?: Partial<Record<'ownSchedule' | 'userSchedule' | 'videoCall' | 'emojiReaction' | 'forumPost' | 'innerVoice' | 'takeout' | 'keyboardSensing' | 'socialCircle' | 'musicShare' | 'momentsDm' | 'blockPlayer' | 'lockConversation', boolean>>;
@@ -3719,6 +3735,8 @@ export interface CharacterProfile {
   awayMessage?: { enabled: boolean; delayMinutes?: number; /** 勿扰时段（用户时区一天中的分钟），见 awayMessageCore.AwayQuietHours */ quietHours?: { start: number; end: number; zone?: 'char' } };
   /** 见面离开提醒：见面对话中走开多久，角色在私聊里找对方（见 docs/date-leave-reminder.md）。 */
   dateLeaveReminder?: { enabled: boolean; delayMinutes?: number };
+  /** 角色主动来找你（本机）：存在即表示参与，删除即关闭。见 docs/proactive-message.md。 */
+  proactiveMessage?: ProactiveMessageSettings;
   activeBuffs?: CharacterBuff[];
   buffInjection?: string;   // 注入到systemPrompt的叙事型情绪底色描述
   /** 医院 App 的疾病/住院状态；不随角色卡分享。 */

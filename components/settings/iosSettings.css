@@ -171,6 +171,59 @@
 .settings-ios-empty { padding: 16px; color: var(--ios-secondary); font-size: 14px; text-align: center; }
 .settings-ios-input-group { padding: 6px 4px; }
 
+/* 设置 → 角色消息 → 主动消息：按角色的卡片和分段选择器。 */
+.settings-ios-segmented {
+  display: flex; flex: none; gap: 2px; padding: 2px; border-radius: 10px;
+  background: rgba(118, 118, 128, .14); overflow-x: auto; scrollbar-width: none;
+}
+.settings-ios-segmented::-webkit-scrollbar { display: none; }
+.settings-ios-segmented button {
+  min-height: 30px; padding: 4px 10px; border: 0; border-radius: 8px;
+  background: transparent; color: #000; font-size: 14px; font-weight: 400;
+  letter-spacing: -.01em; white-space: nowrap; touch-action: manipulation;
+}
+.settings-ios-segmented button[aria-pressed="true"] {
+  background: #fff; font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .14), 0 0 0 .5px rgba(0, 0, 0, .05);
+}
+.settings-proactive-card {
+  padding: 12px 13px 13px; border-radius: 14px; background: rgba(255, 255, 255, .94);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+}
+.settings-proactive-head { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.settings-proactive-remove {
+  display: grid; flex: none; place-items: center; width: 30px; height: 30px;
+  border-radius: 50%; background: #ffe5e5; color: #ff3b30; font-size: 19px; line-height: 1;
+}
+.settings-proactive-remove:active { background: #ffd1d1; }
+.settings-proactive-row {
+  display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; padding-top: 12px;
+  border-top: 1px solid rgba(60, 60, 67, .12);
+}
+.settings-proactive-row-stack { flex-direction: column; align-items: stretch; gap: 7px; }
+.settings-proactive-label { color: #000; font-size: 16px; font-weight: 500; line-height: 21px; }
+.settings-proactive-hint { margin: 3px 0 0; color: rgba(60, 60, 67, .6); font-size: 12px; line-height: 17px; }
+.settings-proactive-row .settings-ios-segmented { align-self: flex-start; max-width: 100%; }
+.settings-proactive-row .settings-ios-segmented button { padding: 5px 9px; }
+.settings-proactive-limit {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(60, 60, 67, .12);
+  color: #000; font-size: 14px;
+}
+.settings-proactive-limit select {
+  padding: 5px 8px; border: 0; border-radius: 8px; background: rgba(118, 118, 128, .12);
+  color: #000; font-size: 14px;
+}
+.settings-proactive-add {
+  width: 100%; min-height: 48px; margin-top: 12px; border: 1.5px dashed rgba(0, 122, 255, .55);
+  border-radius: 12px; background: rgba(0, 122, 255, .04); color: #007aff; font-size: 16px;
+  touch-action: manipulation;
+}
+.settings-proactive-add:active { background: rgba(0, 122, 255, .1); }
+.settings-proactive-picker { margin-top: 10px; }
+.settings-proactive-pick { width: 100%; background: transparent; text-align: left; }
+.settings-proactive-empty { margin-bottom: 0; }
+
 /* 悬浮球二级页：把开关、样式与复位做成 iOS 的设置卡片。 */
 .settings-ios-navigation-settings { gap: 12px; }
 .settings-ios-navigation-toggle, .settings-ios-navigation-style,

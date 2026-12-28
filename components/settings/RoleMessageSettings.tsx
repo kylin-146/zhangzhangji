@@ -6,6 +6,7 @@ import ChatInputSettings from '../chat/ChatInputSettings';
 import { loadChatInputPreferences, saveChatInputPreferences } from '../../utils/chatInputPreferences';
 import { proactiveReplyDelayMs } from '../../utils/proactiveReplyPace';
 import { relationLabel } from '../../utils/definedRelationships';
+import ProactiveMessageSettingsSection from './ProactiveMessageSettingsSection';
 
 /** 设置 → 角色消息：按角色开启主动回复 + 回复速度自动判断 + 输入与发送习惯。 */
 export default function RoleMessageSettings() {
@@ -44,6 +45,8 @@ export default function RoleMessageSettings() {
             </div>
             <p className="settings-ios-footnote">勾选后，给这个角色发消息会自动让 TA 回复；回复速度由系统根据角色性格和双方关系自动判断，无需手动设置。</p>
         </section>
+
+        <ProactiveMessageSettingsSection />
 
         <section aria-label="输入与发送">
             <h3 className="settings-ios-subtitle">输入与发送</h3>

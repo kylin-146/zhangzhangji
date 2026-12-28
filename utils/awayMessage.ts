@@ -333,6 +333,8 @@ export interface LocalProactiveTurn {
   renderAt?: number;
   /** 调用记录里的用途名。 */
   purpose: string;
+  /** 这次主动消息在世界书「角色主动找你」下属于哪一类；缺省沿用离开后消息的分类。 */
+  proactiveKind?: 'away' | 'dateLeave' | 'self' | 'scheduled';
   /** 落库消息带的标记。 */
   meta: Record<string, unknown>;
   /** 把模型正文切成几次发送，并给每次一个时刻。 */
@@ -419,7 +421,7 @@ export const runLocalProactiveTurn = async (char: CharacterProfile, turn: LocalP
   const { emojis, categories } = ChatPrompts.filterVisibleEmojis(allEmojis, allCategories, char.id);
   // 本地这一刻就知道是哪一类：世界书生效场景在打包时直接按这一类挑（与 worker 到点按类型
   // 去掉标记块的结果逐字一致，见 worldbook 的 renderWorldbookRolls）。
-  const proactiveKind = dateLeave ? 'dateLeave' : 'away';
+  const proactiveKind = turn.proactiveKind ?? (dateLeave ? 'dateLeave' : 'away');
   const built = await buildFirePack(char, userProfile, groups, realtimeConfig, { all: allEmojis, categories: allCategories }, { proactiveKind });
   // 万一模板里带着推迟标记（概率条目等到点再抽），本地这一刻就是「到点」，
   // 用 Worker 同一个函数当场判一次。整轮（含二轮请求）共用这一次的结果。

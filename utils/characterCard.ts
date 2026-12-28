@@ -28,6 +28,7 @@ export const CARD_STRIPPED_FIELDS = [
   'activeMsg2Config',
   'awayMessage',             // 离开后消息：发卡人本机的提醒偏好
   'dateLeaveReminder',       // 见面离开提醒：同上
+  'proactiveMessage',        // 角色主动来找你：发卡人本机的主动程度偏好
   'appLockEnabled',          // 应用锁：允许 TA 锁收卡人的手机，要收卡人自己决定开不开
   'definedRelationships',    // 本用户空间确认的人物关系不随角色卡分享
   'appLockProactive',        // 同上：允许主动上锁

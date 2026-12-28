@@ -157,6 +157,7 @@ import { pushMessageNotice } from '../utils/messageNotice';
 import { findAppLock, readAppLocks, readAppLockSettings, subscribeAppLocks, writeAppLockSettings } from '../utils/appLock';
 import { isViewingChatWith } from '../utils/appLockChatVisibility';
 import { runLocalAwayMessages } from '../utils/awayMessage';
+import { runLocalProactiveMessages } from '../utils/proactiveMessageRunner';
 import { mergePalaceFragmentsIntoMemories } from '../utils/memoryPalace/pipeline';
 import { applyLinkedArchiveDeletion, LINKED_ARCHIVE_DELETED, type LinkedArchiveDeletionDetail } from '../utils/memoryPalace/linkedArchiveDeletion';
 import {
@@ -3357,6 +3358,34 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
       run();
       document.addEventListener('visibilitychange', run);
       return () => document.removeEventListener('visibilitychange', run);
+  }, [isDataLoaded]);
+
+  // 角色主动来找你：本机定时扫一遍。开页面、回到前台和页面可见时每几分钟看一次，
+  // 按每个角色自己的主动频率 / 真人模式决定这次要不要开口。
+  useEffect(() => {
+      if (!isDataLoaded) return;
+      const run = () => {
+          if (document.visibilityState !== 'visible') return;
+          void runLocalProactiveMessages({
+              getCharacters: () => charactersRef.current,
+              getApiConfig: () => apiConfigRef.current,
+              getUserProfile: () => userProfileRef.current,
+              getGroups: () => groupsRef.current,
+              getRealtimeConfig: () => realtimeConfigRef.current,
+              isBusyWith: (charId) => suspendedCallRef.current?.charId === charId
+                  || suspendedDateRef.current?.charId === charId
+                  || isEmbeddedChatVisible(charId)
+                  || ((activeAppRef.current === AppID.Date || activeAppRef.current === AppID.Call || activeAppRef.current === AppID.Chat)
+                      && activeCharIdScheduleRef.current === charId),
+          });
+      };
+      run();
+      const timer = window.setInterval(run, 5 * 60_000);
+      document.addEventListener('visibilitychange', run);
+      return () => {
+          window.clearInterval(timer);
+          document.removeEventListener('visibilitychange', run);
+      };
   }, [isDataLoaded]);
 
   const updateTheme = async (updates: Partial<OSTheme>) => {

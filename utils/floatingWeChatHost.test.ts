@@ -128,7 +128,7 @@ describe('整机微信悬浮窗宿主', () => {
 
         await act(async () => { expandFloatingWeChat(); });
         expect(mode()).toBe('fullscreen');
-        expect(container.querySelector('.floating-wechat-canvas')?.style.transform).toBe('');
+        expect(container.querySelector<HTMLElement>('.floating-wechat-canvas')?.style.transform).toBe('');
     });
 
     it('关闭时应用如果是全屏微信，不把悬浮窗盖在全屏微信上', async () => {
